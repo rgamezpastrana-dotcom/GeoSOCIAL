@@ -1,0 +1,6 @@
+{
+  "name": "GeoSOCIAL México",
+  "description": "Aplicación web modular de análisis geoespacial y estadístico para explorar información sociodemográfica y socioeconómica del Censo de Población y Vivienda 2020 del INEGI a nivel entidad federativa, municipio y localidad.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

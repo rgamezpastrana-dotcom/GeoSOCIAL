@@ -1,0 +1,390 @@
+import { useMemo, useState } from 'react';
+import { ArrowDownUp, Search, SlidersHorizontal, Upload } from 'lucide-react';
+import { TERRITORIAL_LEVELS } from '../../config';
+import { CLASSIFICATION_METHODS, formatIndicatorValue } from '../../services/statistics';
+import type { GeoSocialState } from '../../state/useGeoSocialState';
+
+interface StatisticsPanelProps {
+  state: GeoSocialState;
+}
+
+export function StatisticsPanel({ state }: StatisticsPanelProps) {
+  const {
+    filter,
+    activeIndicator,
+    effectiveFormat,
+    effectiveUnit,
+    effectiveValueMode,
+    scopeWeightedMetric,
+    activeTabularDataset,
+    statistics,
+    classBreaks,
+    ranking,
+    rankingOrder,
+    setRankingOrder,
+    classificationMethod,
+    scopeLabel,
+    setSidebarOpen,
+    setActiveView,
+    isInitialBootLoading,
+    progressiveLoadingLabel,
+  } = state;
+
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const levelSpec = TERRITORIAL_LEVELS[filter.level];
+  const methodSpec = CLASSIFICATION_METHODS.find((m) => m.id === classificationMethod);
+
+  const filteredRanking = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return ranking;
+    return ranking.filter(
+      (entry) =>
+        entry.name.toLowerCase().includes(query) ||
+        entry.cvegeo.includes(query) ||
+        (entry.entityName?.toLowerCase().includes(query) ?? false),
+    );
+  }, [ranking, searchQuery]);
+
+  const maxBreakCount = useMemo(
+    () => Math.max(1, ...classBreaks.map((b) => b.count)),
+    [classBreaks],
+  );
+
+  return (
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-y-auto bg-slate-50">
+      {/* Contextual Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <span>Procesamiento estadístico</span>
+            <span aria-hidden="true">·</span>
+            <span>{levelSpec.label}</span>
+            <span aria-hidden="true">·</span>
+            <span>{scopeLabel}</span>
+          </div>
+          <h1 className="mt-1 text-lg font-bold tracking-tight text-slate-900">
+            {activeIndicator.label}{' '}
+            <span className="font-mono text-sm font-medium text-teal-900">
+              ({activeIndicator.code})
+            </span>
+          </h1>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setSidebarOpen(true)}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 lg:hidden whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Parámetros
+        </button>
+      </div>
+
+      <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6">
+        {!activeTabularDataset || !statistics ? (
+          <section className="rounded-lg border border-slate-200 bg-white p-6 sm:p-8">
+            <h2 className="text-base font-semibold text-slate-900">
+              {isInitialBootLoading || progressiveLoadingLabel
+                ? progressiveLoadingLabel ?? 'Cargando datos oficiales del Censo 2020...'
+                : `Seleccione un territorio para consultar ${levelSpec.pluralLabel.toLowerCase()}`}
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
+              GeoSOCIAL México carga automáticamente los indicadores oficiales del Censo de
+              Población y Vivienda 2020 (INEGI) conforme selecciona una entidad federativa o un
+              municipio, calculando localmente medidas de tendencia central, dispersión, percentiles
+              y cortes coropléticos.
+            </p>
+
+            <div className="mt-6 grid gap-4 border-t border-slate-200 pt-5 sm:grid-cols-3">
+              <div>
+                <div className="text-xs text-slate-500">Variable seleccionada</div>
+                <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
+                  {activeIndicator.code}
+                </div>
+                <div className="mt-0.5 text-xs text-slate-600">
+                  Unidad: {activeIndicator.unit}
+                </div>
+              </div>
+              <div>
+                <div className="text-xs text-slate-500">Clave territorial activa</div>
+                <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
+                  {levelSpec.keyField} ({levelSpec.keyLength} dígitos)
+                </div>
+                <div className="mt-0.5 text-xs text-slate-600">
+                  Ejemplo: {levelSpec.keyFormatExample}
+                </div>
+              </div>
+              <div>
+                <div className="text-xs text-slate-500">Método de clasificación activo</div>
+                <div className="mt-1 text-sm font-semibold text-slate-900">
+                  {methodSpec?.label ?? classificationMethod}
+                </div>
+                <div className="mt-0.5 text-xs text-slate-600">
+                  Procesamiento 100% local en cliente
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6">
+              <button
+                type="button"
+                onClick={() => setActiveView('datos')}
+                className="inline-flex min-h-9 items-center gap-2 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+              >
+                <Upload className="h-3.5 w-3.5 text-petrol-800" />
+                Fuentes oficiales y opciones avanzadas
+              </button>
+            </div>
+          </section>
+        ) : (
+          <>
+            {/* Summary KPI Strip */}
+            <section aria-label="Estadísticos descriptivos">
+              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-4">
+                <div className="bg-white p-4">
+                  <div className="text-xs text-slate-500">Unidades con dato</div>
+                  <div className="mt-1 font-mono text-xl font-semibold text-slate-900 tabular-nums">
+                    {statistics.validCount.toLocaleString('es-MX')}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+                    De {statistics.totalUnits.toLocaleString('es-MX')} · 0:{' '}
+                    {statistics.zeroCount.toLocaleString('es-MX')} · *:{' '}
+                    {statistics.confidentialCount.toLocaleString('es-MX')} · N/D:{' '}
+                    {statistics.unavailableCount.toLocaleString('es-MX')}
+                  </div>
+                </div>
+
+                <div className="bg-white p-4">
+                  <div className="text-xs text-slate-500">
+                    {effectiveFormat === 'integer' ? 'Suma territorial' : 'Valor ponderado'}
+                  </div>
+                  <div className="mt-1 font-mono text-xl font-semibold text-slate-900 tabular-nums">
+                    {effectiveFormat === 'integer'
+                      ? formatIndicatorValue(statistics.sum, effectiveFormat)
+                      : formatIndicatorValue(
+                          scopeWeightedMetric ?? statistics.mean,
+                          effectiveFormat,
+                        )}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-500">
+                    {effectiveUnit}
+                  </div>
+                </div>
+
+                <div className="bg-white p-4">
+                  <div className="text-xs text-slate-500">Media territorial</div>
+                  <div className="mt-1 font-mono text-xl font-semibold text-slate-900 tabular-nums">
+                    {formatIndicatorValue(
+                      statistics.mean,
+                      effectiveFormat === 'percentage' ? 'percentage' : 'decimal',
+                    )}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+                    Mediana:{' '}
+                    {formatIndicatorValue(
+                      statistics.median,
+                      effectiveFormat === 'percentage' ? 'percentage' : 'decimal',
+                    )}
+                  </div>
+                </div>
+
+                <div className="bg-white p-4">
+                  <div className="text-xs text-slate-500">Desviación estándar</div>
+                  <div className="mt-1 font-mono text-xl font-semibold text-slate-900 tabular-nums">
+                    {formatIndicatorValue(
+                      statistics.standardDeviation,
+                      effectiveFormat === 'percentage' ? 'percentage' : 'decimal',
+                    )}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+                    CV:{' '}
+                    {statistics.coefficientOfVariation !== null
+                      ? `${statistics.coefficientOfVariation.toFixed(1)}%`
+                      : 'N/D'}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Distribution & Quantiles */}
+            <div className="grid gap-6 lg:grid-cols-2">
+              <section className="rounded-lg border border-slate-200 bg-white p-5">
+                <div className="flex items-baseline justify-between gap-4">
+                  <h2 className="text-sm font-semibold text-slate-900">
+                    Distribución por intervalos ({methodSpec?.label})
+                  </h2>
+                  <span className="text-xs text-slate-500 tabular-nums">
+                    {classBreaks.length} clases
+                  </span>
+                </div>
+
+                <div className="mt-4 space-y-3">
+                  {classBreaks.map((item) => {
+                    const widthPct = (item.count / maxBreakCount) * 100;
+                    return (
+                      <div key={item.index} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-mono text-slate-700 tabular-nums">
+                            {item.label}
+                          </span>
+                          <span className="font-mono text-slate-500 tabular-nums">
+                            {item.count.toLocaleString('es-MX')} u.
+                          </span>
+                        </div>
+                        <div className="h-2.5 w-full overflow-hidden rounded-xs bg-slate-100">
+                          <div
+                            className="h-full transition-all"
+                            style={{
+                              width: `${Math.max(2, widthPct)}%`,
+                              backgroundColor: item.color,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section className="rounded-lg border border-slate-200 bg-white p-5">
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Cuartiles y dispersión territorial
+                </h2>
+                <dl className="mt-4 divide-y divide-slate-100 text-xs">
+                  {[
+                    ['Mínimo', formatIndicatorValue(statistics.min, effectiveFormat)],
+                    ['Percentil 10 (P10)', formatIndicatorValue(statistics.p10, effectiveFormat === 'percentage' ? 'percentage' : 'decimal')],
+                    ['Primer cuartil (P25)', formatIndicatorValue(statistics.p25, effectiveFormat === 'percentage' ? 'percentage' : 'decimal')],
+                    ['Mediana (P50)', formatIndicatorValue(statistics.median, effectiveFormat === 'percentage' ? 'percentage' : 'decimal')],
+                    ['Tercer cuartil (P75)', formatIndicatorValue(statistics.p75, effectiveFormat === 'percentage' ? 'percentage' : 'decimal')],
+                    ['Percentil 90 (P90)', formatIndicatorValue(statistics.p90, effectiveFormat === 'percentage' ? 'percentage' : 'decimal')],
+                    ['Rango intercuartílico (RIC)', formatIndicatorValue(statistics.iqr, effectiveFormat === 'percentage' ? 'percentage' : 'decimal')],
+                    ['Máximo', formatIndicatorValue(statistics.max, effectiveFormat)],
+                  ].map(([label, val]) => (
+                    <div key={label} className="flex items-center justify-between py-2">
+                      <dt className="text-slate-600">{label}</dt>
+                      <dd className="font-mono font-medium text-slate-900 tabular-nums">{val}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            </div>
+
+            {/* Territorial Ranking Data Table */}
+            <section className="rounded-lg border border-slate-200 bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900">
+                    Tabla territorial ({filteredRanking.length.toLocaleString('es-MX')} registros)
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Fuente cargada: {activeTabularDataset.fileName} · Universo:{' '}
+                    {activeIndicator.referenceUniverse}
+                    {activeIndicator.denominatorCode
+                      ? ` · Denominador: ${activeIndicator.denominatorCode}`
+                      : ''}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative">
+                    <Search
+                      className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Filtrar por nombre o CVEGEO..."
+                      className="min-h-9 w-56 rounded-md border border-slate-300 bg-white py-1.5 pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-800 focus:outline-none"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setRankingOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))
+                    }
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                  >
+                    <ArrowDownUp className="h-3.5 w-3.5" />
+                    {rankingOrder === 'desc' ? 'Mayor a menor' : 'Menor a mayor'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                      <th className="px-4 py-2.5 font-semibold text-right w-14">#</th>
+                      <th className="px-4 py-2.5 font-semibold">CVEGEO</th>
+                      <th className="px-4 py-2.5 font-semibold">Unidad territorial</th>
+                      {filter.level !== 'entidad' && (
+                        <th className="px-4 py-2.5 font-semibold">Entidad</th>
+                      )}
+                      <th className="px-4 py-2.5 font-semibold text-right">
+                        {activeIndicator.code}
+                        {effectiveValueMode === 'percentage' ? ' (%)' : ''}
+                      </th>
+                      <th className="px-4 py-2.5 font-semibold text-right">Participación</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredRanking.slice(0, 200).map((row) => (
+                      <tr key={row.cvegeo} className="hover:bg-slate-50/80">
+                        <td className="px-4 py-2.5 text-right font-mono text-slate-500 tabular-nums">
+                          {row.rank}
+                        </td>
+                        <td className="px-4 py-2.5 font-mono text-slate-700 tabular-nums">
+                          {row.cvegeo}
+                        </td>
+                        <td className="px-4 py-2.5 font-medium text-slate-900">
+                          {row.name}
+                        </td>
+                        {filter.level !== 'entidad' && (
+                          <td className="px-4 py-2.5 text-slate-600">
+                            {row.entityName ?? '—'}
+                          </td>
+                        )}
+                        <td
+                          className={`px-4 py-2.5 text-right font-mono font-medium tabular-nums ${
+                            row.cellStatus === 'confidential'
+                              ? 'text-amber-700'
+                              : row.cellStatus === 'unavailable'
+                                ? 'text-slate-400'
+                                : 'text-slate-900'
+                          }`}
+                        >
+                          {formatIndicatorValue(
+                            row.value,
+                            effectiveFormat,
+                            row.cellStatus,
+                            true,
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-mono text-slate-600 tabular-nums">
+                          {row.shareOfTotal !== null ? `${row.shareOfTotal.toFixed(2)}%` : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {filteredRanking.length > 200 && (
+                <div className="border-t border-slate-200 px-5 py-3 text-xs text-slate-500">
+                  Mostrando los primeros 200 de {filteredRanking.length.toLocaleString('es-MX')}{' '}
+                  registros. Utilice el buscador o exporte el reporte completo en CSV desde el
+                  módulo de Reportes.
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

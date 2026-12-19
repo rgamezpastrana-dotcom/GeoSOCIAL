@@ -1,0 +1,1282 @@
+import { useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  FileJson,
+  FileSpreadsheet,
+  Info,
+  MapPin,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  SlidersHorizontal,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import {
+  CARTOGRAPHIC_LAYER_SPECS,
+  CENSUS_DOMAINS,
+  EXTERNAL_INSTITUTIONAL_SOURCES,
+  GEOMETRIC_LAYER_ORDER,
+  OFFICIAL_INEGI_SOURCES,
+  OFFICIAL_ITER_2020_SOURCES,
+  TERRITORIAL_LEVELS,
+  TERRITORIAL_LEVEL_ORDER,
+} from '../../config';
+import { formatFileSize } from '../../services/data';
+import type { GeoSocialState } from '../../state/useGeoSocialState';
+import type {
+  CensusTerritorialScope,
+  ExternalInstitutionalSourceId,
+  GeometricLayerId,
+  TerritorialLevel,
+} from '../../types';
+
+interface DataManagerPanelProps {
+  state: GeoSocialState;
+}
+
+const TABULAR_SCOPES_ORDER: Array<{ id: CensusTerritorialScope; label: string; keySpec: string }> =
+  [
+    { id: 'nacional', label: 'Nacional (Referencia)', keySpec: 'ENTIDAD=00 · MUN=000 · LOC=0000' },
+    { id: 'entidad', label: 'Entidad federativa', keySpec: 'ENTIDAD (2d) · MUN=000 · LOC=0000' },
+    { id: 'municipio', label: 'Municipio', keySpec: 'CVEGEO (5d) · LOC=0000' },
+    { id: 'localidad', label: 'Localidad', keySpec: 'CVEGEO (9d) · excluye 9998/9999' },
+  ];
+
+export function DataManagerPanel({ state }: DataManagerPanelProps) {
+  const {
+    filter,
+    tabularDatasets,
+    externalDatasets,
+    autoLoadState,
+    retryHostedAutoLoad,
+    geoEditionMeta,
+    cartographyEditionLabel,
+    cartographySourceOrigin,
+    availableIndicators,
+    mapLayers,
+    geometryVerification,
+    linkageReport,
+    selectTerritoryByCvegeo,
+    setActiveModal,
+    lastImportFeedback,
+    setLastImportFeedback,
+    importUnifiedIterFile,
+    importTabularFile,
+    importExternalSourceFile,
+    clearExternalSourceDataset,
+    importCartographicLayer,
+    clearTabularDataset,
+    clearCartographicLayer,
+    setSidebarOpen,
+  } = state;
+
+  const [targetLevel, setTargetLevel] = useState<TerritorialLevel>(filter.level);
+  const [targetGeoLayer, setTargetGeoLayer] = useState<GeometricLayerId>('entidades');
+  const [externalTargetLevels, setExternalTargetLevels] = useState<
+    Record<ExternalInstitutionalSourceId, TerritorialLevel>
+  >({
+    coneval: 'municipio',
+    conapo: 'municipio',
+    inegi_censos_economicos: 'municipio',
+  });
+  const [busyKind, setBusyKind] = useState<
+    'unified' | 'tabular' | 'cartography' | ExternalInstitutionalSourceId | null
+  >(null);
+  const [catalogSearch, setCatalogSearch] = useState('');
+  const [catalogDomainFilter, setCatalogDomainFilter] = useState<string>('all');
+  const [showAdvancedManualImport, setShowAdvancedManualImport] = useState(false);
+
+  const unifiedIterInputRef = useRef<HTMLInputElement | null>(null);
+  const tabularInputRef = useRef<HTMLInputElement | null>(null);
+  const geoInputRef = useRef<HTMLInputElement | null>(null);
+  const externalInputRefs = useRef<
+    Partial<Record<ExternalInstitutionalSourceId, HTMLInputElement | null>>
+  >({});
+
+  const handleUnifiedIterChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setBusyKind('unified');
+    try {
+      await importUnifiedIterFile(file);
+    } finally {
+      setBusyKind(null);
+      event.target.value = '';
+    }
+  };
+
+  const handleTabularChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setBusyKind('tabular');
+    try {
+      await importTabularFile(file, targetLevel);
+    } finally {
+      setBusyKind(null);
+      event.target.value = '';
+    }
+  };
+
+  const handleGeoChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setBusyKind('cartography');
+    try {
+      await importCartographicLayer(file, targetGeoLayer);
+    } finally {
+      setBusyKind(null);
+      event.target.value = '';
+    }
+  };
+
+  const handleExternalSourceChange = async (
+    sourceId: ExternalInstitutionalSourceId,
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setBusyKind(sourceId);
+    try {
+      await importExternalSourceFile(sourceId, file, externalTargetLevels[sourceId]);
+    } finally {
+      setBusyKind(null);
+      event.target.value = '';
+    }
+  };
+
+  const filteredCatalog = useMemo(() => {
+    const query = catalogSearch.trim().toLowerCase();
+    return availableIndicators.filter((ind) => {
+      if (catalogDomainFilter !== 'all' && ind.domain !== catalogDomainFilter) return false;
+      if (!query) return true;
+      return (
+        ind.code.toLowerCase().includes(query) ||
+        ind.label.toLowerCase().includes(query) ||
+        ind.description.toLowerCase().includes(query) ||
+        ind.referenceUniverse.toLowerCase().includes(query)
+      );
+    });
+  }, [availableIndicators, catalogSearch, catalogDomainFilter]);
+
+  const activeGeoSpec = CARTOGRAPHIC_LAYER_SPECS[targetGeoLayer];
+  const domainLabelMap = useMemo(
+    () => Object.fromEntries(CENSUS_DOMAINS.map((d) => [d.id, d.label])),
+    [],
+  );
+
+  return (
+    <div className="panel-scroll flex h-full min-h-0 flex-1 flex-col overflow-y-auto bg-slate-50">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-4">
+        <div>
+          <div className="text-xs text-slate-500">
+            Gestión de datos · Fuente principal: ITER Censo de Población y Vivienda 2020 (INEGI)
+          </div>
+          <h1 className="mt-1 text-lg font-bold tracking-tight text-slate-900">
+            Fuentes oficiales INEGI, carga automática y catálogo de variables
+          </h1>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setSidebarOpen(true)}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 lg:hidden whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Parámetros
+        </button>
+      </div>
+
+      <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6">
+        {/* Automatic Official Loading & Cartographic Edition Correspondence Banner */}
+        <section
+          aria-label="Estado de carga automática de cartografía y Censo 2020"
+          className={`rounded-lg border p-4 text-xs space-y-3 ${
+            autoLoadState.status === 'loaded'
+              ? 'border-sci-green-700/30 bg-sci-green-50 text-slate-900'
+              : 'border-petrol-800/25 bg-petrol-50/70 text-slate-800'
+          }`}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5 min-w-0 flex-1">
+              {autoLoadState.status === 'loaded' ? (
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-sci-green-700" />
+              ) : (
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-petrol-800" />
+              )}
+              <div className="min-w-0">
+                <div className="font-semibold text-slate-900">
+                  {autoLoadState.status === 'loaded'
+                    ? 'Carga automática oficial activa (cartografía + ITER Censo 2020)'
+                    : autoLoadState.status === 'checking'
+                      ? 'Cargando cartografía oficial y bases ITER 2020...'
+                      : 'Modo de respaldo — Importación manual opcional disponible'}
+                </div>
+                <p className="mt-1 leading-relaxed text-slate-700">{autoLoadState.message}</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void retryHostedAutoLoad()}
+              className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+            >
+              <RefreshCw
+                className={`h-3 w-3 ${autoLoadState.status === 'checking' ? 'animate-spin' : ''}`}
+              />
+              Recargar fuentes oficiales
+            </button>
+          </div>
+
+          <div className="grid gap-3 border-t border-slate-300/60 pt-3 md:grid-cols-2">
+            <div className="rounded-md border border-slate-200/90 bg-white/85 p-3">
+              <div className="font-semibold text-petrol-900">Edición cartográfica activa</div>
+              <div className="mt-1 text-slate-800 font-medium">{cartographyEditionLabel}</div>
+              <div className="mt-0.5 text-[11px] text-slate-600">
+                Origen:{' '}
+                {cartographySourceOrigin === 'hosted'
+                  ? 'Archivos oficiales preprocesados en repositorio (con respaldo en vivo WSCATGEO v2)'
+                  : cartographySourceOrigin === 'live_inegi'
+                    ? 'Servicio oficial en vivo INEGI WSCATGEO v2'
+                    : 'Importación manual'}
+              </div>
+              {geoEditionMeta?.editionNotice && (
+                <p className="mt-1.5 text-[11px] leading-relaxed text-slate-600">
+                  {geoEditionMeta.editionNotice}
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-md border border-slate-200/90 bg-white/85 p-3">
+              <div className="font-semibold text-petrol-900">
+                Correspondencia con claves censales 2020
+              </div>
+              {geoEditionMeta?.census2020Correspondence ? (
+                <div className="mt-1 space-y-1 text-[11px] text-slate-700">
+                  <div className="font-mono tabular-nums">
+                    Entidades 2020: {geoEditionMeta.census2020Correspondence.statesGeoCount}/
+                    {geoEditionMeta.census2020Correspondence.statesCensus2020Count} · Municipios
+                    2020:{' '}
+                    {geoEditionMeta.census2020Correspondence.municipalitiesMatched.toLocaleString(
+                      'es-MX',
+                    )}
+                    /
+                    {geoEditionMeta.census2020Correspondence.municipalitiesCensus2020Count.toLocaleString(
+                      'es-MX',
+                    )}{' '}
+                    (faltantes:{' '}
+                    {geoEditionMeta.census2020Correspondence.census2020MunicipalitiesWithoutGeo.length}
+                    )
+                  </div>
+                  {geoEditionMeta.census2020Correspondence.post2020MunicipalitiesWithout2020Census
+                    .length > 0 && (
+                    <div className="text-slate-600">
+                      Municipios posteriores a 2020 presentes en la geometría (
+                      {
+                        geoEditionMeta.census2020Correspondence
+                          .post2020MunicipalitiesWithout2020Census.length
+                      }
+                      ):{' '}
+                      <span className="font-mono text-[10px]">
+                        {geoEditionMeta.census2020Correspondence.post2020MunicipalitiesWithout2020Census.join(
+                          ', ',
+                        )}
+                      </span>
+                      .
+                    </div>
+                  )}
+                  <div className="text-slate-500">
+                    Carga progresiva automática por entidad y municipio · Actualización reproducible
+                    vía <span className="font-mono">npm run prepare-data</span>.
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-1 text-[11px] text-slate-600">
+                  Las entidades, municipios y localidades se enlazan automáticamente mediante claves
+                  geoestadísticas oficiales CVEGEO de 2, 5 y 9 caracteres.
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Validation Feedback */}
+        {lastImportFeedback && (
+          <div
+            role="status"
+            className={`rounded-lg border p-4 text-xs ${
+              lastImportFeedback.validation.ok
+                ? 'border-sci-green-700/30 bg-sci-green-50 text-slate-900'
+                : 'border-red-200 bg-red-50 text-red-950'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-start gap-2.5">
+                {lastImportFeedback.validation.ok ? (
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-sci-green-700" />
+                ) : (
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
+                )}
+                <div>
+                  <div className="font-semibold">
+                    {lastImportFeedback.validation.ok
+                      ? `Archivo procesado correctamente: ${lastImportFeedback.fileName}`
+                      : `No se pudo procesar ${lastImportFeedback.fileName}`}
+                  </div>
+                  <div className="mt-0.5 text-slate-600">
+                    {lastImportFeedback.kind === 'tabular'
+                      ? `Niveles cargados: ${
+                          lastImportFeedback.levelsLoaded?.join(', ') || lastImportFeedback.level
+                        }`
+                      : `Cartografía: ${
+                          lastImportFeedback.layerId
+                            ? CARTOGRAPHIC_LAYER_SPECS[lastImportFeedback.layerId].label
+                            : lastImportFeedback.level
+                        }`}
+                  </div>
+
+                  {lastImportFeedback.validation.errors.length > 0 && (
+                    <ul className="mt-2 list-disc space-y-1 pl-4 text-red-800">
+                      {lastImportFeedback.validation.errors.map((err, i) => (
+                        <li key={i}>{err}</li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {lastImportFeedback.validation.warnings.length > 0 && (
+                    <ul className="mt-2 list-disc space-y-1 pl-4 text-slate-700">
+                      {lastImportFeedback.validation.warnings.map((warn, i) => (
+                        <li key={i}>{warn}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setLastImportFeedback(null)}
+                className="text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap cursor-pointer"
+              >
+                Ocultar
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Official INEGI ITER 2020 & Cartography Sources */}
+        <section className="rounded-lg border border-slate-200 bg-white p-5">
+          <h2 className="text-sm font-semibold text-petrol-900">
+            Fuentes oficiales documentadas (INEGI — Censo 2020 y Marco Geoestadístico)
+          </h2>
+          <p className="mt-1 text-xs leading-relaxed text-slate-600">
+            GeoSOCIAL México carga automáticamente la cartografía oficial y los tabulados ITER del
+            Censo de Población y Vivienda 2020 sin requerir descargas previas por parte del usuario.
+            Enlaces de referencia institucional:
+          </p>
+
+          <div className="mt-3.5 grid gap-3 md:grid-cols-3">
+            {OFFICIAL_ITER_2020_SOURCES.map((src) => (
+              <a
+                key={src.id}
+                href={src.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex flex-col justify-between gap-2 rounded-md border border-slate-200 bg-slate-50/70 p-3.5 transition-colors hover:border-petrol-800/40 hover:bg-petrol-50/40"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-xs font-semibold text-petrol-900">{src.label}</span>
+                    <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-petrol-800" />
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                    {src.description}
+                  </p>
+                </div>
+                <span className="font-mono text-[10px] text-sci-green-800 truncate">
+                  {src.url}
+                </span>
+              </a>
+            ))}
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-3 border-t border-slate-100 pt-3">
+            {OFFICIAL_INEGI_SOURCES.map((src) => (
+              <a
+                key={src.id}
+                href={src.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-petrol-800 underline underline-offset-2 hover:text-petrol-950"
+              >
+                <span>{src.name}</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            ))}
+          </div>
+        </section>
+
+        {/* Independent Institutional Sources Architecture (CONEVAL, CONAPO, Censos Económicos) */}
+        <section className="rounded-lg border border-slate-200 bg-white p-5 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-petrol-900">
+                Fuentes institucionales independientes preparadas (CONEVAL · CONAPO · Censos Económicos)
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                La arquitectura de datos mantiene aisladas por procedencia las futuras fuentes
+                institucionales mediante adaptadores validados por clave{' '}
+                <span className="font-mono text-slate-800">CVEGEO</span>. Nunca se mezclan ni se
+                infieren pobreza, ingresos, salarios, PIB o marginación a partir del ITER 2020.
+              </p>
+            </div>
+            <span className="text-[11px] font-mono text-slate-500 whitespace-nowrap shrink-0">
+              {Object.keys(externalDatasets).length}/3 integradas
+            </span>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            {EXTERNAL_INSTITUTIONAL_SOURCES.map((src) => {
+              const sourceId = src.id as ExternalInstitutionalSourceId;
+              const loaded = externalDatasets[sourceId];
+              const isBusy = busyKind === sourceId;
+
+              return (
+                <article
+                  key={src.id}
+                  className="flex flex-col justify-between rounded-md border border-slate-200 bg-slate-50/50 p-4 space-y-3"
+                >
+                  <div className="space-y-2.5">
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-xs font-bold text-slate-900">{src.acronym}</h3>
+                        <a
+                          href={src.officialPortalUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={`Abrir portal oficial de ${src.acronym}`}
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-petrol-800 hover:text-petrol-950 whitespace-nowrap shrink-0"
+                        >
+                          Portal
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </div>
+                      <div className="mt-0.5 text-[11px] font-medium text-slate-700 leading-snug">
+                        {src.fullName}
+                      </div>
+                      <div className="mt-1 text-[10px] text-slate-500">
+                        {loaded
+                          ? `Integrada · ${loaded.recordCount.toLocaleString('es-MX')} registros (${loaded.level})`
+                          : 'Adaptador preparado · Sin datos cargados'}
+                      </div>
+                    </div>
+
+                    <div className="border-t border-slate-200/80 pt-2 text-[11px] text-slate-600 space-y-1">
+                      <div>
+                        <span className="font-semibold text-slate-800">Niveles:</span>{' '}
+                        {src.supportedTerritorialLevels.join(' · ')}
+                      </div>
+                      <div>
+                        <span className="font-semibold text-slate-800">Enlace:</span>{' '}
+                        {src.joinKeyContract}
+                      </div>
+                      <ul className="list-disc pl-4 pt-1 space-y-0.5 text-[10.5px] text-slate-600">
+                        {src.thematicScope.slice(0, 3).map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <p className="text-[10.5px] leading-relaxed text-slate-500 border-t border-slate-200/70 pt-2">
+                      {src.methodologicalSeparationNote}
+                    </p>
+                  </div>
+
+                  {/* Optional independent CSV loader via typed adapter */}
+                  <div className="border-t border-slate-200 pt-3 space-y-2">
+                    {loaded ? (
+                      <div className="space-y-1.5 text-[11px]">
+                        <div className="font-medium text-sci-green-800 truncate" title={loaded.fileName}>
+                          {loaded.fileName}
+                        </div>
+                        <div className="font-mono text-[10px] text-slate-600 tabular-nums">
+                          {loaded.detectedVariableCodes.length} var. · llave {loaded.matchedKeyColumn}{' '}
+                          · {formatFileSize(loaded.fileSizeBytes)}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => clearExternalSourceDataset(sourceId)}
+                          className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          Desvincular fuente
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <select
+                          aria-label={`Nivel territorial para ${src.acronym}`}
+                          value={externalTargetLevels[sourceId]}
+                          onChange={(e) =>
+                            setExternalTargetLevels((prev) => ({
+                              ...prev,
+                              [sourceId]: e.target.value as TerritorialLevel,
+                            }))
+                          }
+                          className="min-h-8 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-800 focus:border-petrol-800 focus:outline-none"
+                        >
+                          {TERRITORIAL_LEVEL_ORDER.filter((lvl) =>
+                            src.supportedTerritorialLevels.includes(lvl),
+                          ).map((lvl) => (
+                            <option key={lvl} value={lvl}>
+                              {TERRITORIAL_LEVELS[lvl].label}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          ref={(el) => {
+                            externalInputRefs.current[sourceId] = el;
+                          }}
+                          type="file"
+                          accept=".csv,text/csv"
+                          onChange={(e) => void handleExternalSourceChange(sourceId, e)}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => externalInputRefs.current[sourceId]?.click()}
+                          className="inline-flex min-h-8 flex-1 items-center justify-center gap-1.5 rounded border border-petrol-800/30 bg-white px-2.5 py-1 text-[11px] font-medium text-petrol-900 hover:bg-petrol-50 disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                        >
+                          <Upload className="h-3 w-3 shrink-0" />
+                          {isBusy ? 'Validando...' : 'Cargar CSV oficial'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Optional Advanced Tool: Manual CSV & GeoJSON Import (collapsed by default) */}
+        <section className="rounded-lg border border-slate-200 bg-white">
+          <button
+            type="button"
+            onClick={() => setShowAdvancedManualImport((prev) => !prev)}
+            aria-expanded={showAdvancedManualImport}
+            className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left hover:bg-slate-50 transition-colors cursor-pointer"
+          >
+            <div className="min-w-0">
+              <div className="text-sm font-semibold text-slate-900">
+                Importación manual de archivos (herramienta avanzada opcional)
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                No es necesaria para usar la aplicación. Ábrala únicamente si desea sustituir o
+                cargar archivos CSV ITER 2020 o GeoJSON oficiales locales personalizados.
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 shrink-0">
+              {showAdvancedManualImport ? (
+                <>
+                  <ChevronDown className="h-3.5 w-3.5" />
+                  Ocultar
+                </>
+              ) : (
+                <>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                  Abrir opciones
+                </>
+              )}
+            </span>
+          </button>
+
+          {showAdvancedManualImport && (
+            <div className="grid gap-6 border-t border-slate-200 p-5 lg:grid-cols-2">
+          {/* ITER 2020 Unified & Single-Level CSV Importer */}
+          <section className="flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-5">
+            <div className="space-y-4">
+              <div>
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <FileSpreadsheet className="h-4 w-4 text-sci-green-700" aria-hidden="true" />
+                  Importador oficial ITER 2020 (CSV / JSON)
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  Separa automáticamente en una sola lectura los registros{' '}
+                  <strong className="font-semibold text-slate-800">
+                    nacionales, estatales, municipales y de localidades
+                  </strong>{' '}
+                  sin duplicarlos, excluyendo filas agregadas especiales (LOC 9998/9999) y
+                  diferenciando <span className="font-mono">0</span>,{' '}
+                  <span className="font-mono">*</span> (confidencial) y{' '}
+                  <span className="font-mono">N/D</span>.
+                </p>
+              </div>
+
+              <div className="rounded-md border border-sci-green-700/25 bg-sci-green-50/60 p-4">
+                <div className="text-xs font-semibold text-sci-green-800">
+                  Importación unificada recomendada (ITER completo)
+                </div>
+                <p className="mt-1 text-[11px] text-slate-600">
+                  Compatible con <span className="font-mono">conjunto_de_datos_iter_00CSV20.csv</span>{' '}
+                  o cualquier ITER estatal oficial. Conserva el 100% de las columnas censales.
+                </p>
+                <div className="mt-3">
+                  <input
+                    ref={unifiedIterInputRef}
+                    type="file"
+                    accept=".csv,.json,text/csv,application/json"
+                    onChange={handleUnifiedIterChange}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={busyKind === 'unified'}
+                    onClick={() => unifiedIterInputRef.current?.click()}
+                    className="inline-flex min-h-10 items-center gap-2 rounded-md bg-sci-green-700 px-4 py-2 text-xs font-semibold text-white hover:bg-sci-green-800 disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    {busyKind === 'unified'
+                      ? 'Procesando ITER 2020...'
+                      : 'Importar archivo ITER 2020 oficial (CSV)'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Optional single-level import */}
+              <div className="border-t border-slate-200 pt-3.5">
+                <div className="text-xs font-medium text-slate-700">
+                  O importar archivo previamente filtrado a un solo nivel:
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Nivel territorial para importación individual"
+                    value={targetLevel}
+                    onChange={(e) => setTargetLevel(e.target.value as TerritorialLevel)}
+                    className="min-h-9 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-petrol-800 focus:outline-none"
+                  >
+                    {TERRITORIAL_LEVEL_ORDER.map((lvl) => (
+                      <option key={lvl} value={lvl}>
+                        {TERRITORIAL_LEVELS[lvl].label}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    ref={tabularInputRef}
+                    type="file"
+                    accept=".csv,.json,text/csv,application/json"
+                    onChange={handleTabularChange}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={busyKind === 'tabular'}
+                    onClick={() => tabularInputRef.current?.click()}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    {busyKind === 'tabular' ? 'Procesando...' : 'Cargar nivel único'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Official Cartography Upload (Marco Geoestadístico / AGEEML) */}
+          <section className="flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-5">
+            <div>
+              <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <FileJson className="h-4 w-4 text-petrol-800" aria-hidden="true" />
+                Cartografía oficial (Marco Geoestadístico / AGEEML)
+              </div>
+              <p className="mt-1 text-xs text-slate-600">
+                Cargue geometrías oficiales en GeoJSON (WGS84). Para localidades rurales sin
+                polígono oficial también se aceptan archivos CSV AGEEML con{' '}
+                <span className="font-mono text-slate-800">LAT_DEC / LON_DEC</span>.
+              </p>
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                {OFFICIAL_INEGI_SOURCES.map((src) => (
+                  <a
+                    key={src.id}
+                    href={src.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-petrol-800 underline underline-offset-2 hover:text-petrol-950"
+                  >
+                    <span>{src.name}</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                ))}
+              </div>
+
+              <div className="mt-4">
+                <label
+                  htmlFor="select-geo-layer-target"
+                  className="block text-xs font-medium text-slate-700"
+                >
+                  Capa cartográfica destino
+                </label>
+                <select
+                  id="select-geo-layer-target"
+                  value={targetGeoLayer}
+                  onChange={(e) => setTargetGeoLayer(e.target.value as GeometricLayerId)}
+                  className="mt-1.5 w-full min-h-10 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-petrol-800 focus:outline-none"
+                >
+                  {GEOMETRIC_LAYER_ORDER.map((layerId) => (
+                    <option key={layerId} value={layerId}>
+                      {CARTOGRAPHIC_LAYER_SPECS[layerId].label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-600 space-y-1">
+                <div>
+                  <span className="font-semibold text-slate-800">Geometría:</span>{' '}
+                  {activeGeoSpec.geometryRule}
+                </div>
+                <div>
+                  <span className="font-semibold text-slate-800">Llave:</span>{' '}
+                  <span className="font-mono text-petrol-900">{activeGeoSpec.keyFormat}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <input
+                ref={geoInputRef}
+                type="file"
+                accept={
+                  targetGeoLayer === 'localidades_rurales'
+                    ? '.geojson,.json,.csv,application/geo+json,application/json,text/csv'
+                    : '.geojson,.json,application/geo+json,application/json'
+                }
+                onChange={handleGeoChange}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={busyKind === 'cartography'}
+                onClick={() => geoInputRef.current?.click()}
+                className="inline-flex min-h-10 items-center gap-2 rounded-md bg-petrol-800 px-4 py-2 text-xs font-semibold text-white hover:bg-petrol-700 disabled:opacity-60 whitespace-nowrap cursor-pointer"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                {busyKind === 'cartography'
+                  ? 'Indexando geometrías...'
+                  : `Cargar ${activeGeoSpec.shortLabel}`}
+              </button>
+            </div>
+          </section>
+            </div>
+          )}
+        </section>
+
+        {/* Tabular ITER Datasets Inventory (4 deduplicated levels + cell state breakdown) */}
+        <section className="rounded-lg border border-slate-200 bg-white">
+          <div className="border-b border-slate-200 px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-slate-900">
+              Inventario de registros ITER 2020 cargados (sin duplicación)
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Conteo transparente de valores cero reales (0), datos reservados por confidencialidad
+              (*) y datos no disponibles (N/D).
+            </p>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                  <th className="px-4 py-2.5 font-semibold">Nivel territorial</th>
+                  <th className="px-4 py-2.5 font-semibold">Archivo y origen</th>
+                  <th className="px-4 py-2.5 font-semibold text-right">Registros</th>
+                  <th className="px-4 py-2.5 font-semibold text-right">Variables</th>
+                  <th className="px-4 py-2.5 font-semibold">Calidad de celdas (0 / * / N/D)</th>
+                  <th className="px-4 py-2.5 font-semibold text-right">Acción</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {TABULAR_SCOPES_ORDER.map((scope) => {
+                  const ds = tabularDatasets[scope.id];
+                  return (
+                    <tr key={scope.id}>
+                      <td className="px-4 py-3 align-top">
+                        <div className="font-semibold text-slate-900">{scope.label}</div>
+                        <div className="mt-0.5 font-mono text-[10px] text-slate-500">
+                          {scope.keySpec}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 align-top">
+                        {ds ? (
+                          <div>
+                            <div className="font-medium text-slate-900">{ds.fileName}</div>
+                            <div className="mt-0.5 text-[11px] text-slate-500">
+                              {ds.sourceOrigin === 'hosted'
+                                ? 'Carga automática local'
+                                : 'Importación manual'}{' '}
+                              · {formatFileSize(ds.fileSizeBytes)}
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400">Sin archivo cargado</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right align-top font-mono tabular-nums text-slate-900">
+                        {ds ? ds.recordCount.toLocaleString('es-MX') : '—'}
+                      </td>
+                      <td className="px-4 py-3 text-right align-top font-mono tabular-nums text-slate-700">
+                        {ds ? ds.detectedIndicatorCodes.length.toLocaleString('es-MX') : '—'}
+                      </td>
+                      <td className="px-4 py-3 align-top font-mono text-[11px] tabular-nums">
+                        {ds ? (
+                          <div className="space-y-0.5 text-slate-600">
+                            <div>
+                              0: {ds.zeroCellCount.toLocaleString('es-MX')} · *:{' '}
+                              {ds.confidentialCellCount.toLocaleString('es-MX')} · N/D:{' '}
+                              {ds.unavailableCellCount.toLocaleString('es-MX')}
+                            </div>
+                            {ds.duplicateRowsSkipped > 0 && (
+                              <div className="text-[10px] text-slate-500">
+                                Duplicados omitidos: {ds.duplicateRowsSkipped}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right align-top">
+                        {ds ? (
+                          <button
+                            type="button"
+                            onClick={() => clearTabularDataset(scope.id)}
+                            className="inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            Quitar
+                          </button>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* Cartographic Layers Inventory + State-Municipal Verification */}
+        <section className="rounded-lg border border-slate-200 bg-white">
+          <div className="border-b border-slate-200 px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-slate-900">
+              Capas cartográficas oficiales y verificación geométrica estatal-municipal
+            </h2>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                  <th className="px-5 py-2.5 font-semibold">Capa cartográfica</th>
+                  <th className="px-5 py-2.5 font-semibold">Archivo cargado</th>
+                  <th className="px-5 py-2.5 font-semibold">Geometrías</th>
+                  <th className="px-5 py-2.5 font-semibold text-right">Acción</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {GEOMETRIC_LAYER_ORDER.map((layerId) => {
+                  const spec = CARTOGRAPHIC_LAYER_SPECS[layerId];
+                  const asset = mapLayers[layerId];
+                  return (
+                    <tr key={layerId}>
+                      <td className="px-5 py-3 font-semibold text-slate-900">{spec.label}</td>
+                      <td className="px-5 py-3">
+                        {asset ? (
+                          <div>
+                            <div className="font-medium text-slate-900">{asset.fileName}</div>
+                            <div className="text-[11px] text-slate-500">
+                              Llave {asset.matchedKeyField} · {formatFileSize(asset.fileSizeBytes)}
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400">Sin archivo GeoJSON cargado</span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3 font-mono text-[11px] text-slate-700 tabular-nums">
+                        {asset
+                          ? `${asset.featureCount.toLocaleString('es-MX')} (${asset.polygonCount} pol. · ${asset.pointCount} pts.)`
+                          : '—'}
+                      </td>
+                      <td className="px-5 py-3 text-right">
+                        {asset ? (
+                          <button
+                            type="button"
+                            onClick={() => clearCartographicLayer(layerId)}
+                            className="inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            Quitar
+                          </button>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {geometryVerification && (
+            <div className="border-t border-slate-200 p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-petrol-900">
+                  Dictamen de coincidencia geométrica estatal-municipal
+                </span>
+                <span className="font-mono text-sci-green-800 tabular-nums">
+                  {geometryVerification.statesWithFullCoincidence}/{geometryVerification.totalStates}{' '}
+                  entidades exactas ({geometryVerification.overallCoincidenceRate.toFixed(1)}%)
+                </span>
+              </div>
+              <div className="overflow-x-auto rounded border border-slate-200">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                      <th className="px-3 py-2 font-semibold">CVE_ENT</th>
+                      <th className="px-3 py-2 font-semibold">Entidad</th>
+                      <th className="px-3 py-2 font-semibold text-right">Municipios</th>
+                      <th className="px-3 py-2 font-semibold text-right">Centroides dentro</th>
+                      <th className="px-3 py-2 font-semibold text-right">Delta área</th>
+                      <th className="px-3 py-2 font-semibold">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {geometryVerification.stateResults.map((res) => (
+                      <tr key={res.cveEnt}>
+                        <td className="px-3 py-2 font-mono tabular-nums">{res.cveEnt}</td>
+                        <td className="px-3 py-2 font-medium text-slate-900">{res.stateName}</td>
+                        <td className="px-3 py-2 text-right font-mono tabular-nums">
+                          {res.municipalityCount}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono tabular-nums">
+                          {res.containedCentroids}/{res.municipalityCount}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono tabular-nums">
+                          {res.areaDeltaPercent.toFixed(2)}%
+                        </td>
+                        <td className="px-3 py-2">
+                          <span className="inline-flex items-center gap-1 font-medium">
+                            {res.status === 'coincidente' ? (
+                              <>
+                                <CheckCircle2 className="h-3.5 w-3.5 text-sci-green-700" />
+                                <span className="text-sci-green-800">Coincidente</span>
+                              </>
+                            ) : res.status === 'advertencia' ? (
+                              <>
+                                <ShieldAlert className="h-3.5 w-3.5 text-amber-600" />
+                                <span className="text-amber-800">Advertencia</span>
+                              </>
+                            ) : (
+                              <>
+                                <AlertCircle className="h-3.5 w-3.5 text-red-600" />
+                                <span className="text-red-800">Discrepancia</span>
+                              </>
+                            )}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Strict CVEGEO Linkage Diagnostics + Veracruz, Orizaba, Xalapa, Coatepec, Perote Validation */}
+        <section className="rounded-lg border border-slate-200 bg-white">
+          <div className="border-b border-slate-200 px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-petrol-900">
+              Vinculación Censo 2020 ↔ Marco Geoestadístico (claves CVEGEO)
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Enlace exclusivo por claves con ceros iniciales (Entidad 2d · Municipio 5d · Localidad
+              9d), separación de totales especiales (00, 000, 0000) y exclusión de agregados
+              9998/9999.
+            </p>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                  <th className="px-4 py-2.5 font-semibold">Nivel</th>
+                  <th className="px-4 py-2.5 font-semibold text-right">Censo ITER</th>
+                  <th className="px-4 py-2.5 font-semibold text-right">Geometrías MG</th>
+                  <th className="px-4 py-2.5 font-semibold text-right">Coincidencias</th>
+                  <th className="px-4 py-2.5 font-semibold text-right">Sin par</th>
+                  <th className="px-4 py-2.5 font-semibold">Estado</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {TERRITORIAL_LEVEL_ORDER.map((lvl) => {
+                  const summary = linkageReport.levels[lvl];
+                  const mismatches = summary.censusOnlyCount + summary.geometryOnlyCount;
+                  return (
+                    <tr key={lvl}>
+                      <td className="px-4 py-2.5 font-semibold text-slate-900">
+                        {TERRITORIAL_LEVELS[lvl].label}{' '}
+                        <span className="font-mono text-[10px] font-normal text-slate-500">
+                          ({TERRITORIAL_LEVELS[lvl].keyLength}d)
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-mono tabular-nums text-slate-700">
+                        {summary.censusCount.toLocaleString('es-MX')}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-mono tabular-nums text-slate-700">
+                        {summary.geometryCount.toLocaleString('es-MX')}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-petrol-900">
+                        {summary.matchedCount.toLocaleString('es-MX')}
+                        {summary.hasCensus && summary.hasGeometry
+                          ? ` (${summary.matchRatePercent.toFixed(1)}%)`
+                          : ''}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-mono tabular-nums text-slate-600">
+                        {summary.hasCensus && summary.hasGeometry
+                          ? `${mismatches.toLocaleString('es-MX')}`
+                          : '—'}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        {summary.status === 'vinculado' ? (
+                          <span className="inline-flex items-center gap-1 font-medium text-sci-green-800">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-sci-green-700" />
+                            Vinculado 100%
+                          </span>
+                        ) : summary.status === 'parcial' ? (
+                          <span className="inline-flex items-center gap-1 font-medium text-amber-800">
+                            <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+                            Coincidencia parcial
+                          </span>
+                        ) : summary.status === 'sin_coincidencia' ? (
+                          <span className="inline-flex items-center gap-1 font-medium text-red-800">
+                            <AlertCircle className="h-3.5 w-3.5 text-red-600" />
+                            Sin coincidencia
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">En espera de ambos archivos</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {linkageReport.allWarnings.length > 0 && (
+            <div className="border-t border-slate-200 bg-amber-50/70 px-5 py-3 text-xs text-amber-950 space-y-1">
+              <div className="flex items-center gap-1.5 font-semibold">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                <span>Advertencias de coincidencia estadística y geométrica</span>
+              </div>
+              <ul className="list-disc pl-5 space-y-0.5 text-[11px] text-amber-900">
+                {linkageReport.allWarnings.map((warn, i) => (
+                  <li key={i}>{warn}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Veracruz, Orizaba, Xalapa, Coatepec y Perote Validation Table */}
+          <div className="border-t border-slate-200 p-5 space-y-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h3 className="text-xs font-semibold text-slate-900">
+                  Validación inicial: Veracruz, Orizaba, Xalapa, Coatepec y Perote
+                </h3>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  Verifica construcción de claves con ceros iniciales (ej. 30038, 30087, 0001),
+                  enlace Censo–Geometría y selección interactiva en el mapa.
+                </p>
+              </div>
+              <span className="font-mono text-[10px] text-slate-500">
+                Especiales excluidos (9998/9999):{' '}
+                {linkageReport.hierarchyIntegrity.excludedSpecialAggregateRows.toLocaleString(
+                  'es-MX',
+                )}
+              </span>
+            </div>
+
+            <div className="overflow-x-auto rounded border border-slate-200">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                    <th className="px-3 py-2 font-semibold">Territorio</th>
+                    <th className="px-3 py-2 font-semibold">CVEGEO</th>
+                    <th className="px-3 py-2 font-semibold">Cabecera (9d)</th>
+                    <th className="px-3 py-2 font-semibold">Clave</th>
+                    <th className="px-3 py-2 font-semibold text-right">POBTOT (ITER)</th>
+                    <th className="px-3 py-2 font-semibold">Geometría MG</th>
+                    <th className="px-3 py-2 font-semibold text-right">Probar</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {linkageReport.veracruzTargets.map((t) => (
+                    <tr key={t.cvegeo} className="hover:bg-slate-50/70">
+                      <td className="px-3 py-2 font-medium text-slate-900">
+                        {t.name}{' '}
+                        <span className="text-[10px] font-normal text-slate-500">
+                          ({t.level === 'entidad' ? 'Entidad' : 'Municipio'})
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 font-mono font-semibold text-petrol-900 tabular-nums">
+                        {t.cvegeo}
+                      </td>
+                      <td className="px-3 py-2 font-mono text-[11px] text-slate-600 tabular-nums">
+                        {t.cabeceraCvegeo ?? '—'}
+                      </td>
+                      <td className="px-3 py-2">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-sci-green-800">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-sci-green-700" />
+                          {t.keyValid ? 'Válida' : 'Error'}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-800">
+                        {t.hasCensusRecord && t.pobtot !== null
+                          ? t.pobtot.toLocaleString('es-MX')
+                          : 'Pendiente ITER'}
+                      </td>
+                      <td className="px-3 py-2 text-[11px]">
+                        {t.hasGeometry ? (
+                          <span className="font-medium text-sci-green-800">Vinculada</span>
+                        ) : (
+                          <span className="text-slate-500">Pendiente GeoJSON</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-right">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            selectTerritoryByCvegeo(t.cvegeo);
+                            setActiveModal(null);
+                          }}
+                          className="inline-flex items-center gap-1 rounded border border-petrol-800/30 bg-petrol-50 px-2.5 py-1 text-[11px] font-semibold text-petrol-900 hover:bg-petrol-100 whitespace-nowrap cursor-pointer"
+                        >
+                          <MapPin className="h-3 w-3" />
+                          Ubicar
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        {/* Centralized Variable Catalog (All 8 required metadata attributes) */}
+        <section className="rounded-lg border border-slate-200 bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">
+                Catálogo centralizado de variables ITER 2020 ({filteredCatalog.length} de{' '}
+                {availableIndicators.length})
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Incluye clave censal, nombre completo, descripción, unidad, niveles territoriales,
+                categoría temática, universo de referencia y denominador aplicable.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={catalogSearch}
+                  onChange={(e) => setCatalogSearch(e.target.value)}
+                  placeholder="Buscar clave o descripción..."
+                  className="min-h-9 w-52 rounded-md border border-slate-300 bg-white py-1.5 pr-2.5 pl-8 text-xs text-slate-900 focus:border-petrol-800 focus:outline-none"
+                />
+              </div>
+
+              <select
+                aria-label="Filtrar catálogo por categoría temática"
+                value={catalogDomainFilter}
+                onChange={(e) => setCatalogDomainFilter(e.target.value)}
+                className="min-h-9 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-petrol-800 focus:outline-none"
+              >
+                <option value="all">Todas las categorías</option>
+                {CENSUS_DOMAINS.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto max-h-[420px] panel-scroll overflow-y-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead className="sticky top-0 z-10 bg-slate-50">
+                <tr className="border-b border-slate-200 text-slate-600">
+                  <th className="px-4 py-2.5 font-semibold">Clave censal</th>
+                  <th className="px-4 py-2.5 font-semibold">Nombre completo y descripción</th>
+                  <th className="px-4 py-2.5 font-semibold">Unidad</th>
+                  <th className="px-4 py-2.5 font-semibold">Categoría</th>
+                  <th className="px-4 py-2.5 font-semibold">Nivel territorial</th>
+                  <th className="px-4 py-2.5 font-semibold">Universo de referencia</th>
+                  <th className="px-4 py-2.5 font-semibold">Denominador (%)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredCatalog.map((ind) => (
+                  <tr key={ind.code} className="hover:bg-slate-50/70">
+                    <td className="px-4 py-2.5 align-top font-mono font-semibold text-petrol-900 whitespace-nowrap">
+                      {ind.code}
+                    </td>
+                    <td className="px-4 py-2.5 align-top min-w-[220px]">
+                      <div className="font-medium text-slate-900">{ind.label}</div>
+                      <div className="mt-0.5 text-[11px] leading-snug text-slate-500">
+                        {ind.description}
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 align-top text-slate-700 whitespace-nowrap">
+                      {ind.unit}
+                    </td>
+                    <td className="px-4 py-2.5 align-top text-slate-700 whitespace-nowrap">
+                      {domainLabelMap[ind.domain] ?? ind.domain}
+                    </td>
+                    <td className="px-4 py-2.5 align-top text-[11px] text-slate-600 whitespace-nowrap">
+                      {ind.territorialLevels.join(' · ')}
+                    </td>
+                    <td className="px-4 py-2.5 align-top text-[11px] text-slate-700 min-w-[160px]">
+                      {ind.referenceUniverse}
+                    </td>
+                    <td className="px-4 py-2.5 align-top font-mono text-[11px] text-sci-green-800 whitespace-nowrap">
+                      {ind.denominatorCode ?? 'No aplica'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

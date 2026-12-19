@@ -1,0 +1,1227 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import L from 'leaflet';
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  Eye,
+  EyeOff,
+  Layers,
+  Loader2,
+  Map as MapIcon,
+  Minus,
+  Plus,
+  ShieldAlert,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
+import {
+  BASEMAP_OPTIONS,
+  CARTOGRAPHIC_LAYER_ORDER,
+  CARTOGRAPHIC_LAYER_SPECS,
+  FEDERAL_ENTITIES_BY_CODE,
+  GEOMETRIC_LAYER_ORDER,
+  HYPSOMETRIC_ELEVATION_BANDS,
+  MEXICO_BOUNDS,
+  MEXICO_CENTER,
+  MEXICO_DEFAULT_ZOOM,
+  TERRITORIAL_LEVELS,
+} from '../../config';
+import {
+  MapLibreBasemapLayer,
+  NO_DATA_FILL_COLOR,
+  type ProgressiveQueryResult,
+  TerrainDemGridLayer,
+  VERACRUZ_VALIDATION_TARGETS,
+  type ViewportBounds,
+  captureLeafletMapSnapshot,
+  extractFeatureKey,
+  extractFeatureName,
+  queryProgressiveLabels,
+  queryProgressiveLayerFeatures,
+  resolveChoroplethColor,
+} from '../../services/cartography';
+import { formatIndicatorValue, resolveIndicatorMetric } from '../../services/statistics';
+import type { GeoSocialState } from '../../state/useGeoSocialState';
+import type { GeometricLayerId } from '../../types';
+import { BasemapSelectorCards } from './BasemapSelectorCards';
+
+interface MapViewportProps {
+  state: GeoSocialState;
+}
+
+function escapePopupHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+const LAYER_PANES: Record<GeometricLayerId, string> = {
+  entidades: 'entidadesPane',
+  municipios: 'municipiosPane',
+  localidades_urbanas: 'localidadesUrbanasPane',
+  localidades_rurales: 'localidadesRuralesPane',
+};
+
+export function MapViewport({ state }: MapViewportProps) {
+  const {
+    filter,
+    activeIndicator,
+    effectiveValueMode,
+    effectiveFormat,
+    effectiveUnit,
+    metricContext,
+    basemapId,
+    setBasemapId,
+    activeBasemap,
+    basemapOpacity,
+    setBasemapOpacity,
+    hypsometricHillshadeEnabled,
+    setHypsometricHillshadeEnabled,
+    basemapLoadError,
+    setBasemapLoadError,
+    registerMapSnapshotProvider,
+    mapLayers,
+    layerSettings,
+    toggleLayerVisibility,
+    setLayerOpacityFor,
+    progressiveLoadingEnabled,
+    setProgressiveLoadingEnabled,
+    activeTabularDataset,
+    tabularDatasets,
+    classBreaks,
+    valueLookup,
+    cellStatusLookup,
+    scopeLabel,
+    selectedCvegeo,
+    selectTerritoryByCvegeo,
+    selectionZoomNonce,
+    selectedGeoFeature,
+    selectedTerritoryMeta,
+    leftPanelCollapsed,
+    setLeftPanelCollapsed,
+    rightPanelCollapsed,
+    setRightPanelCollapsed,
+    setActiveModal,
+    activeFilterCount,
+    filteredRecords,
+    geometryVerification,
+    geoEditionMeta,
+    cartographyEditionLabel,
+    isInitialBootLoading,
+    progressiveLoadingLabel,
+  } = state;
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const basemapLayerRef = useRef<L.Layer | null>(null);
+  const basemapAttributionRef = useRef<string | null>(null);
+  const vectorLayersRef = useRef<Partial<Record<GeometricLayerId, L.GeoJSON>>>({});
+  const highlightLayerRef = useRef<L.GeoJSON | null>(null);
+  const labelGroupRef = useRef<L.LayerGroup | null>(null);
+
+  const [cursorCoords, setCursorCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [currentZoom, setCurrentZoom] = useState<number>(MEXICO_DEFAULT_ZOOM);
+  const [viewportBounds, setViewportBounds] = useState<ViewportBounds | null>(null);
+  const [layersDrawerOpen, setLayersDrawerOpen] = useState<boolean>(false);
+  const [basemapDrawerOpen, setBasemapDrawerOpen] = useState<boolean>(false);
+
+  // Initialize Leaflet map centered on Mexico with ordered panes and ResizeObserver
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || mapRef.current) return;
+
+    const map = L.map(el, {
+      center: MEXICO_CENTER,
+      zoom: MEXICO_DEFAULT_ZOOM,
+      minZoom: 4,
+      maxZoom: 18,
+      zoomControl: false,
+      preferCanvas: true,
+    });
+
+    // Dedicated ordered panes for exact cartographic stacking
+    const createPaneWithZ = (name: string, zIndex: number, interactive = true) => {
+      const pane = map.createPane(name);
+      pane.style.zIndex = String(zIndex);
+      if (!interactive) pane.style.pointerEvents = 'none';
+    };
+
+    createPaneWithZ('entidadesPane', 410);
+    createPaneWithZ('municipiosPane', 420);
+    createPaneWithZ('localidadesUrbanasPane', 430);
+    createPaneWithZ('localidadesRuralesPane', 440);
+    createPaneWithZ('selectionPane', 455, false);
+    createPaneWithZ('etiquetasPane', 460, false);
+
+    L.control.scale({ position: 'bottomright', imperial: false, maxWidth: 130 }).addTo(map);
+
+    const syncViewport = () => {
+      const b = map.getBounds();
+      setCurrentZoom(map.getZoom());
+      setViewportBounds({
+        south: b.getSouth(),
+        west: b.getWest(),
+        north: b.getNorth(),
+        east: b.getEast(),
+      });
+    };
+
+    map.on('mousemove', (e: L.LeafletMouseEvent) => {
+      setCursorCoords({ lat: e.latlng.lat, lng: e.latlng.lng });
+    });
+
+    map.on('mouseout', () => {
+      setCursorCoords(null);
+    });
+
+    map.on('moveend', syncViewport);
+    map.on('zoomend', syncViewport);
+
+    mapRef.current = map;
+    labelGroupRef.current = L.layerGroup().addTo(map);
+    syncViewport();
+
+    const resizeObserver = new ResizeObserver(() => {
+      map.invalidateSize({ animate: false });
+      syncViewport();
+    });
+    resizeObserver.observe(el);
+
+    return () => {
+      resizeObserver.disconnect();
+      map.remove();
+      mapRef.current = null;
+      basemapLayerRef.current = null;
+      basemapAttributionRef.current = null;
+      vectorLayersRef.current = {};
+      highlightLayerRef.current = null;
+      labelGroupRef.current = null;
+    };
+  }, []);
+
+  // Register live map snapshot provider for PNG exports and HTML reports
+  useEffect(() => {
+    registerMapSnapshotProvider(() =>
+      captureLeafletMapSnapshot(containerRef.current, activeBasemap, basemapOpacity),
+    );
+    return () => registerMapSnapshotProvider(null);
+  }, [registerMapSnapshotProvider, activeBasemap, basemapOpacity]);
+
+  // Sync active basemap layer (Raster XYZ, MapLibre GL Vector, Real DEM Hypsometric/Hillshade, or Neutral)
+  // Swaps ONLY the basemap layer — strictly preserves zoom, extent, AOI, thematic layers, and labels.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const selected = BASEMAP_OPTIONS.find((b) => b.id === basemapId) ?? BASEMAP_OPTIONS[0];
+
+    // Update visible attribution control cleanly
+    if (basemapAttributionRef.current && map.attributionControl) {
+      map.attributionControl.removeAttribution(basemapAttributionRef.current);
+      basemapAttributionRef.current = null;
+    }
+    if (selected.attribution && map.attributionControl) {
+      map.attributionControl.addAttribution(selected.attribution);
+      basemapAttributionRef.current = selected.attribution;
+    }
+
+    // Reuse existing MapLibre GL instance when switching between OpenFreeMap styles
+    if (selected.kind === 'vector' && selected.url && basemapLayerRef.current instanceof MapLibreBasemapLayer) {
+      basemapLayerRef.current.setStyleUrl(selected.url);
+      basemapLayerRef.current.setOpacity(basemapOpacity);
+      return;
+    }
+
+    // Reuse existing DEM GridLayer when switching between Hypsometric and Hillshade
+    if (
+      (selected.kind === 'terrain-hypsometric' || selected.kind === 'terrain-hillshade') &&
+      basemapLayerRef.current instanceof TerrainDemGridLayer
+    ) {
+      basemapLayerRef.current.setRenderConfig(
+        selected.kind === 'terrain-hypsometric' ? 'hypsometric' : 'hillshade',
+        hypsometricHillshadeEnabled,
+      );
+      basemapLayerRef.current.setOpacity(basemapOpacity);
+      return;
+    }
+
+    // Remove previous basemap layer before mounting new kind
+    if (basemapLayerRef.current) {
+      map.removeLayer(basemapLayerRef.current);
+      basemapLayerRef.current = null;
+    }
+
+    if (selected.kind === 'none' || !selected.url) {
+      setBasemapLoadError(null);
+      return;
+    }
+
+    if (selected.kind === 'raster') {
+      let tileErrorCount = 0;
+      const tileLayer = L.tileLayer(selected.url, {
+        subdomains: selected.subdomains ?? 'abc',
+        maxZoom: selected.maxZoom,
+        opacity: basemapOpacity,
+        crossOrigin: true,
+      });
+
+      tileLayer.on('tileload', () => {
+        tileErrorCount = 0;
+        setBasemapLoadError(null);
+      });
+
+      tileLayer.on('tileerror', () => {
+        tileErrorCount += 1;
+        if (tileErrorCount >= 3) {
+          setBasemapLoadError(
+            `El servicio "${selected.label}" presenta errores al cargar teselas. Puede seleccionar otro mapa base sin perder su análisis.`,
+          );
+        }
+      });
+
+      tileLayer.addTo(map);
+      basemapLayerRef.current = tileLayer;
+      return;
+    }
+
+    if (selected.kind === 'vector') {
+      const vectorLayer = new MapLibreBasemapLayer({
+        styleUrl: selected.url,
+        opacity: basemapOpacity,
+        onStyleLoad: () => setBasemapLoadError(null),
+        onStyleError: (msg) => setBasemapLoadError(msg),
+      });
+      vectorLayer.addTo(map);
+      basemapLayerRef.current = vectorLayer;
+      return;
+    }
+
+    // Real DEM Terrain layer (Hypsometric or Hillshade)
+    const demLayer = new TerrainDemGridLayer({
+      mode: selected.kind === 'terrain-hypsometric' ? 'hypsometric' : 'hillshade',
+      hillshadeEnabled: hypsometricHillshadeEnabled,
+      opacity: basemapOpacity,
+      maxZoom: 18,
+      onTileLoadSuccess: () => setBasemapLoadError(null),
+      onTileLoadError: (msg) => setBasemapLoadError(msg),
+    });
+    demLayer.addTo(map);
+    basemapLayerRef.current = demLayer;
+  }, [basemapId, setBasemapLoadError]);
+
+  // Live basemap opacity updates without recreating or reloading layers
+  useEffect(() => {
+    const layer = basemapLayerRef.current;
+    if (!layer) return;
+    if (layer instanceof MapLibreBasemapLayer) {
+      layer.setOpacity(basemapOpacity);
+    } else if (layer instanceof TerrainDemGridLayer || layer instanceof L.TileLayer) {
+      layer.setOpacity(basemapOpacity);
+    }
+  }, [basemapOpacity]);
+
+  // Live hillshade toggle on Hypsometric DEM basemap without reloading tiles
+  useEffect(() => {
+    const layer = basemapLayerRef.current;
+    if (layer instanceof TerrainDemGridLayer && activeBasemap.kind === 'terrain-hypsometric') {
+      layer.setRenderConfig('hypsometric', hypsometricHillshadeEnabled);
+    }
+  }, [hypsometricHillshadeEnabled, activeBasemap.kind]);
+
+  // Zoom to selected territory's exact official geometry extent (or official reference center)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (selectedGeoFeature) {
+      const [minLat, minLng, maxLat, maxLng] = selectedGeoFeature.bbox;
+      const isTinyOrPoint =
+        !selectedGeoFeature.hasPolygonGeometry ||
+        (Math.abs(maxLat - minLat) < 0.0005 && Math.abs(maxLng - minLng) < 0.0005);
+
+      if (isTinyOrPoint) {
+        map.setView(selectedGeoFeature.centroid, 14, { animate: true });
+      } else {
+        map.fitBounds(
+          [
+            [minLat, minLng],
+            [maxLat, maxLng],
+          ],
+          { padding: [40, 40], maxZoom: 13, animate: true },
+        );
+      }
+      return;
+    }
+
+    if (selectedCvegeo) {
+      const verTarget = VERACRUZ_VALIDATION_TARGETS.find((t) => t.cvegeo === selectedCvegeo);
+      if (verTarget) {
+        map.setView(verTarget.fallbackCenter, verTarget.fallbackZoom, { animate: true });
+        return;
+      }
+    }
+
+    if (!filter.cveEnt) {
+      map.fitBounds(MEXICO_BOUNDS, { padding: [24, 24], maxZoom: 5 });
+      return;
+    }
+
+    const entityRef = FEDERAL_ENTITIES_BY_CODE[filter.cveEnt];
+    if (entityRef) {
+      map.setView(entityRef.center, entityRef.defaultZoom, { animate: true });
+    }
+  }, [selectedGeoFeature, selectedCvegeo, filter.cveEnt, selectionZoomNonce]);
+
+  // Dedicated highlight overlay for the active selected geometry (replaces any prior highlight)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (highlightLayerRef.current) {
+      map.removeLayer(highlightLayerRef.current);
+      highlightLayerRef.current = null;
+    }
+
+    if (!selectedGeoFeature || !selectedGeoFeature.feature.geometry) return;
+
+    const highlight = L.geoJSON(
+      selectedGeoFeature.feature as unknown as GeoJSON.GeoJsonObject,
+      {
+        pane: 'selectionPane',
+        interactive: false,
+        style: () => ({
+          color: '#072c3a',
+          weight: 3.25,
+          opacity: 1,
+          fillColor: '#1b7a56',
+          fillOpacity: 0.22,
+          dashArray: undefined,
+        }),
+        pointToLayer: (_feature, latlng) =>
+          L.circleMarker(latlng, {
+            pane: 'selectionPane',
+            interactive: false,
+            radius: 9,
+            fillColor: '#1b7a56',
+            color: '#072c3a',
+            weight: 3,
+            opacity: 1,
+            fillOpacity: 0.45,
+          }),
+      },
+    ).addTo(map);
+
+    highlightLayerRef.current = highlight;
+  }, [selectedGeoFeature]);
+
+  // Progressive spatial query per geometric layer
+  const progressiveResults = useMemo<Record<GeometricLayerId, ProgressiveQueryResult>>(() => {
+    const analyticalSet =
+      activeFilterCount > 0 ? new Set(filteredRecords.map((r) => r.cvegeo)) : null;
+
+    const getFilterForLayer = (layerId: GeometricLayerId): Set<string> | null => {
+      const associated = CARTOGRAPHIC_LAYER_SPECS[layerId].associatedLevel;
+      return associated === filter.level ? analyticalSet : null;
+    };
+
+    return {
+      entidades: queryProgressiveLayerFeatures(
+        mapLayers.entidades,
+        currentZoom,
+        viewportBounds,
+        filter,
+        progressiveLoadingEnabled,
+        getFilterForLayer('entidades'),
+      ),
+      municipios: queryProgressiveLayerFeatures(
+        mapLayers.municipios,
+        currentZoom,
+        viewportBounds,
+        filter,
+        progressiveLoadingEnabled,
+        getFilterForLayer('municipios'),
+      ),
+      localidades_urbanas: queryProgressiveLayerFeatures(
+        mapLayers.localidades_urbanas,
+        currentZoom,
+        viewportBounds,
+        filter,
+        progressiveLoadingEnabled,
+        getFilterForLayer('localidades_urbanas'),
+      ),
+      localidades_rurales: queryProgressiveLayerFeatures(
+        mapLayers.localidades_rurales,
+        currentZoom,
+        viewportBounds,
+        filter,
+        progressiveLoadingEnabled,
+        getFilterForLayer('localidades_rurales'),
+      ),
+    };
+  }, [
+    mapLayers,
+    currentZoom,
+    viewportBounds,
+    filter,
+    progressiveLoadingEnabled,
+    activeFilterCount,
+    filteredRecords,
+  ]);
+
+  // Render all 4 official geometric layers progressively into dedicated Leaflet panes
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    for (const layerId of GEOMETRIC_LAYER_ORDER) {
+      const existing = vectorLayersRef.current[layerId];
+      if (existing) {
+        map.removeLayer(existing);
+        delete vectorLayersRef.current[layerId];
+      }
+
+      const asset = mapLayers[layerId];
+      const visual = layerSettings[layerId];
+      const query = progressiveResults[layerId];
+
+      if (!asset || !visual.visible || query.features.length === 0) {
+        continue;
+      }
+
+      const spec = CARTOGRAPHIC_LAYER_SPECS[layerId];
+      const isActiveThematicLayer = spec.associatedLevel === filter.level && classBreaks.length > 0;
+      const paneName = LAYER_PANES[layerId];
+      const layerLevel = spec.associatedLevel ?? 'localidad';
+
+      const collection = {
+        type: 'FeatureCollection' as const,
+        features: query.features.map((item) => item.feature),
+      };
+
+      const geoLayer = L.geoJSON(collection as unknown as GeoJSON.GeoJsonObject, {
+        pane: paneName,
+        style: (feature) => {
+          const props = (feature?.properties ?? {}) as Record<string, unknown>;
+          const { cvegeo } = extractFeatureKey(props, layerLevel);
+          const val = isActiveThematicLayer && cvegeo ? valueLookup[cvegeo] : null;
+          const isSelected = Boolean(selectedCvegeo && cvegeo === selectedCvegeo);
+
+          if (isActiveThematicLayer) {
+            return {
+              fillColor: resolveChoroplethColor(val, classBreaks),
+              color: isSelected
+                ? '#072c3a'
+                : layerId === 'entidades'
+                  ? '#0b3f52'
+                  : '#334155',
+              weight: isSelected ? 2.5 : layerId === 'entidades' ? 1.5 : 0.9,
+              opacity: Math.min(1, visual.opacity + 0.15),
+              fillOpacity:
+                val !== null && val !== undefined
+                  ? visual.opacity
+                  : Math.min(0.35, visual.opacity),
+            };
+          }
+
+          // Non-thematic reference boundaries (for multi-layer spatial inspection & verification)
+          if (layerId === 'entidades') {
+            return {
+              fillColor: '#0e4d64',
+              fillOpacity: mapLayers.municipios && layerSettings.municipios.visible ? 0.04 : 0.12 * visual.opacity,
+              color: isSelected ? '#072c3a' : '#0b3f52',
+              weight: isSelected ? 2.5 : 1.75,
+              opacity: visual.opacity,
+            };
+          }
+
+          if (layerId === 'municipios') {
+            return {
+              fillColor: '#1b7a56',
+              fillOpacity: 0.08 * visual.opacity,
+              color: isSelected ? '#072c3a' : '#334155',
+              weight: isSelected ? 2 : 0.85,
+              opacity: visual.opacity,
+            };
+          }
+
+          // Urban locality polygons without active census fill
+          return {
+            fillColor: '#0e4d64',
+            fillOpacity: 0.28 * visual.opacity,
+            color: isSelected ? '#072c3a' : '#0e4d64',
+            weight: isSelected ? 2 : 1,
+            opacity: visual.opacity,
+          };
+        },
+        pointToLayer: (feature, latlng) => {
+          const props = (feature?.properties ?? {}) as Record<string, unknown>;
+          const { cvegeo } = extractFeatureKey(props, layerLevel);
+          const val = isActiveThematicLayer && cvegeo ? valueLookup[cvegeo] : null;
+          const isSelected = Boolean(selectedCvegeo && cvegeo === selectedCvegeo);
+          const isRural = layerId === 'localidades_rurales';
+
+          const fillColor = isActiveThematicLayer
+            ? resolveChoroplethColor(val, classBreaks)
+            : isRural
+              ? '#1b7a56'
+              : '#0e4d64';
+
+          return L.circleMarker(latlng, {
+            pane: paneName,
+            radius: isSelected ? 6.5 : isRural ? 4 : 5,
+            fillColor,
+            color: isSelected ? '#072c3a' : '#ffffff',
+            weight: isSelected ? 2 : 1,
+            opacity: Math.min(1, visual.opacity + 0.1),
+            fillOpacity: visual.opacity,
+          });
+        },
+        onEachFeature: (feature, leafletLayer) => {
+          const props = (feature.properties ?? {}) as Record<string, unknown>;
+          const { cvegeo } = extractFeatureKey(props, layerLevel);
+          const name = extractFeatureName(props, cvegeo);
+
+          // Resolve census record strictly by CVEGEO at this feature's own territorial level
+          const layerDataset = tabularDatasets[layerLevel];
+          const matchedRecord =
+            cvegeo && layerDataset
+              ? layerDataset.records.find((r) => r.cvegeo === cvegeo) ?? null
+              : null;
+
+          const resolvedFallback = matchedRecord
+            ? resolveIndicatorMetric(matchedRecord, activeIndicator, effectiveValueMode, metricContext)
+            : null;
+          const val =
+            layerLevel === filter.level && cvegeo
+              ? valueLookup[cvegeo]
+              : (resolvedFallback?.value ?? null);
+          const cellStatus =
+            layerLevel === filter.level && cvegeo
+              ? cellStatusLookup[cvegeo]
+              : resolvedFallback?.status;
+
+          const formatted = matchedRecord
+            ? formatIndicatorValue(val, effectiveFormat, cellStatus, true)
+            : 'Sin coincidencia censal';
+          const geomTag =
+            feature.geometry?.type === 'Point' || feature.geometry?.type === 'MultiPoint'
+              ? 'Punto geográfico'
+              : 'Polígono oficial';
+
+          leafletLayer.bindPopup(
+            `<div style="min-width:215px">
+              <div style="font-size:11px;color:#475569;font-family:IBM Plex Mono,monospace">${escapePopupHtml(cvegeo || 'Sin clave')} · ${escapePopupHtml(spec.shortLabel)}</div>
+              <div style="font-weight:600;color:#0f172a;margin-top:2px">${escapePopupHtml(name)}</div>
+              <div style="font-size:11px;color:#64748b;margin-top:2px">${geomTag}</div>
+              <div style="margin-top:8px;padding-top:6px;border-top:1px solid #e2e8f0;font-size:12px;color:#334155">
+                <span>${escapePopupHtml(activeIndicator.shortLabel)} (${escapePopupHtml(activeIndicator.code)}): </span>
+                <strong style="font-variant-numeric:tabular-nums;color:${!matchedRecord ? '#b45309' : cellStatus === 'confidential' ? '#b45309' : '#0e4d64'}">${escapePopupHtml(formatted)}</strong>
+              </div>
+            </div>`,
+          );
+
+          leafletLayer.on('click', () => {
+            if (cvegeo) selectTerritoryByCvegeo(cvegeo);
+          });
+        },
+      }).addTo(map);
+
+      vectorLayersRef.current[layerId] = geoLayer;
+    }
+  }, [
+    mapLayers,
+    layerSettings,
+    progressiveResults,
+    filter.level,
+    classBreaks,
+    valueLookup,
+    cellStatusLookup,
+    tabularDatasets,
+    selectedCvegeo,
+    activeIndicator,
+    effectiveValueMode,
+    effectiveFormat,
+    metricContext,
+    selectTerritoryByCvegeo,
+  ]);
+
+  // Progressive Territorial Labels Layer (Entidades, Municipios, Localidades)
+  const progressiveLabels = useMemo(() => {
+    if (!layerSettings.etiquetas.visible) return [];
+    return queryProgressiveLabels(mapLayers, currentZoom, viewportBounds, filter);
+  }, [layerSettings.etiquetas.visible, mapLayers, currentZoom, viewportBounds, filter]);
+
+  useEffect(() => {
+    const group = labelGroupRef.current;
+    if (!group) return;
+    group.clearLayers();
+
+    if (!layerSettings.etiquetas.visible || progressiveLabels.length === 0) {
+      return;
+    }
+
+    const opacity = layerSettings.etiquetas.opacity;
+    for (const lbl of progressiveLabels) {
+      const sizeClass =
+        lbl.tier === 'entidad'
+          ? 'font-size:11px;font-weight:700;color:#072c3a;'
+          : lbl.tier === 'municipio'
+            ? 'font-size:10px;font-weight:600;color:#1e293b;'
+            : lbl.tier === 'localidad_urbana'
+              ? 'font-size:10px;font-weight:600;color:#0e4d64;'
+              : 'font-size:9.5px;font-weight:500;color:#155d42;';
+
+      const icon = L.divIcon({
+        className: 'geosocial-map-label',
+        html: `<div style="${sizeClass}opacity:${opacity};white-space:nowrap;transform:translate(-50%,-50%);text-shadow:0 0 3px #ffffff,0 0 5px #ffffff,1px 1px 0 #ffffff,-1px -1px 0 #ffffff;pointer-events:none;font-family:Public Sans,sans-serif;">${escapePopupHtml(lbl.text)}</div>`,
+        iconSize: [0, 0],
+        iconAnchor: [0, 0],
+      });
+
+      L.marker([lbl.lat, lbl.lng], {
+        icon,
+        pane: 'etiquetasPane',
+        interactive: false,
+        keyboard: false,
+      }).addTo(group);
+    }
+  }, [progressiveLabels, layerSettings.etiquetas]);
+
+  const handleZoomIn = () => mapRef.current?.zoomIn();
+  const handleZoomOut = () => mapRef.current?.zoomOut();
+  const handleResetExtent = () => {
+    mapRef.current?.fitBounds(MEXICO_BOUNDS, { padding: [24, 24], maxZoom: 5 });
+  };
+
+  const levelSpec = TERRITORIAL_LEVELS[filter.level];
+  const anyGeometricLayerLoaded = Object.keys(mapLayers).length > 0;
+  const activeLevelHasGeometry =
+    filter.level === 'entidad'
+      ? Boolean(mapLayers.entidades)
+      : filter.level === 'municipio'
+        ? Boolean(mapLayers.municipios)
+        : Boolean(mapLayers.localidades_urbanas || mapLayers.localidades_rurales);
+
+  return (
+    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-slate-100">
+      {/* Map Controls Toolbar: Scope + Basemap Selector + Layers Drawer Toggle + Extent */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2">
+        <div className="flex min-w-0 items-center gap-2">
+          {leftPanelCollapsed && (
+            <button
+              type="button"
+              onClick={() => setLeftPanelCollapsed(false)}
+              title="Mostrar panel izquierdo"
+              className="hidden lg:inline-flex min-h-8 items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-petrol-900 hover:bg-petrol-50 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+              <span>Controles</span>
+            </button>
+          )}
+
+          <div className="min-w-0 truncate text-xs text-slate-600">
+            <span className="font-semibold text-petrol-900">{levelSpec.label}</span>
+            <span className="mx-1.5 text-slate-300" aria-hidden="true">/</span>
+            <span className="text-slate-800">{scopeLabel}</span>
+            <span className="mx-1.5 text-slate-300 hidden md:inline" aria-hidden="true">/</span>
+            <span className="hidden md:inline font-mono text-[11px] text-sci-green-800">
+              {activeIndicator.code}
+              {effectiveValueMode === 'percentage' ? ' (%)' : ''}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Card-based Basemap gallery toggle directly on the map toolbar */}
+          <button
+            type="button"
+            onClick={() => {
+              setBasemapDrawerOpen((prev) => !prev);
+              setLayersDrawerOpen(false);
+            }}
+            aria-expanded={basemapDrawerOpen}
+            title="Seleccionar mapa base"
+            className={`inline-flex min-h-8 items-center gap-1.5 rounded border px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              basemapDrawerOpen
+                ? 'border-petrol-800/35 bg-petrol-50 text-petrol-900'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <MapIcon className="h-3.5 w-3.5 text-petrol-800 shrink-0" aria-hidden="true" />
+            <span className="max-w-[132px] truncate">{activeBasemap.shortLabel}</span>
+          </button>
+
+          {/* Floating Layers & Opacity toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              setLayersDrawerOpen((prev) => !prev);
+              setBasemapDrawerOpen(false);
+            }}
+            aria-expanded={layersDrawerOpen}
+            className={`inline-flex min-h-8 items-center gap-1.5 rounded border px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              layersDrawerOpen
+                ? 'border-petrol-800/35 bg-petrol-50 text-petrol-900'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <Layers className="h-3.5 w-3.5 text-petrol-800" aria-hidden="true" />
+            <span>Capas</span>
+            <span className="font-mono text-[10px] text-slate-500 tabular-nums">
+              ({Object.keys(mapLayers).length}/4)
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleResetExtent}
+            title="Restablecer vista nacional de México"
+            className="inline-flex min-h-8 items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Compass className="h-3.5 w-3.5 text-petrol-800" aria-hidden="true" />
+            <span className="hidden xl:inline">México</span>
+          </button>
+
+          {rightPanelCollapsed && (
+            <button
+              type="button"
+              onClick={() => setRightPanelCollapsed(false)}
+              title="Mostrar panel derecho"
+              className="hidden lg:inline-flex min-h-8 items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-sci-green-800 hover:bg-sci-green-50 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span>Análisis</span>
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Interactive Leaflet Viewport */}
+      <div className="relative min-h-0 flex-1 overflow-hidden bg-[#edf1f4]">
+        <div
+          ref={containerRef}
+          className="h-full w-full"
+          aria-label="Mapa interactivo de México basado en el Marco Geoestadístico 2020 del INEGI"
+        />
+
+        {/* Top-left: Coordinates, Zoom & Selected Linkage Status */}
+        <div className="pointer-events-none absolute top-3 left-3 z-[400] flex flex-col items-start gap-1.5 max-w-[calc(100%-90px)]">
+          <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-white/95 px-2.5 py-1.5 font-mono text-[11px] text-slate-700 shadow-xs tabular-nums">
+            <span className="font-semibold text-petrol-900">WGS84</span>
+            <span className="text-slate-300" aria-hidden="true">|</span>
+            <span>
+              {cursorCoords
+                ? `${cursorCoords.lat.toFixed(4)}° N, ${cursorCoords.lng.toFixed(4)}° O`
+                : `${MEXICO_CENTER[0].toFixed(4)}° N, ${MEXICO_CENTER[1].toFixed(4)}° O`}
+            </span>
+            <span className="text-slate-300" aria-hidden="true">|</span>
+            <span>Z{currentZoom}</span>
+          </div>
+
+          {progressiveLoadingLabel && (
+            <div className="pointer-events-auto flex items-center gap-2 rounded-md border border-petrol-800/30 bg-white/95 px-2.5 py-1.5 text-[11px] font-medium text-petrol-900 shadow-xs">
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-petrol-800" aria-hidden="true" />
+              <span className="leading-snug">{progressiveLoadingLabel}</span>
+            </div>
+          )}
+
+          {basemapLoadError && (
+            <div className="pointer-events-auto max-w-md rounded-md border border-amber-300 bg-amber-50/95 p-2.5 text-[11px] text-amber-950 shadow-sm space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-1.5">
+                  <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+                  <span className="leading-snug">{basemapLoadError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBasemapLoadError(null)}
+                  aria-label="Cerrar aviso de mapa base"
+                  className="text-amber-700 hover:text-amber-950 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: 'osm', label: 'OpenStreetMap' },
+                  { id: 'hypsometric', label: 'Mapa hipsométrico' },
+                  { id: 'none', label: 'Sin mapa base' },
+                ]
+                  .filter((alt) => alt.id !== basemapId)
+                  .map((alt) => (
+                    <button
+                      key={alt.id}
+                      type="button"
+                      onClick={() => setBasemapId(alt.id)}
+                      className="rounded border border-amber-400/80 bg-white px-2 py-0.5 text-[10px] font-semibold text-amber-950 hover:bg-amber-100 cursor-pointer"
+                    >
+                      Cambiar a {alt.label}
+                    </button>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          {selectedTerritoryMeta?.linkageWarning && !progressiveLoadingLabel && (
+            <div className="pointer-events-auto flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50/95 px-2.5 py-1.5 text-[11px] text-amber-950 shadow-xs">
+              <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+              <span className="leading-snug">{selectedTerritoryMeta.linkageWarning}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Top-right: Custom crisp Zoom controls */}
+        <div
+          className="absolute top-3 right-3 z-[400] flex flex-col overflow-hidden rounded-md border border-slate-200 bg-white shadow-xs"
+          role="group"
+          aria-label="Controles de acercamiento del mapa"
+        >
+          <button
+            type="button"
+            onClick={handleZoomIn}
+            title="Acercar"
+            aria-label="Acercar mapa"
+            className="flex h-8 w-8 items-center justify-center border-b border-slate-200 text-slate-700 hover:bg-petrol-50 hover:text-petrol-900 cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={handleZoomOut}
+            title="Alejar"
+            aria-label="Alejar mapa"
+            className="flex h-8 w-8 items-center justify-center border-b border-slate-200 text-slate-700 hover:bg-petrol-50 hover:text-petrol-900 cursor-pointer"
+          >
+            <Minus className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={handleResetExtent}
+            title="Vista completa de México"
+            aria-label="Restablecer extensión nacional"
+            className="flex h-8 w-8 items-center justify-center text-petrol-800 hover:bg-petrol-50 cursor-pointer"
+          >
+            <Compass className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Floating Card-Based Basemap Selector Drawer */}
+        {basemapDrawerOpen && (
+          <div className="panel-scroll absolute top-3 right-14 z-[450] max-h-[calc(100%-56px)] w-80 max-w-[calc(100%-70px)] overflow-y-auto rounded-md border border-slate-200 bg-white/98 p-3.5 shadow-lg">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-2 mb-3">
+              <div>
+                <h3 className="text-xs font-bold text-slate-900">Mapas base abiertos</h3>
+                <p className="text-[10px] text-slate-500">
+                  Fuentes HTTPS sin API Key ni cuentas · Conserva extensión y capas
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBasemapDrawerOpen(false)}
+                aria-label="Cerrar selector de mapas base"
+                className="inline-flex h-7 w-7 items-center justify-center rounded text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <BasemapSelectorCards
+              basemapId={basemapId}
+              onSelectBasemap={setBasemapId}
+              basemapOpacity={basemapOpacity}
+              onChangeBasemapOpacity={setBasemapOpacity}
+              hypsometricHillshadeEnabled={hypsometricHillshadeEnabled}
+              onToggleHypsometricHillshade={setHypsometricHillshadeEnabled}
+            />
+          </div>
+        )}
+
+        {/* Floating Layer Visibility, Transparency & Progressive Loading Control Panel */}
+        {layersDrawerOpen && (
+          <div className="panel-scroll absolute top-3 right-14 z-[450] max-h-[calc(100%-56px)] w-72 max-w-[calc(100%-70px)] overflow-y-auto rounded-md border border-slate-200 bg-white/98 p-3.5 shadow-lg">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-2">
+              <div>
+                <h3 className="text-xs font-bold text-slate-900">
+                  Capas del Marco Geoestadístico
+                </h3>
+                <p className="text-[10px] text-slate-500">
+                  Visibilidad, transparencia y carga progresiva
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLayersDrawerOpen(false)}
+                aria-label="Cerrar panel de capas"
+                className="inline-flex h-7 w-7 items-center justify-center rounded text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <label className="mt-2.5 flex items-center gap-2 border-b border-slate-100 pb-2.5 text-[11px] text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={progressiveLoadingEnabled}
+                onChange={(e) => setProgressiveLoadingEnabled(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-slate-300 accent-petrol-800"
+              />
+              <span>Carga progresiva por zoom y región</span>
+            </label>
+
+            <div className="mt-2.5 space-y-2.5">
+              {CARTOGRAPHIC_LAYER_ORDER.map((layerId) => {
+                const spec = CARTOGRAPHIC_LAYER_SPECS[layerId];
+                const visual = layerSettings[layerId];
+                const isLabelLayer = layerId === 'etiquetas';
+                const asset = !isLabelLayer ? mapLayers[layerId] : undefined;
+                const prog = !isLabelLayer ? progressiveResults[layerId] : undefined;
+
+                let statusText = '';
+                if (isLabelLayer) {
+                  statusText = visual.visible
+                    ? `${progressiveLabels.length} etiquetas visibles (Z${currentZoom})`
+                    : 'Ocultas';
+                } else if (!asset) {
+                  statusText =
+                    layerId === 'municipios'
+                      ? 'Carga automática al seleccionar entidad'
+                      : layerId === 'entidades'
+                        ? 'Cargando automáticamente...'
+                        : 'Carga automática al seleccionar municipio';
+                } else if (prog?.deferredByZoom) {
+                  statusText = `Carga progresiva: acercar a Z≥${prog.requiredZoom}`;
+                } else {
+                  statusText = `${prog?.features.length.toLocaleString('es-MX')} de ${prog?.totalInRegion.toLocaleString('es-MX')} en vista`;
+                }
+
+                return (
+                  <div
+                    key={layerId}
+                    className="rounded border border-slate-200 bg-slate-50/60 p-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleLayerVisibility(layerId)}
+                        className="flex min-w-0 items-center gap-1.5 text-left text-xs font-semibold text-slate-900 cursor-pointer"
+                      >
+                        {visual.visible ? (
+                          <Eye className="h-3.5 w-3.5 shrink-0 text-petrol-800" />
+                        ) : (
+                          <EyeOff className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                        )}
+                        <span className="truncate">{spec.shortLabel}</span>
+                      </button>
+                      <span className="font-mono text-[10px] text-slate-500 tabular-nums shrink-0">
+                        {Math.round(visual.opacity * 100)}%
+                      </span>
+                    </div>
+
+                    <div className="mt-1 text-[10px] text-slate-500 truncate">{statusText}</div>
+
+                    <input
+                      type="range"
+                      aria-label={`Transparencia de ${spec.label}`}
+                      min={10}
+                      max={100}
+                      step={5}
+                      value={Math.round(visual.opacity * 100)}
+                      onChange={(e) => setLayerOpacityFor(layerId, Number(e.target.value) / 100)}
+                      className="mt-1.5 w-full accent-petrol-800 cursor-pointer"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* State-Municipal Geometric Coincidence Quick Status */}
+            <div className="mt-3 border-t border-slate-200 pt-2.5">
+              {geometryVerification ? (
+                <div className="rounded border border-slate-200 bg-slate-50 p-2.5 text-[11px]">
+                  <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+                    {geometryVerification.overallCoincidenceRate >= 95 &&
+                    geometryVerification.orphanMunicipalities.length === 0 ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-sci-green-700" />
+                    ) : (
+                      <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                    )}
+                    <span>Coincidencia estatal-municipal</span>
+                  </div>
+                  <div className="mt-1 font-mono text-[10px] text-slate-600 tabular-nums">
+                    {geometryVerification.statesWithFullCoincidence}/
+                    {geometryVerification.totalStates} entidades exactas (
+                    {geometryVerification.overallCoincidenceRate.toFixed(1)}%)
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLayersDrawerOpen(false);
+                      setActiveModal('datos');
+                    }}
+                    className="mt-1.5 text-[11px] font-semibold text-petrol-800 hover:underline cursor-pointer"
+                  >
+                    Ver reporte geométrico completo
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLayersDrawerOpen(false);
+                    setActiveModal('datos');
+                  }}
+                  className="inline-flex min-h-8 w-full items-center justify-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  <SlidersHorizontal className="h-3 w-3 text-petrol-800" />
+                  Fuentes oficiales y opciones avanzadas
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Bottom-left: Thematic Legend & Official Cartography Edition Notice */}
+        <div className="pointer-events-auto absolute bottom-4 left-3 z-[400] max-w-[290px] rounded-md border border-slate-200 bg-white/95 p-3 shadow-sm backdrop-blur-xs">
+          {isInitialBootLoading ? (
+            <div className="flex items-center gap-2 text-xs text-petrol-900">
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-petrol-800" aria-hidden="true" />
+              <div>
+                <div className="font-semibold">Cargando cartografía oficial</div>
+                <div className="text-[11px] text-slate-500">
+                  Entidades federativas y Censo 2020 (INEGI)
+                </div>
+              </div>
+            </div>
+          ) : classBreaks.length > 0 && activeLevelHasGeometry ? (
+            <div>
+              <div className="text-xs font-semibold text-slate-900 truncate">
+                {activeIndicator.shortLabel}
+              </div>
+              <div className="mt-0.5 text-[11px] text-slate-500 truncate">
+                {activeIndicator.code} · {effectiveUnit}
+              </div>
+              <ul className="mt-2 space-y-1">
+                {classBreaks.map((item) => (
+                  <li
+                    key={item.index}
+                    className="flex items-center justify-between gap-2 text-[11px]"
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="h-3 w-3.5 shrink-0 rounded-[2px] border border-slate-900/15"
+                        style={{ backgroundColor: item.color }}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate font-mono text-slate-700 tabular-nums">
+                        {item.label}
+                      </span>
+                    </span>
+                    <span className="font-mono text-slate-500 tabular-nums shrink-0">
+                      {item.count}
+                    </span>
+                  </li>
+                ))}
+                <li className="flex items-center gap-2 pt-1 text-[11px] text-slate-500">
+                  <span
+                    className="h-3 w-3.5 shrink-0 rounded-[2px] border border-slate-900/15"
+                    style={{ backgroundColor: NO_DATA_FILL_COLOR }}
+                    aria-hidden="true"
+                  />
+                  <span>No disponible (N/D) / Confidencial (*)</span>
+                </li>
+              </ul>
+              <div className="mt-2 border-t border-slate-200/80 pt-1.5 text-[10px] leading-snug text-slate-500">
+                <div className="truncate font-medium text-slate-600" title={cartographyEditionLabel}>
+                  {cartographyEditionLabel}
+                </div>
+                {geoEditionMeta?.isPost2020Edition && geoEditionMeta.census2020Correspondence && (
+                  <div className="text-slate-500">
+                    Vínculo Censo 2020:{' '}
+                    {geoEditionMeta.census2020Correspondence.municipalitiesMatched.toLocaleString(
+                      'es-MX',
+                    )}
+                    /
+                    {geoEditionMeta.census2020Correspondence.municipalitiesCensus2020Count.toLocaleString(
+                      'es-MX',
+                    )}{' '}
+                    municipios
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div>
+              <div className="text-xs font-semibold text-petrol-900">
+                {filter.level === 'municipio' && !filter.cveEnt
+                  ? 'Nivel municipal listo bajo demanda'
+                  : filter.level === 'localidad' && (!filter.cveEnt || !filter.cveMun)
+                    ? 'Nivel localidad listo bajo demanda'
+                    : progressiveLoadingLabel
+                      ? 'Cargando capa territorial oficial...'
+                      : anyGeometricLayerLoaded
+                        ? 'Cartografía oficial activa'
+                        : 'Cartografía oficial INEGI'}
+              </div>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                {filter.level === 'municipio' && !filter.cveEnt
+                  ? 'Seleccione una entidad federativa en el panel izquierdo o haga clic sobre un estado para cargar automáticamente sus municipios e indicadores ITER 2020.'
+                  : filter.level === 'localidad' && (!filter.cveEnt || !filter.cveMun)
+                    ? 'Seleccione una entidad federativa y un municipio para cargar automáticamente sus localidades urbanas y rurales oficiales.'
+                    : progressiveLoadingLabel
+                      ? progressiveLoadingLabel
+                      : !activeTabularDataset
+                        ? `Capas oficiales cargadas (${Object.keys(mapLayers).length}). Seleccione una entidad o municipio para consultar ${activeIndicator.code}.`
+                        : `Seleccione una entidad o municipio para desplegar las geometrías oficiales de ${levelSpec.pluralLabel.toLowerCase()}.`}
+              </p>
+              <div className="mt-2 border-t border-slate-200/80 pt-1.5 text-[10px] text-slate-500 truncate">
+                {cartographyEditionLabel}
+              </div>
+            </div>
+          )}
+        </div>
+        {/* Bottom-right (above scale/attribution): Altitudinal Legend when Hypsometric Basemap is active */}
+        {activeBasemap.kind === 'terrain-hypsometric' && (
+          <div className="pointer-events-auto absolute right-3 bottom-12 z-[400] w-52 rounded-md border border-slate-200 bg-white/95 p-2.5 shadow-sm backdrop-blur-xs">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[11px] font-semibold text-slate-900">
+                Elevación (m s.n.m.)
+              </span>
+              <span className="font-mono text-[10px] text-slate-500 tabular-nums">
+                {Math.round(basemapOpacity * 100)}%
+              </span>
+            </div>
+            <ul className="mt-1.5 space-y-0.5 text-[10px] text-slate-700">
+              {HYPSOMETRIC_ELEVATION_BANDS.map((band) => (
+                <li key={band.id} className="flex items-center justify-between gap-1.5">
+                  <span className="flex items-center gap-1.5 min-w-0">
+                    <span
+                      className="h-2.5 w-3.5 shrink-0 rounded-[2px] border border-slate-900/20"
+                      style={{ backgroundColor: band.color }}
+                      aria-hidden="true"
+                    />
+                    <span className="font-mono tabular-nums truncate">{band.label}</span>
+                  </span>
+                  <span className="text-[9.5px] text-slate-500 shrink-0">{band.colorName}</span>
+                </li>
+              ))}
+            </ul>
+            <label className="mt-2 flex items-center justify-between gap-2 border-t border-slate-200/80 pt-1.5 text-[10px] text-slate-700 cursor-pointer">
+              <span>Sombreado del relieve</span>
+              <input
+                type="checkbox"
+                checked={hypsometricHillshadeEnabled}
+                onChange={(e) => setHypsometricHillshadeEnabled(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-slate-300 accent-petrol-800 cursor-pointer"
+              />
+            </label>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

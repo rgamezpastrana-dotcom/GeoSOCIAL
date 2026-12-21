@@ -1,3 +1,4 @@
+
 name: Prepare Official INEGI Data & Deploy GitHub Pages
 
 on:
@@ -6,7 +7,9 @@ on:
       include_all_localities:
         description: 'Generar particiones CSV ITER para todas las localidades del país'
         required: false
-        default: 'false'
+        type: boolean
+        default: false
+
   push:
     branches: [main]
 
@@ -15,9 +18,14 @@ permissions:
   pages: write
   id-token: write
 
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
 jobs:
   build-and-prepare:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,23 +34,35 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
-      - name: Prepare official INEGI ITER 2020 and Marco Geoestadístico partitions
+      - name: Prepare official INEGI ITER 2020 and Marco Geoestadistico partitions
+        env:
+          INCLUDE_ALL_LOCALITIES: ${{ inputs.include_all_localities }}
         run: |
-          if [ "${{ github.event.inputs.include_all_localities }}" = "true" ]; then
+          if [ "$INCLUDE_ALL_LOCALITIES" = "true" ]; then
             node scripts/prepare-inegi-data.mjs --all-localities
           else
             node scripts/prepare-inegi-data.mjs
           fi
 
-      - name: Build GeoSOCIAL México for GitHub Pages
+      - name: Build GeoSOCIAL Mexico for GitHub Pages
         env:
           VITE_BASE_PATH: './'
         run: npm run build
+
+      - name: Verify build
+        run: |
+          test -f dist/index.html
+          ls -lah dist
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
@@ -52,9 +72,11 @@ jobs:
   deploy:
     needs: build-and-prepare
     runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
       - name: Deploy to GitHub Pages
         id: deployment

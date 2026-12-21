@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface HelpModalProps {
@@ -6,17 +8,56 @@ interface HelpModalProps {
 }
 
 export function HelpModal({ onClose, onOpenDataManager }: HelpModalProps) {
-  return (
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const previousActive = document.activeElement as HTMLElement | null;
+    dialogRef.current?.focus({ preventScroll: true });
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, true);
+      previousActive?.focus?.({ preventScroll: true });
+    };
+  }, [onClose]);
+
+  if (typeof document === 'undefined') {
+    return null;
+  }
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="help-modal-title"
+      className="fixed inset-0 z-[20000] flex items-center justify-center p-2 sm:p-4"
+      role="presentation"
     >
-      <div className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
-        <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4">
-          <div>
-            <h2 id="help-modal-title" className="text-base font-bold text-slate-900">
+      {/* Fondo oscurecido del modal (z-index: 20000) */}
+      <div
+        className="fixed inset-0 z-[20000] bg-slate-900/55 backdrop-blur-[1px]"
+        aria-hidden="true"
+        onClick={onClose}
+      />
+
+      {/* Ventana de contenido centrada (z-index: 20001) */}
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="help-modal-title"
+        tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+        className="relative z-[20001] flex max-h-[90vh] w-[95vw] max-w-[min(95vw,44rem)] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl outline-none"
+      >
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4">
+          <div className="min-w-0">
+            <h2 id="help-modal-title" className="text-base font-bold text-slate-900 truncate">
               Guía de uso — GeoSOCIAL México
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
@@ -27,13 +68,14 @@ export function HelpModal({ onClose, onOpenDataManager }: HelpModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Cerrar ventana de ayuda"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+            title="Cerrar ventana (Escape)"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-transparent text-slate-500 transition-colors hover:border-slate-200 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-petrol-800 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="panel-scroll flex-1 space-y-5 overflow-y-auto px-5 py-5 text-xs leading-relaxed text-slate-700">
+        <div className="panel-scroll min-h-0 flex-auto space-y-5 overflow-y-auto overscroll-contain px-5 py-5 text-xs leading-relaxed text-slate-700">
           <section>
             <h3 className="text-sm font-semibold text-petrol-900">
               1. Organización de la interfaz en cuatro secciones
@@ -84,7 +126,7 @@ export function HelpModal({ onClose, onOpenDataManager }: HelpModalProps) {
           </section>
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
+        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
           <button
             type="button"
             onClick={() => {
@@ -104,6 +146,7 @@ export function HelpModal({ onClose, onOpenDataManager }: HelpModalProps) {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

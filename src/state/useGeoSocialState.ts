@@ -5,7 +5,9 @@ import {
   CARTOGRAPHIC_LAYER_SPECS,
   CENSUS_2020_INDICATORS,
   DEFAULT_BASEMAP_ID,
+  DEFAULT_HILLSHADE_CONFIG,
   FEDERAL_ENTITIES_BY_CODE,
+  type HillshadeConfig,
   INDICATORS_BY_CODE,
   buildDynamicIterIndicatorDefinition,
 } from '../config';
@@ -182,6 +184,7 @@ export function useGeoSocialState() {
   const [basemapId, setBasemapIdState] = useState<string>(DEFAULT_BASEMAP_ID);
   const [basemapOpacity, setBasemapOpacity] = useState<number>(1);
   const [hypsometricHillshadeEnabled, setHypsometricHillshadeEnabled] = useState<boolean>(true);
+  const [hillshadeConfig, setHillshadeConfig] = useState<HillshadeConfig>(DEFAULT_HILLSHADE_CONFIG);
   const [basemapLoadError, setBasemapLoadError] = useState<string | null>(null);
   const [lastExportCorsNotice, setLastExportCorsNotice] = useState<string | null>(null);
   const [rankingOrder, setRankingOrder] = useState<'desc' | 'asc'>('desc');
@@ -196,6 +199,15 @@ export function useGeoSocialState() {
     setBasemapIdState(nextId);
     setBasemapLoadError(null);
     setLastExportCorsNotice(null);
+  }, []);
+
+  const updateHillshadeConfig = useCallback((patch: Partial<HillshadeConfig>) => {
+    setHillshadeConfig((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const resetHillshadeConfig = useCallback(() => {
+    setHillshadeConfig({ ...DEFAULT_HILLSHADE_CONFIG });
+    setBasemapOpacity(1);
   }, []);
 
   const registerMapSnapshotProvider = useCallback(
@@ -1499,6 +1511,9 @@ export function useGeoSocialState() {
     setBasemapOpacity,
     hypsometricHillshadeEnabled,
     setHypsometricHillshadeEnabled,
+    hillshadeConfig,
+    updateHillshadeConfig,
+    resetHillshadeConfig,
     basemapLoadError,
     setBasemapLoadError,
     lastExportCorsNotice,

@@ -23,7 +23,7 @@ export default function App() {
         <TerritorialSidebar state={state} />
 
         {/* 3. Mapa interactivo central (ocupa el mayor espacio disponible) */}
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <main className="relative z-0 isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <MapViewport state={state} />
         </main>
 

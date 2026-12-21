@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   ChevronDown,
@@ -56,6 +57,7 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
   const {
     sidebarOpen,
     setSidebarOpen,
+    activeModal,
     leftPanelCollapsed,
     setLeftPanelCollapsed,
     leftPanelWidth,
@@ -105,6 +107,9 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
     setBasemapOpacity,
     hypsometricHillshadeEnabled,
     setHypsometricHillshadeEnabled,
+    hillshadeConfig,
+    updateHillshadeConfig,
+    resetHillshadeConfig,
     availableMunicipalities,
     availableLocalities,
     tabularDatasets,
@@ -119,6 +124,19 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
     progressiveLoadingLabel,
     isInitialBootLoading,
   } = state;
+
+  useEffect(() => {
+    if (!sidebarOpen || activeModal !== null) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        setSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [sidebarOpen, activeModal, setSidebarOpen]);
 
   const [openSections, setOpenSections] = useState<Record<LeftSectionKey, boolean>>({
     territorio: true,
@@ -1034,6 +1052,9 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
                   onChangeBasemapOpacity={setBasemapOpacity}
                   hypsometricHillshadeEnabled={hypsometricHillshadeEnabled}
                   onToggleHypsometricHillshade={setHypsometricHillshadeEnabled}
+                  hillshadeConfig={hillshadeConfig}
+                  onUpdateHillshadeConfig={updateHillshadeConfig}
+                  onResetHillshadeConfig={resetHillshadeConfig}
                   compact
                 />
               </div>
@@ -1132,23 +1153,31 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
         </aside>
       )}
 
-      {/* Mobile / tablet slide-over drawer */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-40 flex lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Panel lateral de controles"
-        >
+      {/* Mobile / tablet slide-over drawer rendered via Portal above Leaflet */}
+      {sidebarOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            className="fixed inset-0 bg-slate-900/40"
-            onClick={() => setSidebarOpen(false)}
-          />
-          <div className="relative z-10 flex h-full w-80 max-w-[88vw] flex-col border-r border-slate-200 bg-white shadow-xl">
-            {panelBody}
-          </div>
-        </div>
-      )}
+            className="fixed inset-0 z-[20000] flex lg:hidden"
+            role="presentation"
+          >
+            <div
+              className="fixed inset-0 z-[20000] bg-slate-900/50 backdrop-blur-[1px]"
+              aria-hidden="true"
+              onClick={() => setSidebarOpen(false)}
+            />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Panel lateral de controles"
+              onClick={(event) => event.stopPropagation()}
+              className="relative z-[20001] flex h-full w-80 max-w-[90vw] flex-col border-r border-slate-200 bg-white shadow-2xl"
+            >
+              {panelBody}
+            </div>
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

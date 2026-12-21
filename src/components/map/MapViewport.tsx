@@ -82,6 +82,9 @@ export function MapViewport({ state }: MapViewportProps) {
     setBasemapOpacity,
     hypsometricHillshadeEnabled,
     setHypsometricHillshadeEnabled,
+    hillshadeConfig,
+    updateHillshadeConfig,
+    resetHillshadeConfig,
     basemapLoadError,
     setBasemapLoadError,
     registerMapSnapshotProvider,
@@ -106,7 +109,10 @@ export function MapViewport({ state }: MapViewportProps) {
     setLeftPanelCollapsed,
     rightPanelCollapsed,
     setRightPanelCollapsed,
+    activeModal,
     setActiveModal,
+    sidebarOpen,
+    rightDrawerOpen,
     activeFilterCount,
     filteredRecords,
     geometryVerification,
@@ -115,6 +121,8 @@ export function MapViewport({ state }: MapViewportProps) {
     isInitialBootLoading,
     progressiveLoadingLabel,
   } = state;
+
+  const isAnyModalOpen = activeModal !== null || sidebarOpen || rightDrawerOpen;
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -204,6 +212,36 @@ export function MapViewport({ state }: MapViewportProps) {
     };
   }, []);
 
+  // Temporarily lock all Leaflet map interactions while any modal window is open
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const mapWithTap = map as L.Map & { tap?: L.Handler };
+    const toggleInteraction = (enable: boolean) => {
+      const action = enable ? 'enable' : 'disable';
+      map.dragging?.[action]();
+      map.scrollWheelZoom?.[action]();
+      map.doubleClickZoom?.[action]();
+      map.boxZoom?.[action]();
+      map.keyboard?.[action]();
+      map.touchZoom?.[action]();
+      mapWithTap.tap?.[action]();
+    };
+
+    if (isAnyModalOpen) {
+      toggleInteraction(false);
+    } else {
+      toggleInteraction(true);
+    }
+
+    return () => {
+      if (mapRef.current === map) {
+        toggleInteraction(true);
+      }
+    };
+  }, [isAnyModalOpen]);
+
   // Register live map snapshot provider for PNG exports and HTML reports
   useEffect(() => {
     registerMapSnapshotProvider(() =>
@@ -245,6 +283,7 @@ export function MapViewport({ state }: MapViewportProps) {
       basemapLayerRef.current.setRenderConfig(
         selected.kind === 'terrain-hypsometric' ? 'hypsometric' : 'hillshade',
         hypsometricHillshadeEnabled,
+        hillshadeConfig,
       );
       basemapLayerRef.current.setOpacity(basemapOpacity);
       return;
@@ -305,6 +344,7 @@ export function MapViewport({ state }: MapViewportProps) {
     const demLayer = new TerrainDemGridLayer({
       mode: selected.kind === 'terrain-hypsometric' ? 'hypsometric' : 'hillshade',
       hillshadeEnabled: hypsometricHillshadeEnabled,
+      hillshadeConfig,
       opacity: basemapOpacity,
       maxZoom: 18,
       onTileLoadSuccess: () => setBasemapLoadError(null),
@@ -325,13 +365,20 @@ export function MapViewport({ state }: MapViewportProps) {
     }
   }, [basemapOpacity]);
 
-  // Live hillshade toggle on Hypsometric DEM basemap without reloading tiles
+  // Live hillshade parameter & toggle updates on Hillshade and Hypsometric DEM basemaps without refetching tiles
   useEffect(() => {
     const layer = basemapLayerRef.current;
-    if (layer instanceof TerrainDemGridLayer && activeBasemap.kind === 'terrain-hypsometric') {
-      layer.setRenderConfig('hypsometric', hypsometricHillshadeEnabled);
+    if (
+      layer instanceof TerrainDemGridLayer &&
+      (activeBasemap.kind === 'terrain-hypsometric' || activeBasemap.kind === 'terrain-hillshade')
+    ) {
+      layer.setRenderConfig(
+        activeBasemap.kind === 'terrain-hypsometric' ? 'hypsometric' : 'hillshade',
+        hypsometricHillshadeEnabled,
+        hillshadeConfig,
+      );
     }
-  }, [hypsometricHillshadeEnabled, activeBasemap.kind]);
+  }, [hypsometricHillshadeEnabled, hillshadeConfig, activeBasemap.kind]);
 
   // Zoom to selected territory's exact official geometry extent (or official reference center)
   useEffect(() => {
@@ -801,8 +848,13 @@ export function MapViewport({ state }: MapViewportProps) {
         </div>
       </div>
 
-      {/* Interactive Leaflet Viewport */}
-      <div className="relative min-h-0 flex-1 overflow-hidden bg-[#edf1f4]">
+      {/* Interactive Leaflet Viewport — isolated at low z-index and locked while modals are open */}
+      <div
+        aria-hidden={isAnyModalOpen || undefined}
+        className={`relative z-0 isolate min-h-0 flex-1 overflow-hidden bg-[#edf1f4] ${
+          isAnyModalOpen ? 'pointer-events-none select-none' : ''
+        }`}
+      >
         <div
           ref={containerRef}
           className="h-full w-full"
@@ -937,6 +989,9 @@ export function MapViewport({ state }: MapViewportProps) {
               onChangeBasemapOpacity={setBasemapOpacity}
               hypsometricHillshadeEnabled={hypsometricHillshadeEnabled}
               onToggleHypsometricHillshade={setHypsometricHillshadeEnabled}
+              hillshadeConfig={hillshadeConfig}
+              onUpdateHillshadeConfig={updateHillshadeConfig}
+              onResetHillshadeConfig={resetHillshadeConfig}
             />
           </div>
         )}

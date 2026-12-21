@@ -71,8 +71,11 @@
   background-color: #94a3b8;
 }
 
-/* Crisp cartographic viewport styling */
+/* Crisp cartographic viewport styling — isolated at low z-index so portals/modals stay strictly above */
 .leaflet-container {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
   font-family: var(--font-sans);
   background-color: #edf1f4;
   outline: none;

@@ -104,6 +104,27 @@ export const HYPSOMETRIC_SEA_COLOR = '#d8e8f1';
 export const PUBLIC_TERRARIUM_DEM_URL =
   'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 
+export interface HillshadeConfig {
+  /** Sun azimuth in compass degrees clockwise from North (0°–360°, default 315° NW) */
+  azimuthDeg: number;
+  /** Sun altitude angle above horizon in degrees (10°–90°, default 45°) */
+  altitudeDeg: number;
+  /** Vertical exaggeration factor (default 1.0) */
+  verticalExaggeration: number;
+  /** Luminance contrast multiplier pivoted around flat terrain (default 1.0) */
+  contrast: number;
+  /** 4-azimuth oblique-weighted multidirectional hillshade */
+  multidirectional: boolean;
+}
+
+export const DEFAULT_HILLSHADE_CONFIG: HillshadeConfig = {
+  azimuthDeg: 315,
+  altitudeDeg: 45,
+  verticalExaggeration: 1,
+  contrast: 1,
+  multidirectional: false,
+};
+
 export interface BasemapOption {
   id: string;
   label: string;

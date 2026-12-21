@@ -1,5 +1,11 @@
-import { BASEMAP_OPTIONS, HYPSOMETRIC_ELEVATION_BANDS, HYPSOMETRIC_SEA_COLOR } from '../../config';
-import type { BasemapOption } from '../../config';
+import { RotateCcw } from 'lucide-react';
+import {
+  BASEMAP_OPTIONS,
+  DEFAULT_HILLSHADE_CONFIG,
+  HYPSOMETRIC_ELEVATION_BANDS,
+  HYPSOMETRIC_SEA_COLOR,
+} from '../../config';
+import type { BasemapOption, HillshadeConfig } from '../../config';
 
 interface BasemapSelectorCardsProps {
   basemapId: string;
@@ -8,7 +14,16 @@ interface BasemapSelectorCardsProps {
   onChangeBasemapOpacity: (opacity: number) => void;
   hypsometricHillshadeEnabled: boolean;
   onToggleHypsometricHillshade: (enabled: boolean) => void;
+  hillshadeConfig: HillshadeConfig;
+  onUpdateHillshadeConfig: (patch: Partial<HillshadeConfig>) => void;
+  onResetHillshadeConfig: () => void;
   compact?: boolean;
+}
+
+function formatCompassDirectionEs(azimuthDeg: number): string {
+  const normalized = ((azimuthDeg % 360) + 360) % 360;
+  const sectors = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+  return sectors[Math.round(normalized / 45) % 8];
 }
 
 function BasemapThumbnail({ option }: { option: BasemapOption }) {
@@ -102,7 +117,7 @@ function BasemapThumbnail({ option }: { option: BasemapOption }) {
         <svg viewBox="0 0 120 64" className="h-full w-full block" aria-hidden="true">
           <defs>
             <linearGradient id="hillshade-ridge" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#f1f5f9" />
+              <stop offset="0%" stopColor="#f8fafc" />
               <stop offset="45%" stopColor="#cbd5e1" />
               <stop offset="52%" stopColor="#64748b" />
               <stop offset="100%" stopColor="#94a3b8" />
@@ -110,10 +125,10 @@ function BasemapThumbnail({ option }: { option: BasemapOption }) {
           </defs>
           <rect width="120" height="64" fill="#d6dee6" />
           <path d="M0,56 L36,22 L66,42 L94,14 L120,38 L120,64 L0,64 Z" fill="url(#hillshade-ridge)" />
-          <path d="M36,22 L52,64 L12,64 Z" fill="#ffffff" fillOpacity="0.35" />
-          <path d="M36,22 L66,42 L52,64 Z" fill="#334155" fillOpacity="0.35" />
-          <path d="M94,14 L106,64 L66,42 Z" fill="#ffffff" fillOpacity="0.4" />
-          <path d="M94,14 L120,38 L106,64 Z" fill="#1e293b" fillOpacity="0.4" />
+          <path d="M36,22 L52,64 L12,64 Z" fill="#ffffff" fillOpacity="0.45" />
+          <path d="M36,22 L66,42 L52,64 Z" fill="#334155" fillOpacity="0.4" />
+          <path d="M94,14 L106,64 L66,42 Z" fill="#ffffff" fillOpacity="0.5" />
+          <path d="M94,14 L120,38 L106,64 Z" fill="#1e293b" fillOpacity="0.45" />
         </svg>
       );
 
@@ -141,10 +156,27 @@ export function BasemapSelectorCards({
   onChangeBasemapOpacity,
   hypsometricHillshadeEnabled,
   onToggleHypsometricHillshade,
+  hillshadeConfig,
+  onUpdateHillshadeConfig,
+  onResetHillshadeConfig,
   compact = false,
 }: BasemapSelectorCardsProps) {
   const activeOption =
     BASEMAP_OPTIONS.find((item) => item.id === basemapId) ?? BASEMAP_OPTIONS[0];
+
+  const showTerrainShadingControls =
+    activeOption.kind === 'terrain-hillshade' ||
+    (activeOption.kind === 'terrain-hypsometric' && hypsometricHillshadeEnabled);
+
+  const isDefaultHillshade =
+    hillshadeConfig.azimuthDeg === DEFAULT_HILLSHADE_CONFIG.azimuthDeg &&
+    hillshadeConfig.altitudeDeg === DEFAULT_HILLSHADE_CONFIG.altitudeDeg &&
+    hillshadeConfig.verticalExaggeration === DEFAULT_HILLSHADE_CONFIG.verticalExaggeration &&
+    hillshadeConfig.contrast === DEFAULT_HILLSHADE_CONFIG.contrast &&
+    hillshadeConfig.multidirectional === DEFAULT_HILLSHADE_CONFIG.multidirectional &&
+    basemapOpacity === 1;
+
+  const idSuffix = compact ? 'side' : 'map';
 
   return (
     <div className="space-y-3">
@@ -194,13 +226,13 @@ export function BasemapSelectorCards({
         })}
       </div>
 
-      {/* Contextual Controls for Active Basemap (Opacity + Hypsometric Hillshade Toggle) */}
+      {/* Contextual Controls for Active Basemap (Opacity, Hypsometric Hillshade Toggle & Shading Parameters) */}
       {(activeOption.supportsOpacity || activeOption.supportsHillshadeToggle) && (
         <div className="rounded-md border border-slate-200 bg-slate-50/70 p-2.5 space-y-2.5">
           {activeOption.supportsOpacity && (
             <div>
               <div className="flex items-center justify-between text-[11px]">
-                <label htmlFor={`basemap-opacity-${compact ? 'side' : 'map'}`} className="font-medium text-slate-700">
+                <label htmlFor={`basemap-opacity-${idSuffix}`} className="font-medium text-slate-700">
                   Opacidad del mapa base
                 </label>
                 <span className="font-mono text-[10px] text-slate-600 tabular-nums">
@@ -208,7 +240,7 @@ export function BasemapSelectorCards({
                 </span>
               </div>
               <input
-                id={`basemap-opacity-${compact ? 'side' : 'map'}`}
+                id={`basemap-opacity-${idSuffix}`}
                 type="range"
                 min={10}
                 max={100}
@@ -230,6 +262,142 @@ export function BasemapSelectorCards({
                 className="h-4 w-4 rounded border-slate-300 accent-petrol-800 cursor-pointer"
               />
             </label>
+          )}
+
+          {showTerrainShadingControls && (
+            <div className="border-t border-slate-200/80 pt-2.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-petrol-950">
+                  Iluminación del relieve (MDT)
+                </span>
+                <button
+                  type="button"
+                  onClick={onResetHillshadeConfig}
+                  disabled={isDefaultHillshade}
+                  title="Restablecer parámetros predeterminados (315° NO · 45° · 1.0× · 100%)"
+                  className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-45 disabled:cursor-default whitespace-nowrap cursor-pointer"
+                >
+                  <RotateCcw className="h-2.5 w-2.5" aria-hidden="true" />
+                  <span>Restablecer</span>
+                </button>
+              </div>
+
+              {/* Azimut de iluminación: 0° a 360° */}
+              <div>
+                <div className="flex items-center justify-between text-[11px]">
+                  <label htmlFor={`hs-azimuth-${idSuffix}`} className="text-slate-700">
+                    Azimut solar
+                  </label>
+                  <span className="font-mono text-[10px] text-slate-700 tabular-nums">
+                    {Math.round(hillshadeConfig.azimuthDeg)}°{' '}
+                    {formatCompassDirectionEs(hillshadeConfig.azimuthDeg)}
+                  </span>
+                </div>
+                <input
+                  id={`hs-azimuth-${idSuffix}`}
+                  type="range"
+                  min={0}
+                  max={360}
+                  step={5}
+                  value={Math.round(hillshadeConfig.azimuthDeg)}
+                  onChange={(e) =>
+                    onUpdateHillshadeConfig({ azimuthDeg: Number(e.target.value) })
+                  }
+                  className="mt-1 w-full accent-petrol-800 cursor-pointer"
+                />
+              </div>
+
+              {/* Altitud solar: 10° a 90° */}
+              <div>
+                <div className="flex items-center justify-between text-[11px]">
+                  <label htmlFor={`hs-altitude-${idSuffix}`} className="text-slate-700">
+                    Altitud solar
+                  </label>
+                  <span className="font-mono text-[10px] text-slate-700 tabular-nums">
+                    {Math.round(hillshadeConfig.altitudeDeg)}°
+                  </span>
+                </div>
+                <input
+                  id={`hs-altitude-${idSuffix}`}
+                  type="range"
+                  min={10}
+                  max={90}
+                  step={1}
+                  value={Math.round(hillshadeConfig.altitudeDeg)}
+                  onChange={(e) =>
+                    onUpdateHillshadeConfig({ altitudeDeg: Number(e.target.value) })
+                  }
+                  className="mt-1 w-full accent-petrol-800 cursor-pointer"
+                />
+              </div>
+
+              {/* Exageración vertical */}
+              <div>
+                <div className="flex items-center justify-between text-[11px]">
+                  <label htmlFor={`hs-zfactor-${idSuffix}`} className="text-slate-700">
+                    Exageración vertical
+                  </label>
+                  <span className="font-mono text-[10px] text-slate-700 tabular-nums">
+                    {hillshadeConfig.verticalExaggeration.toFixed(1)}×
+                  </span>
+                </div>
+                <input
+                  id={`hs-zfactor-${idSuffix}`}
+                  type="range"
+                  min={0.5}
+                  max={5}
+                  step={0.1}
+                  value={hillshadeConfig.verticalExaggeration}
+                  onChange={(e) =>
+                    onUpdateHillshadeConfig({
+                      verticalExaggeration: Number(e.target.value),
+                    })
+                  }
+                  className="mt-1 w-full accent-petrol-800 cursor-pointer"
+                />
+              </div>
+
+              {/* Contraste */}
+              <div>
+                <div className="flex items-center justify-between text-[11px]">
+                  <label htmlFor={`hs-contrast-${idSuffix}`} className="text-slate-700">
+                    Contraste
+                  </label>
+                  <span className="font-mono text-[10px] text-slate-700 tabular-nums">
+                    {Math.round(hillshadeConfig.contrast * 100)}%
+                  </span>
+                </div>
+                <input
+                  id={`hs-contrast-${idSuffix}`}
+                  type="range"
+                  min={50}
+                  max={200}
+                  step={5}
+                  value={Math.round(hillshadeConfig.contrast * 100)}
+                  onChange={(e) =>
+                    onUpdateHillshadeConfig({ contrast: Number(e.target.value) / 100 })
+                  }
+                  className="mt-1 w-full accent-petrol-800 cursor-pointer"
+                />
+              </div>
+
+              {/* Sombreado multidireccional */}
+              <label className="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-slate-800 cursor-pointer">
+                <span className="font-medium">Sombreado multidireccional</span>
+                <input
+                  type="checkbox"
+                  checked={hillshadeConfig.multidirectional}
+                  onChange={(e) =>
+                    onUpdateHillshadeConfig({ multidirectional: e.target.checked })
+                  }
+                  className="h-4 w-4 rounded border-slate-300 accent-petrol-800 cursor-pointer"
+                />
+              </label>
+
+              <p className="text-[10px] leading-snug text-slate-500">
+                Predeterminado: azimut 315° (NO), altitud 45°, exageración 1.0× · Terrarium AWS sin API Key.
+              </p>
+            </div>
           )}
         </div>
       )}

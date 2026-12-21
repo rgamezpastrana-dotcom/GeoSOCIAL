@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   ArrowDownUp,
@@ -54,6 +55,7 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
     setRightPanelWidth,
     rightPanelTab,
     setRightPanelTab,
+    activeModal,
     setActiveModal,
     filter,
     activeIndicator,
@@ -95,6 +97,19 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
     isInitialBootLoading,
     progressiveLoadingLabel,
   } = state;
+
+  useEffect(() => {
+    if (!rightDrawerOpen || activeModal !== null) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        setRightDrawerOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [rightDrawerOpen, activeModal, setRightDrawerOpen]);
 
   const [isResizing, setIsResizing] = useState(false);
   const [tableSearch, setTableSearch] = useState('');
@@ -1506,23 +1521,31 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
         </aside>
       )}
 
-      {/* Mobile / tablet slide-over drawer */}
-      {rightDrawerOpen && (
-        <div
-          className="fixed inset-0 z-40 flex justify-end lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Panel lateral de análisis"
-        >
+      {/* Mobile / tablet slide-over drawer rendered via Portal above Leaflet */}
+      {rightDrawerOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            className="fixed inset-0 bg-slate-900/40"
-            onClick={() => setRightDrawerOpen(false)}
-          />
-          <div className="relative z-10 flex h-full w-88 max-w-[90vw] flex-col border-l border-slate-200 bg-white shadow-xl">
-            {panelBody}
-          </div>
-        </div>
-      )}
+            className="fixed inset-0 z-[20000] flex justify-end lg:hidden"
+            role="presentation"
+          >
+            <div
+              className="fixed inset-0 z-[20000] bg-slate-900/50 backdrop-blur-[1px]"
+              aria-hidden="true"
+              onClick={() => setRightDrawerOpen(false)}
+            />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Panel lateral de análisis"
+              onClick={(event) => event.stopPropagation()}
+              className="relative z-[20001] flex h-full w-88 max-w-[92vw] flex-col border-l border-slate-200 bg-white shadow-2xl"
+            >
+              {panelBody}
+            </div>
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

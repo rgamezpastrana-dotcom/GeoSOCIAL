@@ -1,0 +1,367 @@
+{
+  "generatedAtIso": "2026-12-21T15:13:45.067Z",
+  "editionLabel": "INEGI. Marco Geoestadístico, diciembre de 2025",
+  "methodology": {
+    "source": "INEGI Marco Geoestadístico (misma edición oficial para entidades y municipios)",
+    "cleaningRule": "Limpieza topológica nacional unificada (Mapshaper -clean gap-fill-area=0.01km2) que corrige únicamente traslapes y microhuecos espurios (< 1 ha) sin rellenar cuerpos de agua ni huecos geográficos legítimos.",
+    "stateDerivation": "Límites estatales derivados mediante disolución topológica (-dissolve cve_ent) de los municipios oficiales limpiados y verificados contra mgee original del INEGI.",
+    "multiScaleLod": {
+      "nacional": "TopoJSON (8% Visvalingam ponderado con preservación topológica, keep-shapes, q=1e5)",
+      "estatal": "TopoJSON (35% Visvalingam ponderado sobre topología nacional unificada, keep-shapes, q=1e6)",
+      "municipal": "TopoJSON (100% resolución máxima oficial limpiada, keep-shapes, q=1e6)"
+    },
+    "singlePassBorders": "Fronteras municipales y estatales dibujadas en una sola pasada mediante topojson.mesh() para evitar doble trazo de bordes compartidos y artefactos de unión."
+  },
+  "rawInegiBaseline": {
+    "municipalitiesCount": 2478,
+    "overlapsDetectedAcrossNationalFabric": 27,
+    "sliverGapsDetected": 25,
+    "legitimateGeographicGapsPreserved": 2
+  },
+  "before": {
+    "description": "Geometrías previas con simplificación individual Douglas-Peucker por polígono (sin preservación de topología ni disolución estatal consistente).",
+    "national": {
+      "featureCount": 2478,
+      "invalidPolygons": 41,
+      "selfIntersections": 102,
+      "unclosedRings": 0,
+      "duplicateGeometries": 0,
+      "spuriousFragments": 0,
+      "overlaps": 14837,
+      "sliverGaps": 5630,
+      "legitimateGeographicGaps": 7236,
+      "sharedBorderEdgeRatioPct": 44.52,
+      "stateVsMunicipalAreaDeltaPct": 0.0221,
+      "dissolvedVsOfficialMgeeAreaDeltaPct": 0.0327,
+      "maxStateVsMunicipalAreaDeltaPct": 0.3423,
+      "statesWithBoundaryDiscordance": 11
+    },
+    "priorityStates": {
+      "15": {
+        "featureCount": 125,
+        "invalidPolygons": 2,
+        "selfIntersections": 4,
+        "unclosedRings": 0,
+        "duplicateGeometries": 0,
+        "spuriousFragments": 0,
+        "overlaps": 571,
+        "sliverGaps": 212,
+        "legitimateGeographicGaps": 260,
+        "sharedBorderEdgeRatioPct": 33.77,
+        "stateVsMunicipalAreaDeltaPct": 0.0249,
+        "dissolvedVsOfficialMgeeAreaDeltaPct": 0.0025
+      },
+      "20": {
+        "featureCount": 570,
+        "invalidPolygons": 12,
+        "selfIntersections": 14,
+        "unclosedRings": 0,
+        "duplicateGeometries": 0,
+        "spuriousFragments": 0,
+        "overlaps": 2183,
+        "sliverGaps": 649,
+        "legitimateGeographicGaps": 1085,
+        "sharedBorderEdgeRatioPct": 36.64,
+        "stateVsMunicipalAreaDeltaPct": 0.0786,
+        "dissolvedVsOfficialMgeeAreaDeltaPct": 0.0734
+      },
+      "21": {
+        "featureCount": 217,
+        "invalidPolygons": 1,
+        "selfIntersections": 1,
+        "unclosedRings": 0,
+        "duplicateGeometries": 0,
+        "spuriousFragments": 0,
+        "overlaps": 1373,
+        "sliverGaps": 553,
+        "legitimateGeographicGaps": 578,
+        "sharedBorderEdgeRatioPct": 29.28,
+        "stateVsMunicipalAreaDeltaPct": 0.049,
+        "dissolvedVsOfficialMgeeAreaDeltaPct": 0.052
+      },
+      "30": {
+        "featureCount": 212,
+        "invalidPolygons": 1,
+        "selfIntersections": 1,
+        "unclosedRings": 0,
+        "duplicateGeometries": 0,
+        "spuriousFragments": 0,
+        "overlaps": 1557,
+        "sliverGaps": 658,
+        "legitimateGeographicGaps": 718,
+        "sharedBorderEdgeRatioPct": 36.66,
+        "stateVsMunicipalAreaDeltaPct": 0.0997,
+        "dissolvedVsOfficialMgeeAreaDeltaPct": 0.1611
+      },
+      "07": {
+        "featureCount": 124,
+        "invalidPolygons": 2,
+        "selfIntersections": 2,
+        "unclosedRings": 0,
+        "duplicateGeometries": 0,
+        "spuriousFragments": 0,
+        "overlaps": 635,
+        "sliverGaps": 248,
+        "legitimateGeographicGaps": 337,
+        "sharedBorderEdgeRatioPct": 52.19,
+        "stateVsMunicipalAreaDeltaPct": 0.0304,
+        "dissolvedVsOfficialMgeeAreaDeltaPct": 0.0234
+      },
+      "09": {
+        "featureCount": 16,
+        "invalidPolygons": 0,
+        "selfIntersections": 0,
+        "unclosedRings": 0,
+        "duplicateGeometries": 0,
+        "spuriousFragments": 0,
+        "overlaps": 49,
+        "sliverGaps": 13,
+        "legitimateGeographicGaps": 17,
+        "sharedBorderEdgeRatioPct": 20.8,
+        "stateVsMunicipalAreaDeltaPct": 0.3423,
+        "dissolvedVsOfficialMgeeAreaDeltaPct": 0.0637
+      }
+    }
+  },
+  "after": {
+    "description": "Geometrías oficiales del INEGI en TopoJSON multiescala con topología compartida exacta, disolución estatal consistente y bordes en una sola pasada.",
+    "national": {
+      "featureCount": 2478,
+      "invalidPolygons": 0,
+      "selfIntersections": 0,
+      "unclosedRings": 0,
+      "duplicateGeometries": 0,
+      "spuriousFragments": 0,
+      "overlaps": 0,
+      "sliverGaps": 0,
+      "legitimateGeographicGaps": 2,
+      "sharedBorderEdgeRatioPct": 75.16,
+      "stateVsMunicipalAreaDeltaPct": 0,
+      "dissolvedVsOfficialMgeeAreaDeltaPct": 0,
+      "maxStateVsMunicipalAreaDeltaPct": 0,
+      "statesWithBoundaryDiscordance": 0,
+      "maxDissolvedVsOfficialMgeeAreaDeltaPct": 0.00001
+    },
+    "priorityStates": {
+      "15": {
+        "featureCount": 125,
+        "invalidPolygons": 0,
+        "selfIntersections": 0,
+        "unclosedRings": 0,
+        "duplicateGeometries": 0,
+        "spuriousFragments": 0,
+        "overlaps": 0,
+        "sliverGaps": 0,
+        "legitimateGeographicGaps": 0,
+        "sharedBorderEdgeRatioPct": 81.42,
+        "stateVsMunicipalAreaDeltaPct": 0,
+        "dissolvedVsOfficialMgeeAreaDeltaPct": 0
+      },
+      "20": {
+        "featureCount": 570,
+        "invalidPolygons": 0,
+        "selfIntersections": 0,
+        "unclosedRings": 0,
+        "duplicateGeometries": 0,
+        "spuriousFragments": 0,
+        "overlaps": 0,
+        "sliverGaps": 0,
+        "legitimateGeographicGaps": 0,
+        "sharedBorderEdgeRatioPct": 80.51,
+        "stateVsMunicipalAreaDeltaPct": 0,
+        "dissolvedVsOfficialMgeeAreaDeltaPct": 0
+      },
+      "21": {
+        "featureCount": 217,
+        "invalidPolygons": 0,
+        "selfIntersections": 0,
+        "unclosedRings": 0,
+        "duplicateGeometries": 0,
+        "spuriousFragments": 0,
+        "overlaps": 0,
+        "sliverGaps": 0,
+        "legitimateGeographicGaps": 0,
+        "sharedBorderEdgeRatioPct": 80.76,
+        "stateVsMunicipalAreaDeltaPct": 0,
+        "dissolvedVsOfficialMgeeAreaDeltaPct": 0
+      },
+      "30": {
+        "featureCount": 212,
+        "invalidPolygons": 0,
+        "selfIntersections": 0,
+        "unclosedRings": 0,
+        "duplicateGeometries": 0,
+        "spuriousFragments": 0,
+        "overlaps": 0,
+        "sliverGaps": 0,
+        "legitimateGeographicGaps": 0,
+        "sharedBorderEdgeRatioPct": 73.08,
+        "stateVsMunicipalAreaDeltaPct": 0,
+        "dissolvedVsOfficialMgeeAreaDeltaPct": 0
+      },
+      "07": {
+        "featureCount": 124,
+        "invalidPolygons": 0,
+        "selfIntersections": 0,
+        "unclosedRings": 0,
+        "duplicateGeometries": 0,
+        "spuriousFragments": 0,
+        "overlaps": 0,
+        "sliverGaps": 0,
+        "legitimateGeographicGaps": 0,
+        "sharedBorderEdgeRatioPct": 79.02,
+        "stateVsMunicipalAreaDeltaPct": 0,
+        "dissolvedVsOfficialMgeeAreaDeltaPct": 0
+      },
+      "09": {
+        "featureCount": 16,
+        "invalidPolygons": 0,
+        "selfIntersections": 0,
+        "unclosedRings": 0,
+        "duplicateGeometries": 0,
+        "spuriousFragments": 0,
+        "overlaps": 0,
+        "sliverGaps": 0,
+        "legitimateGeographicGaps": 0,
+        "sharedBorderEdgeRatioPct": 72.28,
+        "stateVsMunicipalAreaDeltaPct": 0,
+        "dissolvedVsOfficialMgeeAreaDeltaPct": 0
+      }
+    },
+    "lodEstatalVerification": {
+      "15": {
+        "featureCount": 125,
+        "overlaps": 0,
+        "sliverGaps": 0,
+        "stateVsMunicipalAreaDeltaPct": 0
+      },
+      "20": {
+        "featureCount": 570,
+        "overlaps": 0,
+        "sliverGaps": 0,
+        "stateVsMunicipalAreaDeltaPct": 0
+      },
+      "21": {
+        "featureCount": 217,
+        "overlaps": 0,
+        "sliverGaps": 0,
+        "stateVsMunicipalAreaDeltaPct": 0
+      },
+      "30": {
+        "featureCount": 212,
+        "overlaps": 0,
+        "sliverGaps": 0,
+        "stateVsMunicipalAreaDeltaPct": 0
+      },
+      "09": {
+        "featureCount": 16,
+        "overlaps": 0,
+        "sliverGaps": 0,
+        "stateVsMunicipalAreaDeltaPct": 0
+      },
+      "07": {
+        "featureCount": 124,
+        "overlaps": 0,
+        "sliverGaps": 0,
+        "stateVsMunicipalAreaDeltaPct": 0
+      }
+    }
+  },
+  "priorityStateCatalog": [
+    {
+      "cveEnt": "09",
+      "label": "Ciudad de México (16 alcaldías)"
+    },
+    {
+      "cveEnt": "15",
+      "label": "Estado de México"
+    },
+    {
+      "cveEnt": "30",
+      "label": "Veracruz de Ignacio de la Llave"
+    },
+    {
+      "cveEnt": "20",
+      "label": "Oaxaca"
+    },
+    {
+      "cveEnt": "21",
+      "label": "Puebla"
+    },
+    {
+      "cveEnt": "07",
+      "label": "Chiapas"
+    }
+  ],
+  "post2020Municipalities": [
+    {
+      "cvegeo": "02007",
+      "cveEnt": "02",
+      "cveMun": "007",
+      "nomgeo": "San Felipe",
+      "stateName": "Baja California"
+    },
+    {
+      "cvegeo": "04013",
+      "cveEnt": "04",
+      "cveMun": "013",
+      "nomgeo": "Dzitbalché",
+      "stateName": "Campeche"
+    },
+    {
+      "cvegeo": "12082",
+      "cveEnt": "12",
+      "cveMun": "082",
+      "nomgeo": "Las Vigas",
+      "stateName": "Guerrero"
+    },
+    {
+      "cvegeo": "12083",
+      "cveEnt": "12",
+      "cveMun": "083",
+      "nomgeo": "Ñuu Savi",
+      "stateName": "Guerrero"
+    },
+    {
+      "cvegeo": "12084",
+      "cveEnt": "12",
+      "cveMun": "084",
+      "nomgeo": "Santa Cruz del Rincón",
+      "stateName": "Guerrero"
+    },
+    {
+      "cvegeo": "12085",
+      "cveEnt": "12",
+      "cveMun": "085",
+      "nomgeo": "San Nicolás",
+      "stateName": "Guerrero"
+    },
+    {
+      "cvegeo": "24059",
+      "cveEnt": "24",
+      "cveMun": "059",
+      "nomgeo": "Villa de Pozos",
+      "stateName": "San Luis Potosí"
+    },
+    {
+      "cvegeo": "25019",
+      "cveEnt": "25",
+      "cveMun": "019",
+      "nomgeo": "Eldorado",
+      "stateName": "Sinaloa"
+    },
+    {
+      "cvegeo": "25020",
+      "cveEnt": "25",
+      "cveMun": "020",
+      "nomgeo": "Juan José Ríos",
+      "stateName": "Sinaloa"
+    }
+  ],
+  "storageSummary": {
+    "entidadesNacionalKb": 516,
+    "entidadesEstatalKb": 2329.8,
+    "municipiosEstatalMb": 9.97,
+    "municipiosMunicipalMb": 24.23
+  }
+}

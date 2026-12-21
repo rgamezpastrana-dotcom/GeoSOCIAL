@@ -2,11 +2,18 @@
   "source": "INEGI — Servicio Web del Catálogo Único de Claves Geoestadísticas (wscatgeo/v2)",
   "editionLabel": "INEGI. Marco Geoestadístico, diciembre de 2025",
   "isPost2020Edition": true,
-  "editionNotice": "Geometrías provenientes de INEGI. Marco Geoestadístico, diciembre de 2025. Verificadas contra claves del Censo 2020: 2469 de 2469 municipios de 2020 coinciden exactamente (9 municipios creados después de 2020 sin registro censal 2020).",
-  "generatedAtIso": "2026-12-19T19:12:18.606Z",
+  "editionNotice": "Geometrías provenientes de INEGI. Marco Geoestadístico, diciembre de 2025 (misma edición para estados y municipios, límites estatales disueltos topológicamente y verificados contra mgee oficial). Verificadas contra Censo 2020: 2469 de 2469 municipios de 2020 coinciden exactamente (9 municipios creados después de 2020 identificados sin asignación censal 2020 errónea).",
+  "generatedAtIso": "2026-12-21T15:13:45.068Z",
   "liveApiBase": "https://gaia.inegi.org.mx/wscatgeo/v2",
+  "format": "topojson",
   "statesFile": "./data/geo/entidades.geojson",
-  "municipalityPathTemplate": "./data/geo/municipios/{cveEnt}.geojson",
+  "multiScaleTopology": {
+    "statesNacionalFile": "./data/geo/entidades_nacional.topo.json",
+    "statesEstatalFile": "./data/geo/entidades_estatal.topo.json",
+    "municipalityEstatalPathTemplate": "./data/geo/municipios_estatal/{cveEnt}.topo.json",
+    "municipalityMunicipalPathTemplate": "./data/geo/municipios_municipal/{cveEnt}.topo.json",
+    "diagnosticsFile": "./data/geo/topology_diagnostics.json"
+  },
   "urbanLocalityPathTemplate": "./data/geo/localidades/{cveEnt}/{cveMun}_urbanas.geojson",
   "ruralLocalityPathTemplate": "./data/geo/localidades/{cveEnt}/{cveMun}_rurales.geojson",
   "availableMunicipalityEntities": [
@@ -65,6 +72,71 @@
       "24059",
       "25019",
       "25020"
+    ],
+    "post2020MunicipalitiesDetailed": [
+      {
+        "cvegeo": "02007",
+        "cveEnt": "02",
+        "cveMun": "007",
+        "nomgeo": "San Felipe",
+        "stateName": "Baja California"
+      },
+      {
+        "cvegeo": "04013",
+        "cveEnt": "04",
+        "cveMun": "013",
+        "nomgeo": "Dzitbalché",
+        "stateName": "Campeche"
+      },
+      {
+        "cvegeo": "12082",
+        "cveEnt": "12",
+        "cveMun": "082",
+        "nomgeo": "Las Vigas",
+        "stateName": "Guerrero"
+      },
+      {
+        "cvegeo": "12083",
+        "cveEnt": "12",
+        "cveMun": "083",
+        "nomgeo": "Ñuu Savi",
+        "stateName": "Guerrero"
+      },
+      {
+        "cvegeo": "12084",
+        "cveEnt": "12",
+        "cveMun": "084",
+        "nomgeo": "Santa Cruz del Rincón",
+        "stateName": "Guerrero"
+      },
+      {
+        "cvegeo": "12085",
+        "cveEnt": "12",
+        "cveMun": "085",
+        "nomgeo": "San Nicolás",
+        "stateName": "Guerrero"
+      },
+      {
+        "cvegeo": "24059",
+        "cveEnt": "24",
+        "cveMun": "059",
+        "nomgeo": "Villa de Pozos",
+        "stateName": "San Luis Potosí"
+      },
+      {
+        "cvegeo": "25019",
+        "cveEnt": "25",
+        "cveMun": "019",
+        "nomgeo": "Eldorado",
+        "stateName": "Sinaloa"
+      },
+      {
+        "cvegeo": "25020",
+        "cveEnt": "25",
+        "cveMun": "020",
+        "nomgeo": "Juan José Ríos",
+        "stateName": "Sinaloa"
+      }
     ],
     "census2020MunicipalitiesWithoutGeo": []
   }

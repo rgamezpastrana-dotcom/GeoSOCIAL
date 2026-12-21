@@ -56,6 +56,8 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
     autoLoadState,
     retryHostedAutoLoad,
     geoEditionMeta,
+    topologyDiagnostics,
+    activeGeoScale,
     cartographyEditionLabel,
     cartographySourceOrigin,
     availableIndicators,
@@ -755,8 +757,8 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
                 type="file"
                 accept={
                   targetGeoLayer === 'localidades_rurales'
-                    ? '.geojson,.json,.csv,application/geo+json,application/json,text/csv'
-                    : '.geojson,.json,application/geo+json,application/json'
+                    ? '.geojson,.topojson,.json,.csv,application/geo+json,application/json,text/csv'
+                    : '.geojson,.topojson,.json,application/geo+json,application/json'
                 }
                 onChange={handleGeoChange}
                 className="hidden"
@@ -998,6 +1000,236 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            </div>
+          )}
+
+          {/* BEFORE vs AFTER Topological Validation & Precision Diagnostics */}
+          {topologyDiagnostics && (
+            <div className="border-t border-slate-200 p-5 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-bold text-petrol-900">
+                    Diagnóstico topológico y precisión geométrica (Antes vs. Después)
+                  </h3>
+                  <p className="mt-0.5 text-[11px] text-slate-600">
+                    {topologyDiagnostics.methodology.source} · Escala TopoJSON activa:{' '}
+                    <span className="font-mono font-semibold text-sci-green-800">
+                      {activeGeoScale}
+                    </span>
+                  </p>
+                </div>
+                <span className="font-mono text-[11px] text-sci-green-800 tabular-nums">
+                  Disolución estatal vs. MGEE oficial: Δ máx.{' '}
+                  {(
+                    topologyDiagnostics.after.national.maxDissolvedVsOfficialMgeeAreaDeltaPct ?? 0
+                  ).toFixed(5)}
+                  %
+                </span>
+              </div>
+
+              {/* Nationwide BEFORE vs AFTER summary table */}
+              {topologyDiagnostics.before && (
+                <div className="overflow-x-auto rounded border border-slate-200">
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                        <th className="px-3 py-2 font-semibold">Indicador topológico nacional (2,478 mun.)</th>
+                        <th className="px-3 py-2 font-semibold text-right">Antes (Douglas-Peucker)</th>
+                        <th className="px-3 py-2 font-semibold text-right">Después (TopoJSON multiescala)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-mono text-[11px] tabular-nums">
+                      <tr>
+                        <td className="px-3 py-1.5 font-sans text-slate-800">Polígonos inválidos</td>
+                        <td className="px-3 py-1.5 text-right text-amber-800">
+                          {topologyDiagnostics.before.national.invalidPolygons.toLocaleString('es-MX')}
+                        </td>
+                        <td className="px-3 py-1.5 text-right font-semibold text-sci-green-800">
+                          {topologyDiagnostics.after.national.invalidPolygons.toLocaleString('es-MX')}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-1.5 font-sans text-slate-800">Autointersecciones</td>
+                        <td className="px-3 py-1.5 text-right text-amber-800">
+                          {topologyDiagnostics.before.national.selfIntersections.toLocaleString('es-MX')}
+                        </td>
+                        <td className="px-3 py-1.5 text-right font-semibold text-sci-green-800">
+                          {topologyDiagnostics.after.national.selfIntersections.toLocaleString('es-MX')}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-1.5 font-sans text-slate-800">Traslapes entre municipios vecinos</td>
+                        <td className="px-3 py-1.5 text-right text-amber-800">
+                          {topologyDiagnostics.before.national.overlaps.toLocaleString('es-MX')}
+                        </td>
+                        <td className="px-3 py-1.5 text-right font-semibold text-sci-green-800">
+                          {topologyDiagnostics.after.national.overlaps.toLocaleString('es-MX')}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-1.5 font-sans text-slate-800">
+                          Huecos topológicos espurios (&lt; 0.05 km²)
+                        </td>
+                        <td className="px-3 py-1.5 text-right text-amber-800">
+                          {topologyDiagnostics.before.national.sliverGaps.toLocaleString('es-MX')}
+                        </td>
+                        <td className="px-3 py-1.5 text-right font-semibold text-sci-green-800">
+                          {topologyDiagnostics.after.national.sliverGaps.toLocaleString('es-MX')}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-1.5 font-sans text-slate-800">
+                          Huecos geográficos legítimos preservados (≥ 0.05 km²)
+                        </td>
+                        <td className="px-3 py-1.5 text-right text-slate-600">
+                          {topologyDiagnostics.before.national.legitimateGeographicGaps.toLocaleString('es-MX')}
+                        </td>
+                        <td className="px-3 py-1.5 text-right text-petrol-900">
+                          {topologyDiagnostics.after.national.legitimateGeographicGaps.toLocaleString('es-MX')} (cuerpos de agua / exclaves)
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-1.5 font-sans text-slate-800">
+                          Anillos sin cerrar / duplicados / fragmentos espurios
+                        </td>
+                        <td className="px-3 py-1.5 text-right text-slate-600">
+                          {topologyDiagnostics.before.national.unclosedRings} /{' '}
+                          {topologyDiagnostics.before.national.duplicateGeometries} /{' '}
+                          {topologyDiagnostics.before.national.spuriousFragments}
+                        </td>
+                        <td className="px-3 py-1.5 text-right font-semibold text-sci-green-800">
+                          {topologyDiagnostics.after.national.unclosedRings} /{' '}
+                          {topologyDiagnostics.after.national.duplicateGeometries} /{' '}
+                          {topologyDiagnostics.after.national.spuriousFragments}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-1.5 font-sans text-slate-800">
+                          Discordancia máxima límite estatal vs. municipal
+                        </td>
+                        <td className="px-3 py-1.5 text-right text-amber-800">
+                          {(topologyDiagnostics.before.national.maxStateVsMunicipalAreaDeltaPct ?? 0).toFixed(4)}% (
+                          {topologyDiagnostics.before.national.statesWithBoundaryDiscordance ?? 0} ent.)
+                        </td>
+                        <td className="px-3 py-1.5 text-right font-semibold text-sci-green-800">
+                          {(topologyDiagnostics.after.national.maxStateVsMunicipalAreaDeltaPct ?? 0).toFixed(4)}% (
+                          {topologyDiagnostics.after.national.statesWithBoundaryDiscordance ?? 0} ent.)
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {/* Priority 6 states verification table */}
+              <div>
+                <div className="mb-1.5 text-[11px] font-semibold text-slate-800">
+                  Verificación específica en 6 entidades prioritarias (Antes → Después)
+                </div>
+                <div className="overflow-x-auto rounded border border-slate-200">
+                  <table className="w-full border-collapse text-left text-[11px]">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                        <th className="px-3 py-2 font-semibold">Entidad</th>
+                        <th className="px-3 py-2 font-semibold text-right">Unidades</th>
+                        <th className="px-3 py-2 font-semibold text-right">Inválidos</th>
+                        <th className="px-3 py-2 font-semibold text-right">Traslapes</th>
+                        <th className="px-3 py-2 font-semibold text-right">Huecos espurios</th>
+                        <th className="px-3 py-2 font-semibold text-right">Bordes compartidos</th>
+                        <th className="px-3 py-2 font-semibold text-right">Inspeccionar</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {topologyDiagnostics.priorityStateCatalog.map((st) => {
+                        const bef = topologyDiagnostics.before?.priorityStates[st.cveEnt];
+                        const aft = topologyDiagnostics.after.priorityStates[st.cveEnt];
+                        if (!aft) return null;
+                        return (
+                          <tr key={st.cveEnt}>
+                            <td className="px-3 py-1.5 font-medium text-slate-900">
+                              <span className="font-mono text-slate-500 mr-1.5">{st.cveEnt}</span>
+                              {st.label}
+                            </td>
+                            <td className="px-3 py-1.5 text-right font-mono tabular-nums text-slate-700">
+                              {aft.featureCount}
+                            </td>
+                            <td className="px-3 py-1.5 text-right font-mono tabular-nums">
+                              {bef ? `${bef.invalidPolygons} → ` : ''}
+                              <span className="font-semibold text-sci-green-800">
+                                {aft.invalidPolygons}
+                              </span>
+                            </td>
+                            <td className="px-3 py-1.5 text-right font-mono tabular-nums">
+                              {bef ? `${bef.overlaps.toLocaleString('es-MX')} → ` : ''}
+                              <span className="font-semibold text-sci-green-800">
+                                {aft.overlaps}
+                              </span>
+                            </td>
+                            <td className="px-3 py-1.5 text-right font-mono tabular-nums">
+                              {bef ? `${bef.sliverGaps.toLocaleString('es-MX')} → ` : ''}
+                              <span className="font-semibold text-sci-green-800">
+                                {aft.sliverGaps}
+                              </span>
+                            </td>
+                            <td className="px-3 py-1.5 text-right font-mono tabular-nums">
+                              {bef ? `${bef.sharedBorderEdgeRatioPct}% → ` : ''}
+                              <span className="font-semibold text-petrol-900">
+                                {aft.sharedBorderEdgeRatioPct}%
+                              </span>
+                            </td>
+                            <td className="px-3 py-1.5 text-right">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  selectTerritoryByCvegeo(st.cveEnt);
+                                  setActiveModal(null);
+                                }}
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-petrol-800 hover:underline cursor-pointer"
+                              >
+                                <MapPin className="h-3 w-3" />
+                                Ver mapa
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Post-2020 municipalities explicitly isolated from Censo 2020 */}
+              {topologyDiagnostics.post2020Municipalities.length > 0 && (
+                <div className="rounded border border-amber-200 bg-amber-50/70 p-3 text-[11px] text-amber-950 space-y-1.5">
+                  <div className="font-semibold">
+                    Municipios creados después de 2020 identificados en la edición cartográfica (
+                    {topologyDiagnostics.post2020Municipalities.length}) — sin datos censales 2020 asignados:
+                  </div>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[10.5px] text-amber-900">
+                    {topologyDiagnostics.post2020Municipalities.map((m) => (
+                      <span key={m.cvegeo}>
+                        {m.cvegeo} {m.nomgeo} ({m.stateName})
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Multi-scale TopoJSON LOD metadata */}
+              <div className="grid gap-2 text-[10.5px] text-slate-600 md:grid-cols-3">
+                <div className="rounded border border-slate-200 bg-slate-50 p-2.5">
+                  <div className="font-semibold text-slate-800">Vista nacional (TopoJSON)</div>
+                  <div className="mt-0.5">{topologyDiagnostics.methodology.multiScaleLod.nacional}</div>
+                </div>
+                <div className="rounded border border-slate-200 bg-slate-50 p-2.5">
+                  <div className="font-semibold text-slate-800">Vista estatal (TopoJSON)</div>
+                  <div className="mt-0.5">{topologyDiagnostics.methodology.multiScaleLod.estatal}</div>
+                </div>
+                <div className="rounded border border-slate-200 bg-slate-50 p-2.5">
+                  <div className="font-semibold text-slate-800">Vista municipal (TopoJSON)</div>
+                  <div className="mt-0.5">{topologyDiagnostics.methodology.multiScaleLod.municipal}</div>
+                </div>
               </div>
             </div>
           )}

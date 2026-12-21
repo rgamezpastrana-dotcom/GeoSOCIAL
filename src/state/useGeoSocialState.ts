@@ -22,6 +22,7 @@ import {
   buildOfficialAreaKm2Lookup,
   evaluateCensusGeometryLinkage,
   fetchGeoManifest,
+  fetchTopologyDiagnostics,
   ingestOfficialCartographicAsset,
   loadOfficialLocalitiesForMunicipality,
   loadOfficialMunicipalitiesForEntity,
@@ -65,6 +66,7 @@ import {
 } from '../services/statistics';
 import type {
   AdvancedQueryRule,
+  CartographicDetailScale,
   CartographicLayerId,
   CensusDomain,
   CensusTerritorialScope,
@@ -85,6 +87,7 @@ import type {
   TerritorialFilter,
   TerritorialLevel,
   TerritorialSearchItem,
+  TopologyDiagnosticsReport,
   ValueFilterOptions,
   WorkspaceView,
 } from '../types';
@@ -271,6 +274,8 @@ export function useGeoSocialState() {
     loadedFiles: [],
   });
   const [geoEditionMeta, setGeoEditionMeta] = useState<GeoEditionMetadata | null>(null);
+  const [topologyDiagnostics, setTopologyDiagnostics] =
+    useState<TopologyDiagnosticsReport | null>(null);
   const [cartographyEditionLabel, setCartographyEditionLabel] = useState<string>(
     'INEGI. Marco Geoestadístico',
   );
@@ -279,8 +284,29 @@ export function useGeoSocialState() {
   >('hosted');
   const [isInitialBootLoading, setIsInitialBootLoading] = useState<boolean>(true);
   const [progressiveLoadingLabel, setProgressiveLoadingLabel] = useState<string | null>(null);
+  const [mapZoomLevel, setMapZoomLevel] = useState<number>(5);
 
-  const loadedMunEntitiesRef = useRef<Set<string>>(new Set());
+  const activeGeoScale = useMemo<CartographicDetailScale>(() => {
+    if (filter.cveMun || filter.level === 'localidad' || mapZoomLevel >= 10) {
+      return 'municipal';
+    }
+    if (filter.cveEnt || filter.level === 'municipio' || mapZoomLevel >= 7) {
+      return 'estatal';
+    }
+    return 'nacional';
+  }, [filter.cveEnt, filter.cveMun, filter.level, mapZoomLevel]);
+
+  const post2020MunicipalitySet = useMemo(() => {
+    const codes =
+      geoEditionMeta?.census2020Correspondence?.post2020MunicipalitiesWithout2020Census ??
+      topologyDiagnostics?.post2020Municipalities.map((m) => m.cvegeo) ??
+      [];
+    return new Set(codes);
+  }, [geoEditionMeta, topologyDiagnostics]);
+
+  const loadedMunIterEntitiesRef = useRef<Set<string>>(new Set());
+  const loadedMunGeoScaleByEntityRef = useRef<Map<string, 'estatal' | 'municipal'>>(new Map());
+  const loadedStatesScaleRef = useRef<'nacional' | 'estatal' | null>(null);
   const loadedLocMunicipalitiesRef = useRef<Set<string>>(new Set());
 
   const runHostedAutoLoad = useCallback(async () => {
@@ -288,12 +314,13 @@ export function useGeoSocialState() {
     setAutoLoadState((prev) => ({
       ...prev,
       status: 'checking',
-      message: 'Cargando automáticamente límites estatales y datos ITER 2020 oficiales del INEGI...',
+      message: 'Cargando automáticamente límites estatales TopoJSON y datos ITER 2020 oficiales del INEGI...',
     }));
 
-    const [manifest, statesGeoResult, iterResult] = await Promise.all([
+    const [manifest, diagnostics, statesGeoResult, iterResult] = await Promise.all([
       fetchGeoManifest(),
-      loadOfficialStatesCartography(),
+      fetchTopologyDiagnostics(),
+      loadOfficialStatesCartography('nacional'),
       attemptHostedIterAutoLoad(),
     ]);
 
@@ -301,11 +328,15 @@ export function useGeoSocialState() {
       setGeoEditionMeta(manifest);
       setCartographyEditionLabel(manifest.editionLabel);
     }
+    if (diagnostics) {
+      setTopologyDiagnostics(diagnostics);
+    }
 
     if (statesGeoResult.asset) {
+      loadedStatesScaleRef.current = 'nacional';
       setMapLayers((prev) => ({
         ...prev,
-        entidades: mergeCartographicAssets(prev.entidades, statesGeoResult.asset!),
+        entidades: statesGeoResult.asset!,
       }));
       if (statesGeoResult.editionLabel) {
         setCartographyEditionLabel(statesGeoResult.editionLabel);
@@ -330,30 +361,67 @@ export function useGeoSocialState() {
     setIsInitialBootLoading(false);
   }, []);
 
-  // Automatically load official 32-state cartography + ITER 2020 on application startup
+  // Automatically load official 32-state TopoJSON + ITER 2020 on application startup
   useEffect(() => {
     void runHostedAutoLoad();
   }, [runHostedAutoLoad]);
 
-  // Automatically load municipal cartography + ITER 2020 when a federal entity is selected
+  // Multi-scale LOD upgrade for federal entity outlines (nacional -> estatal TopoJSON when zoomed in)
+  useEffect(() => {
+    const desiredStateLod: 'nacional' | 'estatal' =
+      activeGeoScale === 'nacional' ? 'nacional' : 'estatal';
+    if (!loadedStatesScaleRef.current || loadedStatesScaleRef.current === desiredStateLod) return;
+    // Do not overwrite manually imported custom state layers
+    if (cartographySourceOrigin === 'manual') return;
+
+    let cancelled = false;
+    void (async () => {
+      const res = await loadOfficialStatesCartography(desiredStateLod);
+      if (cancelled || !res.asset) return;
+      loadedStatesScaleRef.current = desiredStateLod;
+      setMapLayers((prev) => ({
+        ...prev,
+        entidades: res.asset!,
+      }));
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeGeoScale, cartographySourceOrigin]);
+
+  // Automatically load municipal TopoJSON (multi-scale: estatal -> municipal full resolution) + ITER 2020
   useEffect(() => {
     const cveEnt = filter.cveEnt;
-    if (!cveEnt || loadedMunEntitiesRef.current.has(cveEnt)) return;
-    loadedMunEntitiesRef.current.add(cveEnt);
+    if (!cveEnt) return;
+
+    const desiredMunLod: 'estatal' | 'municipal' =
+      activeGeoScale === 'municipal' ? 'municipal' : 'estatal';
+    const currentEntityLod = loadedMunGeoScaleByEntityRef.current.get(cveEnt);
+    const needsIter = !loadedMunIterEntitiesRef.current.has(cveEnt);
+    const needsGeo =
+      !currentEntityLod || (currentEntityLod === 'estatal' && desiredMunLod === 'municipal');
+
+    if (!needsIter && !needsGeo) return;
 
     let cancelled = false;
     const entName = FEDERAL_ENTITIES_BY_CODE[cveEnt]?.shortName ?? `Entidad ${cveEnt}`;
-    setProgressiveLoadingLabel(`Cargando municipios de ${entName}...`);
+    setProgressiveLoadingLabel(
+      desiredMunLod === 'municipal' && currentEntityLod === 'estatal'
+        ? `Refinando geometría municipal de ${entName} (resolución máxima)...`
+        : `Cargando municipios de ${entName}...`,
+    );
 
     void (async () => {
       try {
         const [munGeoRes, munIterDs] = await Promise.all([
-          loadOfficialMunicipalitiesForEntity(cveEnt),
-          loadHostedMunicipalIterForEntity(cveEnt),
+          needsGeo ? loadOfficialMunicipalitiesForEntity(cveEnt, desiredMunLod) : Promise.resolve(null),
+          needsIter ? loadHostedMunicipalIterForEntity(cveEnt) : Promise.resolve(null),
         ]);
         if (cancelled) return;
 
-        if (munGeoRes.asset) {
+        if (munGeoRes?.asset) {
+          loadedMunGeoScaleByEntityRef.current.set(cveEnt, desiredMunLod);
           setMapLayers((prev) => ({
             ...prev,
             municipios: mergeCartographicAssets(prev.municipios, munGeoRes.asset!),
@@ -363,6 +431,7 @@ export function useGeoSocialState() {
           }
         }
         if (munIterDs) {
+          loadedMunIterEntitiesRef.current.add(cveEnt);
           setTabularDatasets((prev) => ({
             ...prev,
             municipio: mergeTabularDatasets(prev.municipio, munIterDs),
@@ -376,7 +445,7 @@ export function useGeoSocialState() {
     return () => {
       cancelled = true;
     };
-  }, [filter.cveEnt]);
+  }, [filter.cveEnt, activeGeoScale]);
 
   // Automatically load urban & rural localities (cartography + census 2020) when a municipality is selected
   useEffect(() => {
@@ -919,8 +988,12 @@ export function useGeoSocialState() {
     const level = parsed?.level ?? filter.level;
     const hasCensus = Boolean(selectedRecord);
     const hasGeometry = Boolean(selectedGeoFeature);
+    const isPost2020Municipality =
+      level === 'municipio' && post2020MunicipalitySet.has(selectedCvegeo);
     let linkageWarning: string | null = null;
-    if (hasCensus && !hasGeometry) {
+    if (isPost2020Municipality && !hasCensus) {
+      linkageWarning = `Municipio creado después de 2020 (${selectedCvegeo} · ${cartographyEditionLabel}). Se preserva su geometría oficial sin asignar datos del Censo 2020 para evitar atribución incorrecta.`;
+    } else if (hasCensus && !hasGeometry) {
       linkageWarning = `Sin geometría oficial cargada para la clave geoestadística ${selectedCvegeo}.`;
     } else if (!hasCensus && hasGeometry) {
       linkageWarning = `Geometría oficial localizada, pero sin registro censal ITER 2020 coincidente para ${selectedCvegeo}.`;
@@ -936,9 +1009,18 @@ export function useGeoSocialState() {
       name,
       hasCensus,
       hasGeometry,
+      isPost2020Municipality,
       linkageWarning,
     };
-  }, [selectedCvegeo, selectedRecord, selectedGeoFeature, territorialSearchIndex, filter.level]);
+  }, [
+    selectedCvegeo,
+    selectedRecord,
+    selectedGeoFeature,
+    territorialSearchIndex,
+    filter.level,
+    post2020MunicipalitySet,
+    cartographyEditionLabel,
+  ]);
 
   const comparisonRecords = useMemo(() => {
     if (comparisonCvegeos.length === 0) return [];
@@ -1340,6 +1422,9 @@ export function useGeoSocialState() {
           : 'localidad';
 
     if (asset && validation.ok) {
+      if (layerId === 'entidades') {
+        setCartographySourceOrigin('manual');
+      }
       setMapLayers((prev) => ({ ...prev, [layerId]: asset }));
       setLayerSettings((prev) => ({
         ...prev,
@@ -1551,6 +1636,10 @@ export function useGeoSocialState() {
     autoLoadState,
     retryHostedAutoLoad: runHostedAutoLoad,
     geoEditionMeta,
+    topologyDiagnostics,
+    activeGeoScale,
+    setMapZoomLevel,
+    post2020MunicipalitySet,
     cartographyEditionLabel,
     cartographySourceOrigin,
     isInitialBootLoading,

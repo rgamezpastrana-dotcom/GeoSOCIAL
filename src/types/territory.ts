@@ -110,6 +110,8 @@ export interface IndexedGeoFeature {
   feature: TerritorialGeoFeature;
 }
 
+export type CartographicDetailScale = 'nacional' | 'estatal' | 'municipal';
+
 export interface LoadedCartographicAsset {
   id: string;
   layerId: GeometricLayerId;
@@ -122,6 +124,90 @@ export interface LoadedCartographicAsset {
   matchedKeyField: string;
   indexedFeatures: IndexedGeoFeature[];
   geojson: TerritorialFeatureCollection;
+  sourceFormat?: 'topojson' | 'geojson';
+  detailScale?: CartographicDetailScale;
+  /** Single-pass TopoJSON mesh (shared + exterior borders drawn strictly once) */
+  borderMesh?: GeoJsonGeometry | null;
+  /** Dissolved state outline mesh sharing identical arcs with municipal polygons */
+  dissolvedStateBorderMesh?: GeoJsonGeometry | null;
+  /** Per-entity border mesh slices for deduplicated merging across states */
+  borderMeshByEntity?: Record<string, GeoJsonGeometry>;
+  dissolvedStateBorderMeshByEntity?: Record<string, GeoJsonGeometry>;
+}
+
+export interface TopologyMetricsSnapshot {
+  featureCount: number;
+  invalidPolygons: number;
+  selfIntersections: number;
+  unclosedRings: number;
+  duplicateGeometries: number;
+  spuriousFragments: number;
+  overlaps: number;
+  sliverGaps: number;
+  legitimateGeographicGaps: number;
+  sharedBorderEdgeRatioPct: number;
+  stateVsMunicipalAreaDeltaPct: number;
+  dissolvedVsOfficialMgeeAreaDeltaPct: number | null;
+  maxStateVsMunicipalAreaDeltaPct?: number;
+  statesWithBoundaryDiscordance?: number;
+  maxDissolvedVsOfficialMgeeAreaDeltaPct?: number;
+}
+
+export interface Post2020MunicipalityInfo {
+  cvegeo: string;
+  cveEnt: string;
+  cveMun: string;
+  nomgeo: string;
+  stateName: string;
+}
+
+export interface TopologyDiagnosticsReport {
+  generatedAtIso: string;
+  editionLabel: string;
+  methodology: {
+    source: string;
+    cleaningRule: string;
+    stateDerivation: string;
+    multiScaleLod: {
+      nacional: string;
+      estatal: string;
+      municipal: string;
+    };
+    singlePassBorders: string;
+  };
+  rawInegiBaseline: {
+    municipalitiesCount: number;
+    overlapsDetectedAcrossNationalFabric: number;
+    sliverGapsDetected: number;
+    legitimateGeographicGapsPreserved: number;
+  };
+  before: {
+    description: string;
+    national: TopologyMetricsSnapshot;
+    priorityStates: Record<string, TopologyMetricsSnapshot>;
+  } | null;
+  after: {
+    description: string;
+    national: TopologyMetricsSnapshot;
+    priorityStates: Record<string, TopologyMetricsSnapshot>;
+    lodEstatalVerification?: Record<
+      string,
+      {
+        featureCount: number;
+        overlaps: number;
+        sliverGaps: number;
+        stateVsMunicipalAreaDeltaPct: number;
+      }
+    >;
+  };
+  priorityStateCatalog: Array<{ cveEnt: string; label: string }>;
+  post2020Municipalities: Post2020MunicipalityInfo[];
+  storageSummary?: {
+    entidadesNacionalKb: number;
+    entidadesEstatalKb: number;
+    municipiosEstatalMb: number;
+    municipiosMunicipalMb: number;
+  };
 }
 
 export interface StateGeometryCheckResult {

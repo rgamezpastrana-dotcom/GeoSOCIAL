@@ -1,7 +1,11 @@
+import * as topojsonClient from 'topojson-client';
+import type { GeometryCollection, Topology } from 'topojson-specification';
 import { parseCsvMatrix } from '../data/csvParser';
 import type {
+  CartographicDetailScale,
   ClassBreak,
   DataImportValidation,
+  GeoJsonGeometry,
   GeometricLayerId,
   IndexedGeoFeature,
   LoadedCartographicAsset,
@@ -222,6 +226,9 @@ export function ingestOfficialCartographicAsset(
   const level = mapLayerIdToLevel(layerId);
 
   let rawCollection: TerritorialFeatureCollection | null = null;
+  let sourceFormat: 'topojson' | 'geojson' = 'geojson';
+  let borderMesh: GeoJsonGeometry | null = null;
+  let dissolvedStateBorderMesh: GeoJsonGeometry | null = null;
 
   if (fileName.toLowerCase().endsWith('.csv') && layerId === 'localidades_rurales') {
     rawCollection = parseAgeemlPointsCsv(rawText);
@@ -247,12 +254,62 @@ export function ingestOfficialCartographicAsset(
         validation: {
           ok: false,
           warnings,
-          errors: ['El archivo no contiene JSON válido conforme al estándar GeoJSON (RFC 7946).'],
+          errors: ['El archivo no contiene JSON válido conforme al estándar GeoJSON o TopoJSON.'],
         },
       };
     }
 
     if (
+      parsed &&
+      typeof parsed === 'object' &&
+      (parsed as { type?: string }).type === 'Topology' &&
+      (parsed as { objects?: Record<string, unknown> }).objects
+    ) {
+      const topology = parsed as Topology;
+      const objectNames = Object.keys(topology.objects);
+      const preferredName =
+        layerId === 'entidades'
+          ? (objectNames.find((k) => k === 'entidades' || k === 'entidad') ?? objectNames[0])
+          : layerId === 'municipios'
+            ? (objectNames.find((k) => k === 'municipios') ?? objectNames[0])
+            : objectNames[0];
+
+      const targetObj = preferredName ? topology.objects[preferredName] : undefined;
+      if (!targetObj || targetObj.type !== 'GeometryCollection') {
+        return {
+          asset: null,
+          validation: {
+            ok: false,
+            warnings,
+            errors: ['El archivo TopoJSON no contiene una colección de geometrías válida.'],
+          },
+        };
+      }
+
+      const decoded = topojsonClient.feature(
+        topology,
+        targetObj as GeometryCollection,
+      ) as unknown as TerritorialFeatureCollection;
+      rawCollection = decoded;
+      sourceFormat = 'topojson';
+
+      // Extract EVERY shared & exterior border strictly ONCE (single-pass TopoJSON mesh)
+      const meshLines = topojsonClient.mesh(topology, targetObj as GeometryCollection);
+      if (meshLines && meshLines.coordinates.length > 0) {
+        borderMesh = meshLines as unknown as GeoJsonGeometry;
+      }
+
+      // If the municipal TopoJSON also bundles its exact dissolved state outline, extract it once too
+      if (layerId === 'municipios' && topology.objects['entidad']) {
+        const entObj = topology.objects['entidad'];
+        if (entObj.type === 'GeometryCollection') {
+          const entMesh = topojsonClient.mesh(topology, entObj as GeometryCollection);
+          if (entMesh && entMesh.coordinates.length > 0) {
+            dissolvedStateBorderMesh = entMesh as unknown as GeoJsonGeometry;
+          }
+        }
+      }
+    } else if (
       !parsed ||
       typeof parsed !== 'object' ||
       (parsed as { type?: string }).type !== 'FeatureCollection' ||
@@ -264,12 +321,13 @@ export function ingestOfficialCartographicAsset(
           ok: false,
           warnings,
           errors: [
-            'El archivo debe ser un GeoJSON de tipo "FeatureCollection" con un arreglo "features".',
+            'El archivo debe ser un GeoJSON ("FeatureCollection") o TopoJSON ("Topology") oficial.',
           ],
         },
       };
+    } else {
+      rawCollection = parsed as TerritorialFeatureCollection;
     }
-    rawCollection = parsed as TerritorialFeatureCollection;
   }
 
   if (rawCollection.features.length === 0) {
@@ -398,6 +456,9 @@ export function ingestOfficialCartographicAsset(
     );
   }
 
+  const entityKey =
+    layerId === 'municipios' && indexedFeatures.length > 0 ? indexedFeatures[0].cveEnt : '';
+
   const asset: LoadedCartographicAsset = {
     id: `asset-${layerId}-${Date.now()}`,
     layerId,
@@ -413,9 +474,33 @@ export function ingestOfficialCartographicAsset(
       type: 'FeatureCollection',
       features: normalizedFeatures,
     },
+    sourceFormat,
+    borderMesh,
+    dissolvedStateBorderMesh,
+    ...(entityKey && borderMesh ? { borderMeshByEntity: { [entityKey]: borderMesh } } : {}),
+    ...(entityKey && dissolvedStateBorderMesh
+      ? { dissolvedStateBorderMeshByEntity: { [entityKey]: dissolvedStateBorderMesh } }
+      : {}),
   };
 
   return { asset, validation: { ok: true, warnings, errors } };
+}
+
+/**
+ * Convenience wrapper for multi-scale official TopoJSON ingestion with explicit LOD tag.
+ */
+export function ingestOfficialTopoJsonAsset(
+  rawText: string,
+  fileName: string,
+  fileSizeBytes: number,
+  layerId: GeometricLayerId,
+  detailScale: CartographicDetailScale,
+): { asset: LoadedCartographicAsset | null; validation: DataImportValidation } {
+  const result = ingestOfficialCartographicAsset(rawText, fileName, fileSizeBytes, layerId);
+  if (result.asset) {
+    result.asset.detailScale = detailScale;
+  }
+  return result;
 }
 
 /**

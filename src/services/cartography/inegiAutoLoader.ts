@@ -1,11 +1,13 @@
 import type {
   CartographicDetailScale,
+  CartographicEditionId,
   CensusRecord,
   GeoJsonGeometry,
   GeometricLayerId,
   LoadedCartographicAsset,
   LoadedTabularDataset,
   Post2020MunicipalityInfo,
+  TemporalCompatibilityCatalog,
   TopologyDiagnosticsReport,
 } from '../../types';
 import { ingestOfficialCartographicAsset, ingestOfficialTopoJsonAsset } from './cartographyService';
@@ -14,14 +16,33 @@ import { buildLocalidadKey, isSpecialAggregateLocalityCode } from './geostatisti
 export const INEGI_WSCATGEO_BASE = 'https://gaia.inegi.org.mx/wscatgeo/v2';
 const HOSTED_GEO_MANIFEST_PATH = './data/geo/manifest.json';
 const HOSTED_TOPOLOGY_DIAGNOSTICS_PATH = './data/geo/topology_diagnostics.json';
+const HOSTED_TEMPORAL_COMPATIBILITY_PATH = './data/geo/temporal_compatibility.json';
 
 export interface GeoEditionMetadata {
   source: string;
   editionLabel: string;
+  defaultEditionForCensus2020?: CartographicEditionId;
+  latestEdition?: CartographicEditionId;
   isPost2020Edition: boolean;
   editionNotice: string;
+  temporalCompatibilityFile?: string;
   liveApiBase: string;
   format?: 'topojson' | 'geojson';
+  editions?: Record<
+    CartographicEditionId,
+    {
+      id: CartographicEditionId;
+      year: number;
+      editionLabel: string;
+      shortLabel: string;
+      statesNacionalFile: string;
+      statesEstatalFile: string;
+      municipalityEstatalPathTemplate: string;
+      municipalityMunicipalPathTemplate: string;
+      officialAreasFile: string;
+      municipalitiesCount: number;
+    }
+  >;
   multiScaleTopology?: {
     statesNacionalFile: string;
     statesEstatalFile: string;
@@ -47,6 +68,7 @@ export interface AutoCartographyLoadResult {
   asset: LoadedCartographicAsset | null;
   sourceOrigin: 'hosted' | 'live_inegi';
   editionLabel: string;
+  editionId?: CartographicEditionId;
   detailScale?: CartographicDetailScale;
   error?: string;
 }
@@ -60,7 +82,7 @@ export interface AutoLocalityBundleResult {
   error?: string;
 }
 
-// In-memory LOD asset cache so zooming between nacional/estatal/municipal never re-fetches or re-decodes TopoJSON
+// In-memory LOD asset cache keyed by edition + scope so switching MG 2020 <-> MG 2025 is instant
 const statesLodCache = new Map<string, AutoCartographyLoadResult>();
 const municipalitiesLodCache = new Map<string, AutoCartographyLoadResult>();
 
@@ -82,7 +104,7 @@ async function fetchJsonSafe<T>(url: string): Promise<T | null> {
 }
 
 /**
- * Reads the official repository-hosted cartographic manifest (with edition date & 2020 key audit).
+ * Reads the official repository-hosted cartographic manifest (with dual editions & key audit).
  */
 export async function fetchGeoManifest(): Promise<GeoEditionMetadata | null> {
   return fetchJsonSafe<GeoEditionMetadata>(HOSTED_GEO_MANIFEST_PATH);
@@ -93,6 +115,13 @@ export async function fetchGeoManifest(): Promise<GeoEditionMetadata | null> {
  */
 export async function fetchTopologyDiagnostics(): Promise<TopologyDiagnosticsReport | null> {
   return fetchJsonSafe<TopologyDiagnosticsReport>(HOSTED_TOPOLOGY_DIAGNOSTICS_PATH);
+}
+
+/**
+ * Reads the official temporal compatibility catalog comparing MG 2020 vs MG dic. 2025 vs ITER 2020.
+ */
+export async function fetchTemporalCompatibilityCatalog(): Promise<TemporalCompatibilityCatalog | null> {
+  return fetchJsonSafe<TemporalCompatibilityCatalog>(HOSTED_TEMPORAL_COMPATIBILITY_PATH);
 }
 
 function combineMultiLineGeometries(
@@ -183,22 +212,27 @@ export function mergeCartographicAssets(
 }
 
 /**
- * Automatically loads official polygons for all 32 federal entities at the requested multi-scale LOD:
- *   1) Repository-hosted topology-preserving TopoJSON (entidades_nacional.topo.json or entidades_estatal.topo.json)
- *      derived by dissolving cleaned municipal polygons of the exact same Marco Geoestadístico edition
- *   2) Fallback to ./data/geo/entidades.geojson
- *   3) Fallback to live INEGI wscatgeo/v2/geo/mgee/
+ * Automatically loads official polygons for all 32 federal entities at the requested multi-scale LOD
+ * and Marco Geoestadístico edition ('mg_2020' default for Censo 2020; 'mg_2025' for latest / Intercensal 2025).
  */
 export async function loadOfficialStatesCartography(
   detailScale: 'nacional' | 'estatal' = 'nacional',
+  editionId: CartographicEditionId = 'mg_2020',
 ): Promise<AutoCartographyLoadResult> {
-  const cached = statesLodCache.get(detailScale);
+  const cacheKey = `${editionId}:${detailScale}`;
+  const cached = statesLodCache.get(cacheKey);
   if (cached?.asset) return cached;
+
+  const baseDir = editionId === 'mg_2020' ? './data/geo/mg2020' : './data/geo';
+  const defaultEditionLabel =
+    editionId === 'mg_2020'
+      ? 'INEGI. Marco Geoestadístico, Censo de Población y Vivienda 2020'
+      : 'INEGI. Marco Geoestadístico, diciembre de 2025';
 
   const topoUrl =
     detailScale === 'estatal'
-      ? './data/geo/entidades_estatal.topo.json'
-      : './data/geo/entidades_nacional.topo.json';
+      ? `${baseDir}/entidades_estatal.topo.json`
+      : `${baseDir}/entidades_nacional.topo.json`;
 
   try {
     const res = await fetch(topoUrl);
@@ -209,11 +243,10 @@ export async function loadOfficialStatesCartography(
           metadatos?: { Fuente_informacion_vectorial?: string };
         };
         const editionLabel =
-          parsedMeta.metadatos?.Fuente_informacion_vectorial ||
-          'INEGI. Marco Geoestadístico (TopoJSON multiescala)';
+          parsedMeta.metadatos?.Fuente_informacion_vectorial || defaultEditionLabel;
         const { asset, validation } = ingestOfficialTopoJsonAsset(
           text,
-          `entidades_${detailScale}.topo.json (INEGI oficial)`,
+          `${editionId}_entidades_${detailScale}.topo.json (INEGI oficial)`,
           new Blob([text]).size,
           'entidades',
           detailScale,
@@ -223,9 +256,10 @@ export async function loadOfficialStatesCartography(
             asset,
             sourceOrigin: 'hosted',
             editionLabel,
+            editionId,
             detailScale,
           };
-          statesLodCache.set(detailScale, result);
+          statesLodCache.set(cacheKey, result);
           return result;
         }
       }
@@ -258,9 +292,10 @@ export async function loadOfficialStatesCartography(
             asset,
             sourceOrigin: 'hosted',
             editionLabel,
+            editionId,
             detailScale,
           };
-          statesLodCache.set(detailScale, result);
+          statesLodCache.set(cacheKey, result);
           return result;
         }
       }
@@ -294,9 +329,10 @@ export async function loadOfficialStatesCartography(
             asset,
             sourceOrigin: 'live_inegi',
             editionLabel,
+            editionId: 'mg_2025',
             detailScale,
           };
-          statesLodCache.set(detailScale, result);
+          statesLodCache.set(cacheKey, result);
           return result;
         }
       }
@@ -309,30 +345,38 @@ export async function loadOfficialStatesCartography(
     asset: null,
     sourceOrigin: 'live_inegi',
     editionLabel: '',
+    editionId,
     error: 'No fue posible obtener los límites estatales desde el repositorio ni desde INEGI wscatgeo/v2.',
   };
 }
 
 /**
  * Progressively loads official municipal polygons for a selected federal entity (2 digits)
- * at the appropriate multi-scale TopoJSON LOD:
- *   - 'estatal': ./data/geo/municipios_estatal/{cveEnt}.topo.json (35% topology-preserving)
- *   - 'municipal': ./data/geo/municipios_municipal/{cveEnt}.topo.json (100% full official cleaned resolution)
- *   - Fallback: live INEGI wscatgeo/v2/geo/mgem/{cveEnt}
+ * at the appropriate multi-scale TopoJSON LOD and Marco Geoestadístico edition:
+ *   - editionId 'mg_2020' -> ./data/geo/mg2020/municipios_{estatal|municipal}/{cveEnt}.topo.json (exact 2020 delimitation)
+ *   - editionId 'mg_2025' -> ./data/geo/municipios_{estatal|municipal}/{cveEnt}.topo.json (dic. 2025 delimitation)
+ *   - Fallback (only for mg_2025): live INEGI wscatgeo/v2/geo/mgem/{cveEnt}
  */
 export async function loadOfficialMunicipalitiesForEntity(
   cveEnt: string,
   detailScale: 'estatal' | 'municipal' = 'estatal',
+  editionId: CartographicEditionId = 'mg_2020',
 ): Promise<AutoCartographyLoadResult> {
   const paddedEnt = cveEnt.padStart(2, '0');
-  const cacheKey = `${paddedEnt}:${detailScale}`;
+  const cacheKey = `${editionId}:${paddedEnt}:${detailScale}`;
   const cached = municipalitiesLodCache.get(cacheKey);
   if (cached?.asset) return cached;
 
+  const baseDir = editionId === 'mg_2020' ? './data/geo/mg2020' : './data/geo';
+  const defaultEditionLabel =
+    editionId === 'mg_2020'
+      ? 'INEGI. Marco Geoestadístico, Censo de Población y Vivienda 2020'
+      : 'INEGI. Marco Geoestadístico, diciembre de 2025';
+
   const localUrl =
     detailScale === 'municipal'
-      ? `./data/geo/municipios_municipal/${paddedEnt}.topo.json`
-      : `./data/geo/municipios_estatal/${paddedEnt}.topo.json`;
+      ? `${baseDir}/municipios_municipal/${paddedEnt}.topo.json`
+      : `${baseDir}/municipios_estatal/${paddedEnt}.topo.json`;
 
   try {
     const res = await fetch(localUrl);
@@ -343,11 +387,10 @@ export async function loadOfficialMunicipalitiesForEntity(
           metadatos?: { Fuente_informacion_vectorial?: string };
         };
         const editionLabel =
-          parsedMeta.metadatos?.Fuente_informacion_vectorial ||
-          'INEGI. Marco Geoestadístico (TopoJSON multiescala)';
+          parsedMeta.metadatos?.Fuente_informacion_vectorial || defaultEditionLabel;
         const { asset, validation } = ingestOfficialTopoJsonAsset(
           text,
-          `municipios_${paddedEnt}_${detailScale}.topo.json`,
+          `${editionId}_municipios_${paddedEnt}_${detailScale}.topo.json`,
           new Blob([text]).size,
           'municipios',
           detailScale,
@@ -357,6 +400,7 @@ export async function loadOfficialMunicipalitiesForEntity(
             asset,
             sourceOrigin: 'hosted',
             editionLabel,
+            editionId,
             detailScale,
           };
           municipalitiesLodCache.set(cacheKey, result);
@@ -365,49 +409,53 @@ export async function loadOfficialMunicipalitiesForEntity(
       }
     }
   } catch {
-    // Fall through to live INEGI service
+    // Fall through to live INEGI service if mg_2025
   }
 
-  try {
-    const liveUrl = `${INEGI_WSCATGEO_BASE}/geo/mgem/${paddedEnt}`;
-    const res = await fetch(liveUrl);
-    if (res.ok) {
-      const text = await res.text();
-      if (text && !looksLikeHtml(text)) {
-        const parsedMeta = JSON.parse(text) as {
-          metadatos?: { Fuente_informacion_vectorial?: string };
-        };
-        const editionLabel =
-          parsedMeta.metadatos?.Fuente_informacion_vectorial ||
-          'INEGI. Marco Geoestadístico (wscatgeo/v2)';
-        const { asset, validation } = ingestOfficialCartographicAsset(
-          text,
-          `wscatgeo_mgem_${paddedEnt}.geojson`,
-          new Blob([text]).size,
-          'municipios',
-        );
-        if (asset && validation.ok) {
-          asset.detailScale = 'municipal';
-          const result: AutoCartographyLoadResult = {
-            asset,
-            sourceOrigin: 'live_inegi',
-            editionLabel,
-            detailScale: 'municipal',
+  if (editionId === 'mg_2025') {
+    try {
+      const liveUrl = `${INEGI_WSCATGEO_BASE}/geo/mgem/${paddedEnt}`;
+      const res = await fetch(liveUrl);
+      if (res.ok) {
+        const text = await res.text();
+        if (text && !looksLikeHtml(text)) {
+          const parsedMeta = JSON.parse(text) as {
+            metadatos?: { Fuente_informacion_vectorial?: string };
           };
-          municipalitiesLodCache.set(cacheKey, result);
-          return result;
+          const editionLabel =
+            parsedMeta.metadatos?.Fuente_informacion_vectorial ||
+            'INEGI. Marco Geoestadístico (wscatgeo/v2)';
+          const { asset, validation } = ingestOfficialCartographicAsset(
+            text,
+            `wscatgeo_mgem_${paddedEnt}.geojson`,
+            new Blob([text]).size,
+            'municipios',
+          );
+          if (asset && validation.ok) {
+            asset.detailScale = 'municipal';
+            const result: AutoCartographyLoadResult = {
+              asset,
+              sourceOrigin: 'live_inegi',
+              editionLabel,
+              editionId,
+              detailScale: 'municipal',
+            };
+            municipalitiesLodCache.set(cacheKey, result);
+            return result;
+          }
         }
       }
+    } catch {
+      // Handled below
     }
-  } catch {
-    // Handled below
   }
 
   return {
     asset: null,
-    sourceOrigin: 'live_inegi',
+    sourceOrigin: 'hosted',
     editionLabel: '',
-    error: `No fue posible cargar los límites municipales para la entidad ${paddedEnt}.`,
+    editionId,
+    error: `No fue posible cargar los límites municipales (${editionId}) para la entidad ${paddedEnt}.`,
   };
 }
 

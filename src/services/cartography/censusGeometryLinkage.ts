@@ -66,10 +66,19 @@ function evaluateLevelLinkage(
   const geometryOnly: LinkageMismatchEntry[] = [];
 
   if (hasCensus && hasGeometry) {
+    // Because municipal cartography loads progressively per selected state, only evaluate
+    // census-without-geometry within the entities whose municipal layer is actually loaded.
+    const loadedEntities = new Set<string>();
+    if (level === 'municipio') {
+      for (const feat of geoMap.values()) {
+        if (feat.cveEnt) loadedEntities.add(feat.cveEnt);
+      }
+    }
+
     for (const [key, rec] of censusMap.entries()) {
       if (geoMap.has(key)) {
         matchedCount += 1;
-      } else {
+      } else if (level !== 'municipio' || loadedEntities.size === 0 || loadedEntities.has(rec.cveEnt)) {
         censusOnly.push({
           cvegeo: key,
           name: rec.name,
@@ -89,7 +98,9 @@ function evaluateLevelLinkage(
     }
   }
 
-  const denominator = Math.max(censusMap.size, geoMap.size);
+  const effectiveCensusDenominator =
+    level === 'municipio' ? matchedCount + censusOnly.length : censusMap.size;
+  const denominator = Math.max(effectiveCensusDenominator, geoMap.size);
   const matchRatePercent =
     hasCensus && hasGeometry && denominator > 0 ? (matchedCount / denominator) * 100 : 0;
 
@@ -117,17 +128,17 @@ function evaluateLevelLinkage(
     } else {
       if (censusOnly.length > 0) {
         warnings.push(
-          `${censusOnly.length.toLocaleString('es-MX')} registros censales de ${levelName} no tienen geometría coincidente en la capa cargada (ej. ${censusOnly
+          `Correspondencia estadística: ${censusOnly.length.toLocaleString('es-MX')} registros censales de ${levelName} no tienen geometría coincidente en la edición cartográfica activa (ej. ${censusOnly
             .slice(0, 3)
-            .map((e) => e.cvegeo)
+            .map((e) => `${e.cvegeo} ${e.name}`)
             .join(', ')}).`,
         );
       }
       if (geometryOnly.length > 0) {
         warnings.push(
-          `${geometryOnly.length.toLocaleString('es-MX')} geometrías oficiales de ${levelName} no tienen registro censal coincidente en ITER 2020 (ej. ${geometryOnly
+          `Correspondencia temporal/estadística (no es error topológico): ${geometryOnly.length.toLocaleString('es-MX')} geometrías oficiales de ${levelName} carecen de registro municipal coincidente en ITER 2020 (ej. ${geometryOnly
             .slice(0, 3)
-            .map((e) => e.cvegeo)
+            .map((e) => `${e.cvegeo} ${e.name}`)
             .join(', ')}).`,
         );
       }

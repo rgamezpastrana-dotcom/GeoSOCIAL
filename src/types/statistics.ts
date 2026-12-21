@@ -1,3 +1,8 @@
+import type {
+  CensusCellStatus,
+  StatisticalPrecisionDetail,
+  SurveySamplingStatus,
+} from './census';
 import type { TerritorialLevel } from './territory';
 
 export type ClassificationMethod =
@@ -20,6 +25,7 @@ export interface DescriptiveStatistics {
   validCount: number;
   zeroCount: number;
   confidentialCount: number;
+  insufficientSampleCount?: number;
   unavailableCount: number;
   missingCount: number;
   sum: number;
@@ -46,9 +52,11 @@ export interface TerritorialRankingEntry {
   municipalityName?: string;
   level: TerritorialLevel;
   value: number | null;
-  cellStatus: 'value' | 'zero' | 'confidential' | 'unavailable';
+  cellStatus: CensusCellStatus;
   shareOfTotal: number | null;
   denominatorPercentage: number | null;
+  samplingStatus?: SurveySamplingStatus;
+  precision?: StatisticalPrecisionDetail | null;
 }
 
 export interface ColorRampOption {

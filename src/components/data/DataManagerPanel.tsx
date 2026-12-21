@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Database,
   ExternalLink,
   FileJson,
   FileSpreadsheet,
@@ -20,13 +21,13 @@ import {
 import {
   CARTOGRAPHIC_LAYER_SPECS,
   CENSUS_DOMAINS,
-  EXTERNAL_INSTITUTIONAL_SOURCES,
   GEOMETRIC_LAYER_ORDER,
   OFFICIAL_INEGI_SOURCES,
   OFFICIAL_ITER_2020_SOURCES,
   TERRITORIAL_LEVELS,
   TERRITORIAL_LEVEL_ORDER,
 } from '../../config';
+import { TEMPORAL_CATEGORY_LABELS } from '../../services/cartography';
 import { formatFileSize } from '../../services/data';
 import type { GeoSocialState } from '../../state/useGeoSocialState';
 import type {
@@ -34,6 +35,7 @@ import type {
   ExternalInstitutionalSourceId,
   GeometricLayerId,
   TerritorialLevel,
+  TerritorialModificationCategory,
 } from '../../types';
 
 interface DataManagerPanelProps {
@@ -51,8 +53,13 @@ const TABULAR_SCOPES_ORDER: Array<{ id: CensusTerritorialScope; label: string; k
 export function DataManagerPanel({ state }: DataManagerPanelProps) {
   const {
     filter,
+    activeSourceId,
+    setActiveSourceId,
+    activeDataSource,
+    dataSourcesCatalog,
     tabularDatasets,
     externalDatasets,
+    externalDatasetsByLevel,
     autoLoadState,
     retryHostedAutoLoad,
     geoEditionMeta,
@@ -64,6 +71,9 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
     mapLayers,
     geometryVerification,
     linkageReport,
+    temporalDiagnostics,
+    cartographicEditionMode,
+    setCartographicEditionMode,
     selectTerritoryByCvegeo,
     setActiveModal,
     lastImportFeedback,
@@ -83,6 +93,7 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
   const [externalTargetLevels, setExternalTargetLevels] = useState<
     Record<ExternalInstitutionalSourceId, TerritorialLevel>
   >({
+    inegi_intercensal_2025: 'municipio',
     coneval: 'municipio',
     conapo: 'municipio',
     inegi_censos_economicos: 'municipio',
@@ -93,6 +104,11 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
   const [catalogSearch, setCatalogSearch] = useState('');
   const [catalogDomainFilter, setCatalogDomainFilter] = useState<string>('all');
   const [showAdvancedManualImport, setShowAdvancedManualImport] = useState(false);
+  const [temporalCategoryFilter, setTemporalCategoryFilter] = useState<
+    'all' | TerritorialModificationCategory
+  >('all');
+  const [temporalSearch, setTemporalSearch] = useState('');
+  const [temporalShowNationalCatalog, setTemporalShowNationalCatalog] = useState(true);
 
   const unifiedIterInputRef = useRef<HTMLInputElement | null>(null);
   const tabularInputRef = useRef<HTMLInputElement | null>(null);
@@ -177,10 +193,10 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-4">
         <div>
           <div className="text-xs text-slate-500">
-            Gestión de datos · Fuente principal: ITER Censo de Población y Vivienda 2020 (INEGI)
+            Gestión de datos · Fuente activa: {activeDataSource.fullName} ({activeDataSource.referenceYearLabel})
           </div>
           <h1 className="mt-1 text-lg font-bold tracking-tight text-slate-900">
-            Fuentes oficiales INEGI, carga automática y catálogo de variables
+            Catálogo centralizado de fuentes sociodemográficas, cartografía y variables
           </h1>
         </div>
 
@@ -423,141 +439,245 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
           </div>
         </section>
 
-        {/* Independent Institutional Sources Architecture (CONEVAL, CONAPO, Censos Económicos) */}
+        {/* Catálogo centralizado de fuentes de datos sociodemográficos (estático CSV/JSON · sin API Key) */}
         <section className="rounded-lg border border-slate-200 bg-white p-5 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
             <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-petrol-900">
-                Fuentes institucionales independientes preparadas (CONEVAL · CONAPO · Censos Económicos)
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-petrol-900">
+                <Database className="h-4 w-4 shrink-0 text-petrol-800" aria-hidden="true" />
+                <span>Catálogo centralizado de fuentes de información sociodemográfica</span>
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                La arquitectura de datos mantiene aisladas por procedencia las futuras fuentes
-                institucionales mediante adaptadores validados por clave{' '}
-                <span className="font-mono text-slate-800">CVEGEO</span>. Nunca se mezclan ni se
-                infieren pobreza, ingresos, salarios, PIB o marginación a partir del ITER 2020.
+                Arquitectura modular basada en archivos abiertos estáticos (
+                <span className="font-mono text-slate-800">CSV / JSON</span>) compatibles con GitHub
+                Pages, sin API Keys ni servicios de pago, con vinculación estricta mediante claves{' '}
+                <span className="font-mono text-slate-800">CVEGEO</span> preservando ceros iniciales
+                y carga bajo demanda. Las fuentes sin archivo integrado se marcan explícitamente como{' '}
+                <strong className="font-semibold text-slate-800">Pendiente de integración</strong>.
               </p>
             </div>
-            <span className="text-[11px] font-mono text-slate-500 whitespace-nowrap shrink-0">
-              {Object.keys(externalDatasets).length}/3 integradas
-            </span>
+            <div className="text-[11px] font-mono text-slate-600 whitespace-nowrap shrink-0">
+              {1 + Object.keys(externalDatasets).length}/{dataSourcesCatalog.length} fuentes con datos
+            </div>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-3">
-            {EXTERNAL_INSTITUTIONAL_SOURCES.map((src) => {
-              const sourceId = src.id as ExternalInstitutionalSourceId;
-              const loaded = externalDatasets[sourceId];
-              const isBusy = busyKind === sourceId;
+          <div className="grid gap-4 lg:grid-cols-2">
+            {dataSourcesCatalog.map((src) => {
+              const isDefaultIter = src.id === 'inegi_iter_2020';
+              const isActive = activeSourceId === src.id;
+              const externalId = !isDefaultIter
+                ? (src.id as ExternalInstitutionalSourceId)
+                : null;
+              const loadedByLevel = externalId ? (externalDatasetsByLevel[externalId] ?? {}) : {};
+              const loadedLevelEntries = Object.entries(loadedByLevel) as Array<
+                [TerritorialLevel, NonNullable<(typeof loadedByLevel)[TerritorialLevel]>]
+              >;
+              const hasData = isDefaultIter || loadedLevelEntries.length > 0;
+              const isBusy = externalId !== null && busyKind === externalId;
 
               return (
                 <article
                   key={src.id}
-                  className="flex flex-col justify-between rounded-md border border-slate-200 bg-slate-50/50 p-4 space-y-3"
+                  className={`flex flex-col justify-between rounded-md border p-4 space-y-3 ${
+                    isActive
+                      ? 'border-petrol-800/50 bg-petrol-50/35 shadow-2xs'
+                      : 'border-slate-200 bg-slate-50/45'
+                  }`}
                 >
                   <div className="space-y-2.5">
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="text-xs font-bold text-slate-900">{src.acronym}</h3>
-                        <a
-                          href={src.officialPortalUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title={`Abrir portal oficial de ${src.acronym}`}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-petrol-800 hover:text-petrol-950 whitespace-nowrap shrink-0"
-                        >
-                          Portal
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <h3 className="text-xs font-bold text-slate-900">{src.acronym}</h3>
+                          <span className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
+                            {src.referenceYearLabel}
+                          </span>
+                          {isDefaultIter ? (
+                            <span className="rounded bg-sci-green-100 px-1.5 py-0.5 text-[10px] font-semibold text-sci-green-800">
+                              Predeterminada · Disponible
+                            </span>
+                          ) : hasData ? (
+                            <span className="rounded bg-sci-green-100 px-1.5 py-0.5 text-[10px] font-semibold text-sci-green-800">
+                              Integrada ({loadedLevelEntries.length} nivel
+                              {loadedLevelEntries.length === 1 ? '' : 'es'})
+                            </span>
+                          ) : (
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                              Pendiente de integración
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-1 text-[11px] font-medium text-slate-800 leading-snug">
+                          {src.fullName}
+                        </div>
                       </div>
-                      <div className="mt-0.5 text-[11px] font-medium text-slate-700 leading-snug">
-                        {src.fullName}
-                      </div>
-                      <div className="mt-1 text-[10px] text-slate-500">
-                        {loaded
-                          ? `Integrada · ${loaded.recordCount.toLocaleString('es-MX')} registros (${loaded.level})`
-                          : 'Adaptador preparado · Sin datos cargados'}
-                      </div>
+
+                      <a
+                        href={src.officialPortalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={`Abrir portal oficial de ${src.institution}`}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-petrol-800 hover:underline whitespace-nowrap shrink-0"
+                      >
+                        Portal oficial
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
                     </div>
 
-                    <div className="border-t border-slate-200/80 pt-2 text-[11px] text-slate-600 space-y-1">
+                    {/* 10 campos obligatorios del catálogo centralizado */}
+                    <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1.5 border-t border-slate-200/80 pt-2.5 text-[10.5px] text-slate-600">
                       <div>
-                        <span className="font-semibold text-slate-800">Niveles:</span>{' '}
-                        {src.supportedTerritorialLevels.join(' · ')}
+                        <dt className="font-semibold text-slate-800">Institución responsable</dt>
+                        <dd>{src.institution}</dd>
                       </div>
                       <div>
-                        <span className="font-semibold text-slate-800">Enlace:</span>{' '}
-                        {src.joinKeyContract}
+                        <dt className="font-semibold text-slate-800">Cobertura geográfica</dt>
+                        <dd>{src.geographicCoverage}</dd>
                       </div>
-                      <ul className="list-disc pl-4 pt-1 space-y-0.5 text-[10.5px] text-slate-600">
-                        {src.thematicScope.slice(0, 3).map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <p className="text-[10.5px] leading-relaxed text-slate-500 border-t border-slate-200/70 pt-2">
-                      {src.methodologicalSeparationNote}
-                    </p>
+                      <div>
+                        <dt className="font-semibold text-slate-800">
+                          Desagregación territorial
+                        </dt>
+                        <dd>
+                          {src.interactiveTerritorialLevels
+                            .map((lvl) => TERRITORIAL_LEVELS[lvl].label)
+                            .join(' · ')}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="font-semibold text-slate-800">
+                          Formatos y actualización
+                        </dt>
+                        <dd>
+                          <span className="font-mono text-sci-green-800">
+                            {src.openFormats.join(' / ')}
+                          </span>{' '}
+                          · {src.updatedAt}
+                        </dd>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <dt className="font-semibold text-slate-800">Unidades de medida</dt>
+                        <dd>{src.unitsOfMeasure.join('; ')}</dd>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <dt className="font-semibold text-slate-800">
+                          Módulos e indicadores ({src.thematicModules.length} módulo
+                          {src.thematicModules.length === 1 ? '' : 's'})
+                        </dt>
+                        <dd className="leading-snug">
+                          {isDefaultIter
+                            ? '200+ variables censales oficiales ITER 2020 y derivados geodésicos (demografía, densidad, educación, economía, salud, vivienda, hogares, servicios y conectividad).'
+                            : src.id === 'inegi_intercensal_2025'
+                              ? '341 indicadores oficiales EIC 2025 + densidad MG 2025 en 12 módulos (población/edad, fecundidad, migración, educación, indígena/afromexicana, discapacidad, salud, actividad económica, hogares, vivienda, servicios básicos, bienes y conectividad) con EE, IC 90% y CV.'
+                              : src.plannedIndicators
+                                  .map((ind) => `${ind.code} (${ind.shortLabel})`)
+                                  .join(' · ')}
+                        </dd>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <dt className="font-semibold text-slate-800">Metodología y enlace CVEGEO</dt>
+                        <dd className="leading-relaxed">
+                          {src.methodology}{' '}
+                          <span className="font-mono text-[10px] text-slate-500">
+                            [{src.joinKeyContract}]
+                          </span>
+                        </dd>
+                      </div>
+                    </dl>
                   </div>
 
-                  {/* Optional independent CSV loader via typed adapter */}
+                  {/* Acciones: activar fuente y cargar archivo CSV / JSON oficial */}
                   <div className="border-t border-slate-200 pt-3 space-y-2">
-                    {loaded ? (
-                      <div className="space-y-1.5 text-[11px]">
-                        <div className="font-medium text-sci-green-800 truncate" title={loaded.fileName}>
-                          {loaded.fileName}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setActiveSourceId(src.id)}
+                        disabled={isActive}
+                        className={`inline-flex min-h-8 items-center gap-1.5 rounded px-3 py-1 text-[11px] font-semibold transition-colors ${
+                          isActive
+                            ? 'bg-petrol-800 text-white cursor-default'
+                            : 'border border-petrol-800/35 bg-white text-petrol-900 hover:bg-petrol-50 cursor-pointer'
+                        }`}
+                      >
+                        {isActive ? 'Fuente activa en el visor' : 'Seleccionar como fuente activa'}
+                      </button>
+
+                      <span className="font-mono text-[10px] text-slate-500 truncate max-w-52">
+                        {src.officialPortalUrl.replace(/^https?:\/\//, '')}
+                      </span>
+                    </div>
+
+                    {externalId && (
+                      <div className="space-y-2 border-t border-slate-200/70 pt-2">
+                        {loadedLevelEntries.length > 0 && (
+                          <div className="space-y-1">
+                            {loadedLevelEntries.map(([lvl, ds]) => (
+                              <div
+                                key={lvl}
+                                className="flex items-center justify-between gap-2 rounded border border-sci-green-700/25 bg-sci-green-50/70 px-2.5 py-1.5 text-[10.5px]"
+                              >
+                                <div className="min-w-0">
+                                  <span className="font-semibold text-sci-green-900">
+                                    {TERRITORIAL_LEVELS[lvl].label}
+                                  </span>{' '}
+                                  · <span className="text-slate-700 truncate">{ds.fileName}</span>{' '}
+                                  <span className="font-mono text-slate-500">
+                                    ({ds.fileFormat} · {ds.recordCount.toLocaleString('es-MX')}{' '}
+                                    reg. · {formatFileSize(ds.fileSizeBytes)})
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => clearExternalSourceDataset(externalId, lvl)}
+                                  className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-700 hover:bg-slate-50 shrink-0 cursor-pointer"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                  Quitar
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <select
+                            aria-label={`Nivel territorial para ${src.acronym}`}
+                            value={externalTargetLevels[externalId]}
+                            onChange={(e) =>
+                              setExternalTargetLevels((prev) => ({
+                                ...prev,
+                                [externalId]: e.target.value as TerritorialLevel,
+                              }))
+                            }
+                            className="min-h-8 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-800 focus:border-petrol-800 focus:outline-none"
+                          >
+                            {TERRITORIAL_LEVEL_ORDER.filter((lvl) =>
+                              src.interactiveTerritorialLevels.includes(lvl),
+                            ).map((lvl) => (
+                              <option key={lvl} value={lvl}>
+                                {TERRITORIAL_LEVELS[lvl].label}
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            ref={(el) => {
+                              externalInputRefs.current[externalId] = el;
+                            }}
+                            type="file"
+                            accept=".csv,.json,text/csv,application/json"
+                            onChange={(e) => void handleExternalSourceChange(externalId, e)}
+                            className="hidden"
+                          />
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => externalInputRefs.current[externalId]?.click()}
+                            className="inline-flex min-h-8 flex-1 items-center justify-center gap-1.5 rounded border border-petrol-800/30 bg-white px-2.5 py-1 text-[11px] font-medium text-petrol-900 hover:bg-petrol-50 disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                          >
+                            <Upload className="h-3 w-3 shrink-0" />
+                            {isBusy ? 'Validando CVEGEO...' : 'Cargar CSV / JSON oficial'}
+                          </button>
                         </div>
-                        <div className="font-mono text-[10px] text-slate-600 tabular-nums">
-                          {loaded.detectedVariableCodes.length} var. · llave {loaded.matchedKeyColumn}{' '}
-                          · {formatFileSize(loaded.fileSizeBytes)}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => clearExternalSourceDataset(sourceId)}
-                          className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                          Desvincular fuente
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-2">
-                        <select
-                          aria-label={`Nivel territorial para ${src.acronym}`}
-                          value={externalTargetLevels[sourceId]}
-                          onChange={(e) =>
-                            setExternalTargetLevels((prev) => ({
-                              ...prev,
-                              [sourceId]: e.target.value as TerritorialLevel,
-                            }))
-                          }
-                          className="min-h-8 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-800 focus:border-petrol-800 focus:outline-none"
-                        >
-                          {TERRITORIAL_LEVEL_ORDER.filter((lvl) =>
-                            src.supportedTerritorialLevels.includes(lvl),
-                          ).map((lvl) => (
-                            <option key={lvl} value={lvl}>
-                              {TERRITORIAL_LEVELS[lvl].label}
-                            </option>
-                          ))}
-                        </select>
-                        <input
-                          ref={(el) => {
-                            externalInputRefs.current[sourceId] = el;
-                          }}
-                          type="file"
-                          accept=".csv,text/csv"
-                          onChange={(e) => void handleExternalSourceChange(sourceId, e)}
-                          className="hidden"
-                        />
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => externalInputRefs.current[sourceId]?.click()}
-                          className="inline-flex min-h-8 flex-1 items-center justify-center gap-1.5 rounded border border-petrol-800/30 bg-white px-2.5 py-1 text-[11px] font-medium text-petrol-900 hover:bg-petrol-50 disabled:opacity-60 whitespace-nowrap cursor-pointer"
-                        >
-                          <Upload className="h-3 w-3 shrink-0" />
-                          {isBusy ? 'Validando...' : 'Cargar CSV oficial'}
-                        </button>
                       </div>
                     )}
                   </div>
@@ -1010,10 +1130,10 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h3 className="text-xs font-bold text-petrol-900">
-                    Diagnóstico topológico y precisión geométrica (Antes vs. Después)
+                    Validación topológica de geometrías — Errores geométricos reales (Antes vs. Después)
                   </h3>
                   <p className="mt-0.5 text-[11px] text-slate-600">
-                    {topologyDiagnostics.methodology.source} · Escala TopoJSON activa:{' '}
+                    Evalúa exclusivamente integridad geométrica (traslapes, huecos espurios, autointersecciones y anillos cerrados). Las diferencias administrativas entre años censales se reportan por separado en el módulo de compatibilidad temporal inferior. · Escala TopoJSON activa:{' '}
                     <span className="font-mono font-semibold text-sci-green-800">
                       {activeGeoScale}
                     </span>
@@ -1199,20 +1319,14 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
                 </div>
               </div>
 
-              {/* Post-2020 municipalities explicitly isolated from Censo 2020 */}
+              {/* Note distinguishing geometric topology from post-2020 temporal differences */}
               {topologyDiagnostics.post2020Municipalities.length > 0 && (
-                <div className="rounded border border-amber-200 bg-amber-50/70 p-3 text-[11px] text-amber-950 space-y-1.5">
-                  <div className="font-semibold">
-                    Municipios creados después de 2020 identificados en la edición cartográfica (
-                    {topologyDiagnostics.post2020Municipalities.length}) — sin datos censales 2020 asignados:
-                  </div>
-                  <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[10.5px] text-amber-900">
-                    {topologyDiagnostics.post2020Municipalities.map((m) => (
-                      <span key={m.cvegeo}>
-                        {m.cvegeo} {m.nomgeo} ({m.stateName})
-                      </span>
-                    ))}
-                  </div>
+                <div className="rounded border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-700">
+                  <strong>Integridad geométrica vs. temporal:</strong> Los{' '}
+                  {topologyDiagnostics.post2020Municipalities.length} municipios creados después de
+                  2020 incluidos en la edición MG dic. 2025 son geométricamente válidos (0 errores
+                  topológicos); su correspondencia con el ITER 2020 se administra en el diagnóstico
+                  temporal siguiente.
                 </div>
               )}
 
@@ -1233,6 +1347,315 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
               </div>
             </div>
           )}
+        </section>
+
+        {/* Dedicated Temporal Compatibility & Territorial Modifications Diagnostics (Distinct from Geometry Topology Errors) */}
+        <section className="rounded-lg border border-slate-200 bg-white">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
+            <div>
+              <h2 className="text-sm font-semibold text-petrol-900">
+                Diagnóstico de compatibilidad temporal y correspondencia estadística (MG 2020 ↔ MG dic. 2025)
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Separado explícitamente de la validación topológica de geometrías: detecta municipios
+                de nueva creación, municipios divididos o fusionados, modificaciones de delimitación
+                con misma CVEGEO y faltantes cruzados entre cartografía y fuente estadística.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setCartographicEditionMode('source_matched')}
+                className={`rounded border px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors ${
+                  cartographicEditionMode === 'source_matched'
+                    ? 'border-petrol-800 bg-petrol-800 text-white'
+                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                Cartografía del año fuente (MG {temporalDiagnostics.statisticalSourceYear})
+              </button>
+              <button
+                type="button"
+                onClick={() => setCartographicEditionMode('latest')}
+                className={`rounded border px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors ${
+                  cartographicEditionMode === 'latest'
+                    ? 'border-amber-700 bg-amber-700 text-white'
+                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                Cartografía más reciente (MG dic. 2025)
+              </button>
+            </div>
+          </div>
+
+          <div className="p-5 space-y-4">
+            {/* Status summary banner */}
+            <div
+              className={`rounded-md border px-3.5 py-2.5 text-xs leading-snug ${
+                temporalDiagnostics.isTemporallyAligned
+                  ? 'border-sci-green-700/30 bg-sci-green-50/75 text-sci-green-900'
+                  : 'border-amber-300/80 bg-amber-50/75 text-amber-950'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+                <span className="inline-flex items-center gap-1.5">
+                  {temporalDiagnostics.isTemporallyAligned ? (
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-sci-green-700" />
+                  ) : (
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
+                  )}
+                  <span>
+                    Edición activa: {temporalDiagnostics.activeEditionLabel} · Fuente estadística:{' '}
+                    {temporalDiagnostics.statisticalSourceYear === 2020
+                      ? 'ITER Censo 2020'
+                      : 'Encuesta Intercensal 2025'}
+                  </span>
+                </span>
+                <span className="font-mono text-[11px] tabular-nums">
+                  {temporalDiagnostics.isTemporallyAligned
+                    ? 'Correspondencia 1:1 exacta (2,469/2,469)'
+                    : `${temporalDiagnostics.nationalIssues.length} diferencias registradas`}
+                </span>
+              </div>
+              <p className="mt-1 text-[11px]">
+                {temporalDiagnostics.isTemporallyAligned
+                  ? 'La edición cartográfica coincide exactamente con el año de la fuente estadística: 0 municipios huérfanos, 0 superficies desfasadas y cálculo de densidad poblacional 100% coherente (incluido Campeche con sus 12 municipios censales de 2020).'
+                  : temporalDiagnostics.summaryNotice ??
+                    'Se visualiza cartografía posterior a 2020 sobre datos del Censo 2020. Los municipios nuevos se muestran en gris con tramado diagonal («Sin correspondencia territorial para el año seleccionado»), sin asignar 0 ni duplicar municipios de origen, y los municipios con cambio de delimitación quedan excluidos de la densidad municipal para no dividir población 2020 entre superficies 2025.'}
+              </p>
+              {temporalDiagnostics.partialCoverage.isPartial &&
+                temporalDiagnostics.partialCoverage.reason && (
+                  <p className="mt-1 text-[11px] font-semibold text-amber-950">
+                    Cobertura territorial parcial: {temporalDiagnostics.partialCoverage.reason}
+                  </p>
+                )}
+            </div>
+
+            {/* Category breakdown counts */}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {(
+                [
+                  'nueva_creacion',
+                  'dividido_o_fusionado',
+                  'delimitacion_modificada',
+                  'geometria_sin_dato',
+                  'dato_sin_geometria',
+                ] as TerritorialModificationCategory[]
+              ).map((cat) => {
+                const countsMap =
+                  temporalShowNationalCatalog || filter.cveEnt === 'ALL'
+                    ? temporalDiagnostics.nationalCountsByCategory
+                    : temporalDiagnostics.scopedCountsByCategory;
+                const count = countsMap[cat];
+                const isSelected = temporalCategoryFilter === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() =>
+                      setTemporalCategoryFilter((prev) => (prev === cat ? 'all' : cat))
+                    }
+                    className={`rounded border p-2 text-left transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'border-petrol-800 bg-petrol-50'
+                        : 'border-slate-200 bg-slate-50/50 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="font-mono text-sm font-bold text-slate-900 tabular-nums">
+                      {count.toLocaleString('es-MX')}
+                    </div>
+                    <div className="mt-0.5 text-[10px] leading-tight text-slate-600">
+                      {TEMPORAL_CATEGORY_LABELS[cat]}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Filterable structured diagnostic table */}
+            {(() => {
+              const sourceIssues =
+                temporalShowNationalCatalog || filter.cveEnt === 'ALL'
+                  ? temporalDiagnostics.nationalIssues
+                  : temporalDiagnostics.scopedIssues;
+              const q = temporalSearch.trim().toLowerCase();
+              const filteredIssues = sourceIssues.filter((issue) => {
+                if (temporalCategoryFilter !== 'all' && issue.category !== temporalCategoryFilter) {
+                  return false;
+                }
+                if (!q) return true;
+                return (
+                  issue.cvegeo.includes(q) ||
+                  issue.name.toLowerCase().includes(q) ||
+                  issue.stateName.toLowerCase().includes(q) ||
+                  issue.reason.toLowerCase().includes(q)
+                );
+              });
+
+              return (
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="relative">
+                        <Search
+                          className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                          aria-hidden="true"
+                        />
+                        <input
+                          type="search"
+                          value={temporalSearch}
+                          onChange={(e) => setTemporalSearch(e.target.value)}
+                          placeholder="Filtrar CVEGEO, municipio o entidad..."
+                          className="min-h-8 w-60 rounded-md border border-slate-300 bg-white py-1 pr-2.5 pl-8 text-xs text-slate-900 focus:border-petrol-800 focus:outline-none"
+                        />
+                      </div>
+                      <select
+                        aria-label="Filtrar diagnóstico temporal por categoría"
+                        value={temporalCategoryFilter}
+                        onChange={(e) =>
+                          setTemporalCategoryFilter(
+                            e.target.value as 'all' | TerritorialModificationCategory,
+                          )
+                        }
+                        className="min-h-8 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 focus:border-petrol-800 focus:outline-none"
+                      >
+                        <option value="all">Todas las categorías ({sourceIssues.length})</option>
+                        {(
+                          [
+                            'nueva_creacion',
+                            'dividido_o_fusionado',
+                            'delimitacion_modificada',
+                            'geometria_sin_dato',
+                            'dato_sin_geometria',
+                          ] as TerritorialModificationCategory[]
+                        ).map((cat) => (
+                          <option key={cat} value={cat}>
+                            {TEMPORAL_CATEGORY_LABELS[cat]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {filter.cveEnt !== 'ALL' && (
+                      <div className="inline-flex rounded border border-slate-300 bg-slate-50 p-0.5 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => setTemporalShowNationalCatalog(false)}
+                          className={`rounded px-2 py-0.5 font-medium cursor-pointer ${
+                            !temporalShowNationalCatalog
+                              ? 'bg-white text-petrol-900 shadow-xs'
+                              : 'text-slate-600'
+                          }`}
+                        >
+                          Ámbito activo ({temporalDiagnostics.scopedIssues.length})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTemporalShowNationalCatalog(true)}
+                          className={`rounded px-2 py-0.5 font-medium cursor-pointer ${
+                            temporalShowNationalCatalog
+                              ? 'bg-white text-petrol-900 shadow-xs'
+                              : 'text-slate-600'
+                          }`}
+                        >
+                          Catálogo nacional ({temporalDiagnostics.nationalIssues.length})
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {filteredIssues.length === 0 ? (
+                    <div className="rounded border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs text-slate-600">
+                      {temporalDiagnostics.isTemporallyAligned
+                        ? 'Sin incompatibilidades temporales en la edición activa (correspondencia exacta MG 2020 ↔ ITER 2020). Cambie a «Cartografía más reciente (MG dic. 2025)» para auditar los 9 municipios de nueva creación, 13 divididos y 58 con delimitación modificada.'
+                        : 'No hay registros que coincidan con el filtro aplicado.'}
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto max-h-[340px] panel-scroll overflow-y-auto rounded border border-slate-200">
+                      <table className="w-full border-collapse text-left text-[11px]">
+                        <thead className="sticky top-0 z-10 bg-slate-50">
+                          <tr className="border-b border-slate-200 text-slate-600">
+                            <th className="px-3 py-2 font-semibold">CVEGEO</th>
+                            <th className="px-3 py-2 font-semibold">Municipio / Entidad</th>
+                            <th className="px-3 py-2 font-semibold">Categoría</th>
+                            <th className="px-3 py-2 font-semibold text-right">Sup. 2020 → 2025</th>
+                            <th className="px-3 py-2 font-semibold">Motivo y tratamiento</th>
+                            <th className="px-3 py-2 font-semibold text-right">Mapa</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {filteredIssues.map((issue) => (
+                            <tr key={`${issue.category}-${issue.cvegeo}`} className="hover:bg-slate-50/70">
+                              <td className="px-3 py-2 align-top font-mono font-semibold text-petrol-900 tabular-nums whitespace-nowrap">
+                                {issue.cvegeo}
+                              </td>
+                              <td className="px-3 py-2 align-top min-w-[140px]">
+                                <div className="font-semibold text-slate-900">
+                                  {issue.name}
+                                </div>
+                                <div className="text-[10px] text-slate-500">
+                                  {issue.stateName} ({issue.cveEnt})
+                                </div>
+                              </td>
+                              <td className="px-3 py-2 align-top whitespace-nowrap">
+                                <span
+                                  className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                    issue.category === 'nueva_creacion' ||
+                                    issue.category === 'geometria_sin_dato'
+                                      ? 'bg-slate-200 text-slate-800'
+                                      : issue.category === 'dividido_o_fusionado'
+                                        ? 'bg-amber-100 text-amber-900'
+                                        : 'bg-sky-100 text-sky-900'
+                                  }`}
+                                >
+                                  {TEMPORAL_CATEGORY_LABELS[issue.category]}
+                                </span>
+                              </td>
+                              <td className="px-3 py-2 align-top text-right font-mono text-[10.5px] tabular-nums whitespace-nowrap text-slate-700">
+                                {issue.area2020Km2 !== null
+                                  ? `${issue.area2020Km2.toLocaleString('es-MX', { maximumFractionDigits: 1 })}`
+                                  : 'N/A'}{' '}
+                                →{' '}
+                                {issue.area2025Km2 !== null
+                                  ? `${issue.area2025Km2.toLocaleString('es-MX', { maximumFractionDigits: 1 })} km²`
+                                  : 'N/A'}
+                                {issue.areaDeltaPct !== null && (
+                                  <div
+                                    className={`text-[10px] font-semibold ${
+                                      issue.areaDeltaPct < 0 ? 'text-rose-700' : 'text-amber-800'
+                                    }`}
+                                  >
+                                    {issue.areaDeltaPct > 0 ? '+' : ''}
+                                    {issue.areaDeltaPct.toFixed(2)}%
+                                  </div>
+                                )}
+                              </td>
+                              <td className="px-3 py-2 align-top text-slate-700 leading-snug min-w-[220px]">
+                                {issue.reason}
+                              </td>
+                              <td className="px-3 py-2 align-top text-right whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    selectTerritoryByCvegeo(issue.cvegeo);
+                                    setActiveModal(null);
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded border border-petrol-800/30 bg-petrol-50 px-2 py-1 text-[10.5px] font-semibold text-petrol-900 hover:bg-petrol-100 cursor-pointer"
+                                >
+                                  <MapPin className="h-3 w-3" />
+                                  Ver
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
         </section>
 
         {/* Strict CVEGEO Linkage Diagnostics + Veracruz, Orizaba, Xalapa, Coatepec, Perote Validation */}

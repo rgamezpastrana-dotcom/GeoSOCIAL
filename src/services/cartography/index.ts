@@ -9,4 +9,6 @@ export * from './geodesicArea';
 export * from './terrainBasemapLayer';
 export * from './maplibreBasemapLayer';
 export * from './mapExportSnapshot';
+export * from './temporalCompatibility';
+
 

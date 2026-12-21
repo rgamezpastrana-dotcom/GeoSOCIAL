@@ -24,6 +24,9 @@ export function StatisticsPanel({ state }: StatisticsPanelProps) {
     setRankingOrder,
     classificationMethod,
     scopeLabel,
+    activeDataSource,
+    isSurveySource,
+    scopePrecisionSummary,
     setSidebarOpen,
     setActiveView,
     isInitialBootLoading,
@@ -56,8 +59,12 @@ export function StatisticsPanel({ state }: StatisticsPanelProps) {
       {/* Contextual Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-4">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
             <span>Procesamiento estadístico</span>
+            <span aria-hidden="true">·</span>
+            <span className={isSurveySource ? 'font-semibold text-amber-800' : 'font-semibold text-petrol-900'}>
+              {activeDataSource.acronym} ({isSurveySource ? 'Encuesta · IC 90%' : 'Conteo censal'})
+            </span>
             <span aria-hidden="true">·</span>
             <span>{levelSpec.label}</span>
             <span aria-hidden="true">·</span>
@@ -86,13 +93,13 @@ export function StatisticsPanel({ state }: StatisticsPanelProps) {
           <section className="rounded-lg border border-slate-200 bg-white p-6 sm:p-8">
             <h2 className="text-base font-semibold text-slate-900">
               {isInitialBootLoading || progressiveLoadingLabel
-                ? progressiveLoadingLabel ?? 'Cargando datos oficiales del Censo 2020...'
+                ? progressiveLoadingLabel ?? `Cargando datos oficiales de ${activeDataSource.acronym}...`
                 : `Seleccione un territorio para consultar ${levelSpec.pluralLabel.toLowerCase()}`}
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
-              GeoSOCIAL México carga automáticamente los indicadores oficiales del Censo de
-              Población y Vivienda 2020 (INEGI) conforme selecciona una entidad federativa o un
-              municipio, calculando localmente medidas de tendencia central, dispersión, percentiles
+              GeoSOCIAL México carga bajo demanda los indicadores oficiales de{' '}
+              <strong>{activeDataSource.fullName}</strong> conforme selecciona una entidad federativa
+              o municipio, calculando localmente medidas de tendencia central, dispersión, percentiles
               y cortes coropléticos.
             </p>
 
@@ -149,9 +156,11 @@ export function StatisticsPanel({ state }: StatisticsPanelProps) {
                   </div>
                   <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
                     De {statistics.totalUnits.toLocaleString('es-MX')} · 0:{' '}
-                    {statistics.zeroCount.toLocaleString('es-MX')} · *:{' '}
-                    {statistics.confidentialCount.toLocaleString('es-MX')} · N/D:{' '}
-                    {statistics.unavailableCount.toLocaleString('es-MX')}
+                    {statistics.zeroCount.toLocaleString('es-MX')} ·{' '}
+                    {isSurveySource
+                      ? `MI: ${(statistics.insufficientSampleCount ?? 0).toLocaleString('es-MX')}`
+                      : `*: ${statistics.confidentialCount.toLocaleString('es-MX')}`}{' '}
+                    · N/D: {statistics.unavailableCount.toLocaleString('es-MX')}
                   </div>
                 </div>
 
@@ -206,6 +215,64 @@ export function StatisticsPanel({ state }: StatisticsPanelProps) {
                 </div>
               </div>
             </section>
+
+            {/* Statistical Precision Distribution Strip for Probabilistic Surveys (EIC 2025) */}
+            {isSurveySource && scopePrecisionSummary && (
+              <section
+                aria-label="Precisión estadística de la encuesta"
+                className="rounded-lg border border-amber-300/70 bg-amber-50/50 p-4"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <h2 className="text-xs font-semibold text-slate-900">
+                      Precisión estadística oficial · Encuesta Intercensal 2025 (IC{' '}
+                      {scopePrecisionSummary.confidenceLevelPercent}%)
+                    </h2>
+                    <p className="text-[11px] text-slate-600">
+                      Estimaciones muestrales (no conteo censal). Clasificación INEGI según
+                      Coeficiente de Variación (CV).
+                    </p>
+                  </div>
+                  {scopePrecisionSummary.medianCvPercent !== null && (
+                    <span className="font-mono text-xs font-semibold text-petrol-900 tabular-nums">
+                      CV mediano: {scopePrecisionSummary.medianCvPercent.toFixed(2)}%
+                    </span>
+                  )}
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5 text-xs">
+                  <div className="rounded border border-emerald-200 bg-white px-3 py-2">
+                    <div className="text-[10.5px] text-emerald-800">Alta (CV &lt; 15%)</div>
+                    <div className="font-mono text-sm font-semibold text-slate-900 tabular-nums">
+                      {scopePrecisionSummary.altaCount.toLocaleString('es-MX')}
+                    </div>
+                  </div>
+                  <div className="rounded border border-amber-200 bg-white px-3 py-2">
+                    <div className="text-[10.5px] text-amber-800">Moderada (15%–30%)</div>
+                    <div className="font-mono text-sm font-semibold text-slate-900 tabular-nums">
+                      {scopePrecisionSummary.moderadaCount.toLocaleString('es-MX')}
+                    </div>
+                  </div>
+                  <div className="rounded border border-rose-200 bg-white px-3 py-2">
+                    <div className="text-[10.5px] text-rose-800">Baja (CV ≥ 30%)</div>
+                    <div className="font-mono text-sm font-semibold text-slate-900 tabular-nums">
+                      {scopePrecisionSummary.bajaCount.toLocaleString('es-MX')}
+                    </div>
+                  </div>
+                  <div className="rounded border border-petrol-800/20 bg-white px-3 py-2">
+                    <div className="text-[10.5px] text-petrol-900">Censados (*)</div>
+                    <div className="font-mono text-sm font-semibold text-slate-900 tabular-nums">
+                      {scopePrecisionSummary.censadoCount.toLocaleString('es-MX')}
+                    </div>
+                  </div>
+                  <div className="rounded border border-slate-200 bg-white px-3 py-2">
+                    <div className="text-[10.5px] text-slate-600">Muestra insuf. (MI)</div>
+                    <div className="font-mono text-sm font-semibold text-slate-900 tabular-nums">
+                      {scopePrecisionSummary.insufficientSampleCount.toLocaleString('es-MX')}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
 
             {/* Distribution & Quantiles */}
             <div className="grid gap-6 lg:grid-cols-2">
@@ -329,6 +396,14 @@ export function StatisticsPanel({ state }: StatisticsPanelProps) {
                         {activeIndicator.code}
                         {effectiveValueMode === 'percentage' ? ' (%)' : ''}
                       </th>
+                      {isSurveySource && effectiveValueMode === 'absolute' && (
+                        <>
+                          <th className="px-4 py-2.5 font-semibold text-right">Error est. (EE)</th>
+                          <th className="px-4 py-2.5 font-semibold text-right">IC 90%</th>
+                          <th className="px-4 py-2.5 font-semibold text-right">CV (%)</th>
+                          <th className="px-4 py-2.5 font-semibold">Precisión</th>
+                        </>
+                      )}
                       <th className="px-4 py-2.5 font-semibold text-right">Participación</th>
                     </tr>
                   </thead>
@@ -343,6 +418,14 @@ export function StatisticsPanel({ state }: StatisticsPanelProps) {
                         </td>
                         <td className="px-4 py-2.5 font-medium text-slate-900">
                           {row.name}
+                          {row.samplingStatus === 'censado' && (
+                            <span
+                              title="Municipio censado (*) en EIC 2025"
+                              className="ml-1 font-mono text-[10px] text-petrol-800"
+                            >
+                              *
+                            </span>
+                          )}
                         </td>
                         {filter.level !== 'entidad' && (
                           <td className="px-4 py-2.5 text-slate-600">
@@ -351,7 +434,8 @@ export function StatisticsPanel({ state }: StatisticsPanelProps) {
                         )}
                         <td
                           className={`px-4 py-2.5 text-right font-mono font-medium tabular-nums ${
-                            row.cellStatus === 'confidential'
+                            row.cellStatus === 'confidential' ||
+                            row.cellStatus === 'insufficient_sample'
                               ? 'text-amber-700'
                               : row.cellStatus === 'unavailable'
                                 ? 'text-slate-400'
@@ -365,6 +449,53 @@ export function StatisticsPanel({ state }: StatisticsPanelProps) {
                             true,
                           )}
                         </td>
+                        {isSurveySource && effectiveValueMode === 'absolute' && (
+                          <>
+                            <td className="px-4 py-2.5 text-right font-mono text-slate-600 tabular-nums">
+                              {row.precision?.standardError !== null &&
+                              row.precision?.standardError !== undefined
+                                ? `±${formatIndicatorValue(row.precision.standardError, effectiveFormat)}`
+                                : row.samplingStatus === 'censado'
+                                  ? '0 (Censado)'
+                                  : '—'}
+                            </td>
+                            <td className="px-4 py-2.5 text-right font-mono text-[11px] text-slate-600 tabular-nums whitespace-nowrap">
+                              {row.precision?.ciLower90 !== null &&
+                              row.precision?.ciLower90 !== undefined &&
+                              row.precision?.ciUpper90 !== null &&
+                              row.precision?.ciUpper90 !== undefined
+                                ? `[${formatIndicatorValue(row.precision.ciLower90, effectiveFormat)} – ${formatIndicatorValue(row.precision.ciUpper90, effectiveFormat)}]`
+                                : '—'}
+                            </td>
+                            <td className="px-4 py-2.5 text-right font-mono text-slate-700 tabular-nums">
+                              {row.precision?.cvPercent !== null &&
+                              row.precision?.cvPercent !== undefined
+                                ? `${row.precision.cvPercent.toFixed(2)}%`
+                                : '—'}
+                            </td>
+                            <td className="px-4 py-2.5 text-[11px] whitespace-nowrap">
+                              {row.precision ? (
+                                <span
+                                  className={`font-medium ${
+                                    row.precision.tier === 'alta' ||
+                                    row.precision.tier === 'censado'
+                                      ? 'text-emerald-800'
+                                      : row.precision.tier === 'moderada'
+                                        ? 'text-amber-800'
+                                        : row.precision.tier === 'baja' ||
+                                            row.precision.tier === 'muestra_insuficiente'
+                                          ? 'text-rose-800'
+                                          : 'text-slate-500'
+                                  }`}
+                                >
+                                  {row.precision.tierLabel}
+                                </span>
+                              ) : (
+                                <span className="text-slate-400">—</span>
+                              )}
+                            </td>
+                          </>
+                        )}
                         <td className="px-4 py-2.5 text-right font-mono text-slate-600 tabular-nums">
                           {row.shareOfTotal !== null ? `${row.shareOfTotal.toFixed(2)}%` : '—'}
                         </td>

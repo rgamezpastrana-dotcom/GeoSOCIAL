@@ -21,6 +21,16 @@ export const CHOROPLETH_COLOR_RAMPS: ColorRampOption[] = [
     label: 'Ocre secuencial',
     colors: ['#fbf3e4', '#f3d9b1', '#e5b677', '#d18e44', '#b26825', '#884a18', '#5e310e'],
   },
+  {
+    id: 'density-amber-crimson',
+    label: 'Ámbar a carmesí secuencial (densidad)',
+    colors: ['#fef9e7', '#fde2a7', '#f7b267', '#eb7a44', '#d1493f', '#9e2334', '#630e24'],
+  },
+  {
+    id: 'density-teal-indigo',
+    label: 'Turquesa a índigo secuencial',
+    colors: ['#eef8f6', '#c5e6e2', '#8bc8c9', '#53a2b4', '#31769c', '#264d7e', '#1a2a57'],
+  },
 ];
 
 export const DEFAULT_COLOR_RAMP_ID = 'petroleum-blue';

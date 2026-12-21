@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-12-21",
+  "defaultSourceId": "inegi_iter_2020",
+  "deploymentCompatibility": {
+    "githubPagesStatic": true,
+    "requiresApiKey": false,
+    "preferredOpenFormats": ["CSV", "JSON", "TopoJSON", "GeoJSON"],
+    "territorialJoinKey": "CVEGEO (2d entidad, 5d municipio, 9d localidad con ceros iniciales conservados)"
+  },
+  "sources": [
+    {
+      "id": "inegi_iter_2020",
+      "institution": "Instituto Nacional de Estadística y Geografía (INEGI)",
+      "datasetName": "Censo de Población y Vivienda 2020 — Principales resultados por localidad (ITER)",
+      "referenceYear": 2020,
+      "geographicCoverage": "Estados Unidos Mexicanos (32 entidades federativas, 2,469 municipios y localidades censales)",
+      "territorialLevels": ["nacional", "entidad", "municipio", "localidad"],
+      "openFormats": ["CSV", "JSON", "TopoJSON"],
+      "hostedManifestPath": "./data/iter2020/manifest.json",
+      "officialPortalUrl": "https://www.inegi.org.mx/programas/ccpv/2020/",
+      "updatedAt": "2021-01-25",
+      "availabilityStatus": "available"
+    },
+    {
+      "id": "inegi_intercensal_2025",
+      "institution": "Instituto Nacional de Estadística y Geografía (INEGI)",
+      "datasetName": "Encuesta Intercensal 2025 (EIC 2025) — Principales resultados y estimaciones con precisión estadística (IC 90%)",
+      "statisticalNature": "encuesta_probabilistica",
+      "confidenceLevelPercent": 90,
+      "referenceYear": 2025,
+      "referenceDate": "2025-10-15",
+      "geographicCoverage": "Estados Unidos Mexicanos (Nacional, 32 entidades federativas, 2,478 municipios MG 2025 y 233 localidades de 50,000 y más habitantes)",
+      "territorialLevels": ["nacional", "entidad", "municipio", "localidad"],
+      "localityCoverageDisclaimer": "Cobertura no exhaustiva de localidades: únicamente las 233 localidades de 50,000 y más habitantes publicadas por INEGI EIC 2025.",
+      "openFormats": ["CSV", "JSON", "GeoJSON"],
+      "hostedManifestPath": "./data/eic2025/manifest.json",
+      "officialPortalUrl": "https://www.inegi.org.mx/programas/eic/2025/",
+      "updatedAt": "2026-09-22",
+      "availabilityStatus": "available"
+    },
+    {
+      "id": "coneval",
+      "institution": "Consejo Nacional de Evaluación de la Política de Desarrollo Social (CONEVAL)",
+      "datasetName": "Medición de la Pobreza Multidimensional e Índice de Rezago Social (IRS)",
+      "referenceYear": 2020,
+      "geographicCoverage": "Estados Unidos Mexicanos (32 entidades federativas y municipios con estimación oficial)",
+      "territorialLevels": ["entidad", "municipio"],
+      "openFormats": ["CSV", "JSON"],
+      "hostedManifestPath": null,
+      "officialPortalUrl": "https://www.coneval.org.mx/Medicion/Paginas/PobrezaInicio.aspx",
+      "updatedAt": "Pendiente de integración",
+      "availabilityStatus": "pending"
+    },
+    {
+      "id": "conapo",
+      "institution": "Consejo Nacional de Población (CONAPO)",
+      "datasetName": "Índices de Marginación y Proyecciones de Población",
+      "referenceYear": 2020,
+      "geographicCoverage": "Estados Unidos Mexicanos (32 entidades federativas, municipios y localidades con índice de marginación)",
+      "territorialLevels": ["nacional", "entidad", "municipio", "localidad"],
+      "openFormats": ["CSV", "JSON"],
+      "hostedManifestPath": null,
+      "officialPortalUrl": "https://www.gob.mx/conapo",
+      "updatedAt": "Pendiente de integración",
+      "availabilityStatus": "pending"
+    },
+    {
+      "id": "inegi_censos_economicos",
+      "institution": "Instituto Nacional de Estadística y Geografía (INEGI)",
+      "datasetName": "Censos Económicos (Unidades Económicas, Personal Ocupado y Valor Agregado)",
+      "referenceYear": 2024,
+      "geographicCoverage": "Estados Unidos Mexicanos (32 entidades federativas y municipios con actividad económica censada)",
+      "territorialLevels": ["nacional", "entidad", "municipio"],
+      "openFormats": ["CSV", "JSON"],
+      "hostedManifestPath": null,
+      "officialPortalUrl": "https://www.inegi.org.mx/programas/ce/",
+      "updatedAt": "Pendiente de integración",
+      "availabilityStatus": "pending"
+    }
+  ]
+}

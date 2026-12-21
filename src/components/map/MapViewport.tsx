@@ -88,6 +88,7 @@ export function MapViewport({ state }: MapViewportProps) {
     basemapLoadError,
     setBasemapLoadError,
     registerMapSnapshotProvider,
+    registerMapExtentProvider,
     mapLayers,
     layerSettings,
     toggleLayerVisibility,
@@ -120,6 +121,11 @@ export function MapViewport({ state }: MapViewportProps) {
     activeGeoScale,
     setMapZoomLevel,
     post2020MunicipalitySet,
+    activeSourceId,
+    activeDataSource,
+    isSurveySource,
+    precisionLookup,
+    temporalDiagnostics,
     cartographyEditionLabel,
     isInitialBootLoading,
     progressiveLoadingLabel,
@@ -132,6 +138,8 @@ export function MapViewport({ state }: MapViewportProps) {
   const basemapLayerRef = useRef<L.Layer | null>(null);
   const basemapAttributionRef = useRef<string | null>(null);
   const vectorLayersRef = useRef<Partial<Record<GeometricLayerId, L.GeoJSON>>>({});
+  const incompatibleHatchLayerRef = useRef<L.GeoJSON | null>(null);
+  const incompatibleSvgRendererRef = useRef<L.SVG | null>(null);
   const municipalBorderMeshRef = useRef<L.GeoJSON | null>(null);
   const stateBorderMeshRef = useRef<L.GeoJSON | null>(null);
   const highlightLayerRef = useRef<L.GeoJSON | null>(null);
@@ -143,6 +151,7 @@ export function MapViewport({ state }: MapViewportProps) {
     classBreaks,
     valueLookup,
     cellStatusLookup,
+    precisionLookup,
     tabularDatasets,
     selectedCvegeo,
     activeIndicator,
@@ -152,12 +161,16 @@ export function MapViewport({ state }: MapViewportProps) {
     layerSettings,
     mapLayers,
     post2020MunicipalitySet,
+    temporalDiagnostics,
+    activeDataSource,
+    isSurveySource,
   });
   liveStyleCtxRef.current = {
     filterLevel: filter.level,
     classBreaks,
     valueLookup,
     cellStatusLookup,
+    precisionLookup,
     tabularDatasets,
     selectedCvegeo,
     activeIndicator,
@@ -167,6 +180,9 @@ export function MapViewport({ state }: MapViewportProps) {
     layerSettings,
     mapLayers,
     post2020MunicipalitySet,
+    temporalDiagnostics,
+    activeDataSource,
+    isSurveySource,
   };
 
   const [cursorCoords, setCursorCoords] = useState<{ lat: number; lng: number } | null>(null);
@@ -198,6 +214,7 @@ export function MapViewport({ state }: MapViewportProps) {
 
     createPaneWithZ('entidadesPane', 410);
     createPaneWithZ('municipiosPane', 420);
+    createPaneWithZ('incompatibleHatchPane', 423, false);
     createPaneWithZ('municipiosBordersPane', 425, false);
     createPaneWithZ('entidadesBordersPane', 428, false);
     createPaneWithZ('localidadesUrbanasPane', 430);
@@ -292,6 +309,40 @@ export function MapViewport({ state }: MapViewportProps) {
     );
     return () => registerMapSnapshotProvider(null);
   }, [registerMapSnapshotProvider, activeBasemap, basemapOpacity]);
+
+  // Register lightweight map extent & optional clean WebGL basemap snapshot provider for editorial PDF composer
+  useEffect(() => {
+    registerMapExtentProvider(() => {
+      const map = mapRef.current;
+      if (!map) return null;
+      const b = map.getBounds();
+      const center = map.getCenter();
+      let basemapCanvasDataUrl: string | null = null;
+      if (activeBasemap.kind === 'vector' && containerRef.current) {
+        const glCanvas = containerRef.current.querySelector<HTMLCanvasElement>(
+          'canvas.maplibregl-canvas',
+        );
+        if (glCanvas && glCanvas.width > 0 && glCanvas.height > 0) {
+          try {
+            basemapCanvasDataUrl = glCanvas.toDataURL('image/png');
+          } catch {
+            basemapCanvasDataUrl = null;
+          }
+        }
+      }
+      return {
+        south: b.getSouth(),
+        west: b.getWest(),
+        north: b.getNorth(),
+        east: b.getEast(),
+        zoom: map.getZoom(),
+        centerLat: center.lat,
+        centerLng: center.lng,
+        basemapCanvasDataUrl,
+      };
+    });
+    return () => registerMapExtentProvider(null);
+  }, [registerMapExtentProvider, activeBasemap.kind]);
 
   // Sync active basemap layer (Raster XYZ, MapLibre GL Vector, Real DEM Hypsometric/Hillshade, or Neutral)
   // Swaps ONLY the basemap layer — strictly preserves zoom, extent, AOI, thematic layers, and labels.
@@ -541,7 +592,8 @@ export function MapViewport({ state }: MapViewportProps) {
         currentZoom,
         viewportBounds,
         filter,
-        progressiveLoadingEnabled,
+        // EIC 2025 has exactly 233 published 50k+ localities — render them immediately at any national/state zoom
+        activeSourceId === 'inegi_intercensal_2025' ? false : progressiveLoadingEnabled,
         getFilterForLayer('localidades_urbanas'),
       ),
       localidades_rurales: queryProgressiveLayerFeatures(
@@ -558,6 +610,7 @@ export function MapViewport({ state }: MapViewportProps) {
     currentZoom,
     viewportBounds,
     filter,
+    activeSourceId,
     progressiveLoadingEnabled,
     activeFilterCount,
     filteredRecords,
@@ -584,6 +637,21 @@ export function MapViewport({ state }: MapViewportProps) {
     const { cvegeo } = extractFeatureKey(props, layerLevel);
     const val = isActiveThematicLayer && cvegeo ? ctx.valueLookup[cvegeo] : null;
     const isSelected = Boolean(ctx.selectedCvegeo && cvegeo === ctx.selectedCvegeo);
+    const isIncompatibleHatch =
+      layerId === 'municipios' &&
+      Boolean(cvegeo && ctx.temporalDiagnostics.incompatibleMapCvegeos.has(cvegeo));
+
+    if (isIncompatibleHatch) {
+      return {
+        fillColor: '#e2e8f0',
+        fillOpacity: Math.min(0.88, visual.opacity),
+        stroke: !hasSinglePassMesh,
+        color: '#64748b',
+        weight: 0.9,
+        opacity: 0.85,
+        lineJoin: 'round',
+      };
+    }
 
     if (isActiveThematicLayer) {
       const fillColor = resolveChoroplethColor(val, ctx.classBreaks);
@@ -681,7 +749,19 @@ export function MapViewport({ state }: MapViewportProps) {
         ? layerDataset.records.find((r) => r.cvegeo === cvegeo) ?? null
         : null;
 
-    const isPost2020 = layerLevel === 'municipio' && Boolean(cvegeo && ctx.post2020MunicipalitySet.has(cvegeo));
+    const temporalIssue = cvegeo ? ctx.temporalDiagnostics.issuesByCvegeo[cvegeo] : undefined;
+    const isIncompatibleHatch = Boolean(
+      layerLevel === 'municipio' &&
+        cvegeo &&
+        (temporalIssue?.renderAsIncompatibleHatch ||
+          ctx.temporalDiagnostics.incompatibleMapCvegeos.has(cvegeo)),
+    );
+    const isDensityExcludedByBoundary = Boolean(
+      layerLevel === 'municipio' &&
+        cvegeo &&
+        !isIncompatibleHatch &&
+        ctx.temporalDiagnostics.densityIncompatibleCvegeos.has(cvegeo),
+    );
 
     const resolvedFallback = matchedRecord
       ? resolveIndicatorMetric(matchedRecord, ctx.activeIndicator, ctx.effectiveValueMode, ctx.metricContext)
@@ -695,24 +775,84 @@ export function MapViewport({ state }: MapViewportProps) {
         ? ctx.cellStatusLookup[cvegeo]
         : resolvedFallback?.status;
 
-    const formatted = matchedRecord
-      ? formatIndicatorValue(val, ctx.effectiveFormat, cellStatus, true)
-      : isPost2020
-        ? 'Sin Censo 2020 (creado posterior a 2020)'
-        : 'Sin coincidencia censal';
+    const formatted = isIncompatibleHatch
+      ? 'Sin correspondencia territorial para el año seleccionado'
+      : matchedRecord
+        ? formatIndicatorValue(val, ctx.effectiveFormat, cellStatus, true)
+        : `Sin registro en ${ctx.activeDataSource.acronym}`;
     const geomTag =
       feature.geometry?.type === 'Point' || feature.geometry?.type === 'MultiPoint'
         ? 'Punto geográfico'
         : 'Polígono oficial INEGI';
 
-    return `<div style="min-width:220px">
+    const precisionDetail =
+      ctx.isSurveySource && cvegeo && ctx.effectiveValueMode === 'absolute'
+        ? ctx.precisionLookup[cvegeo] ?? null
+        : null;
+
+    const precisionHtml = precisionDetail
+      ? `<div style="margin-top:6px;padding:5px 7px;border-radius:4px;background:${
+          precisionDetail.tier === 'alta' || precisionDetail.tier === 'censado'
+            ? '#f0fdf4'
+            : precisionDetail.tier === 'moderada'
+              ? '#fffbeb'
+              : '#fef2f2'
+        };border:1px solid ${
+          precisionDetail.tier === 'alta' || precisionDetail.tier === 'censado'
+            ? '#bbf7d0'
+            : precisionDetail.tier === 'moderada'
+              ? '#fde68a'
+              : '#fecaca'
+        };font-size:10.5px;color:#334155;line-height:1.35">
+          <div style="font-weight:600;color:#0f172a">Precisión EIC 2025: ${escapePopupHtml(precisionDetail.tierLabel)}</div>
+          ${
+            precisionDetail.standardError !== null
+              ? `<div style="font-family:IBM Plex Mono,monospace;font-size:10px;margin-top:2px">EE: ±${escapePopupHtml(formatIndicatorValue(precisionDetail.standardError, ctx.effectiveFormat))}${
+                  precisionDetail.cvPercent !== null
+                    ? ` · CV: ${precisionDetail.cvPercent.toFixed(2)}%`
+                    : ''
+                }</div>`
+              : precisionDetail.cvPercent !== null
+                ? `<div style="font-family:IBM Plex Mono,monospace;font-size:10px;margin-top:2px">CV: ${precisionDetail.cvPercent.toFixed(2)}%</div>`
+                : ''
+          }
+          ${
+            precisionDetail.ciLower90 !== null && precisionDetail.ciUpper90 !== null
+              ? `<div style="font-family:IBM Plex Mono,monospace;font-size:10px">IC 90%: [${escapePopupHtml(formatIndicatorValue(precisionDetail.ciLower90, ctx.effectiveFormat))} – ${escapePopupHtml(formatIndicatorValue(precisionDetail.ciUpper90, ctx.effectiveFormat))}]</div>`
+              : ''
+          }
+        </div>`
+      : '';
+
+    const temporalNoticeHtml = isIncompatibleHatch
+      ? `<div style="margin-top:6px;padding:5px 7px;border-radius:4px;background:#f1f5f9;border:1px solid #cbd5e1;font-size:10.5px;color:#334155;line-height:1.35">
+          <strong>Sin correspondencia territorial para el año seleccionado</strong><br/>
+          ${escapePopupHtml(
+            temporalIssue?.reason ??
+              'Geometría sin registro coincidente en la fuente estadística activa. No se asigna 0 ni se duplican datos de origen.',
+          )}
+        </div>`
+      : isDensityExcludedByBoundary && temporalIssue
+        ? `<div style="margin-top:6px;padding:5px 7px;border-radius:4px;background:#fffbeb;border:1px solid #fcd34d;font-size:10.5px;color:#92400e;line-height:1.35">
+            <strong>${escapePopupHtml(temporalIssue.categoryLabel)}:</strong> ${escapePopupHtml(temporalIssue.reason)}
+          </div>`
+        : '';
+
+    const sourceNatureLine = ctx.isSurveySource
+      ? `Estimación por encuesta · ${ctx.activeDataSource.acronym}`
+      : `${ctx.activeDataSource.acronym}`;
+
+    return `<div style="min-width:240px;max-width:315px">
       <div style="font-size:11px;color:#475569;font-family:IBM Plex Mono,monospace">${escapePopupHtml(cvegeo || 'Sin clave')} · ${escapePopupHtml(spec.shortLabel)}</div>
       <div style="font-weight:600;color:#0f172a;margin-top:2px">${escapePopupHtml(name)}</div>
-      <div style="font-size:11px;color:#64748b;margin-top:2px">${geomTag}</div>
-      <div style="margin-top:8px;padding-top:6px;border-top:1px solid #e2e8f0;font-size:12px;color:#334155">
+      <div style="font-size:10.5px;color:#64748b;margin-top:2px">${geomTag} · ${escapePopupHtml(ctx.temporalDiagnostics.activeEditionShortLabel)}</div>
+      <div style="font-size:10px;color:${ctx.isSurveySource ? '#92400e' : '#0e4d64'};font-weight:600;margin-top:3px">${escapePopupHtml(sourceNatureLine)}</div>
+      <div style="margin-top:7px;padding-top:6px;border-top:1px solid #e2e8f0;font-size:12px;color:#334155">
         <span>${escapePopupHtml(ctx.activeIndicator.shortLabel)} (${escapePopupHtml(ctx.activeIndicator.code)}): </span>
-        <strong style="font-variant-numeric:tabular-nums;color:${!matchedRecord ? '#b45309' : cellStatus === 'confidential' ? '#b45309' : '#0e4d64'}">${escapePopupHtml(formatted)}</strong>
+        <strong style="font-variant-numeric:tabular-nums;color:${isIncompatibleHatch ? '#475569' : !matchedRecord || cellStatus === 'confidential' || cellStatus === 'insufficient_sample' ? '#b45309' : '#0e4d64'}">${escapePopupHtml(formatted)}</strong>
       </div>
+      ${precisionHtml}
+      ${temporalNoticeHtml}
     </div>`;
   };
 
@@ -792,14 +932,90 @@ export function MapViewport({ state }: MapViewportProps) {
       vectorLayersRef.current[layerId] = geoLayer;
     }
 
+    // Dedicated SVG Diagonal Gray Hatch Overlay for municipalities without territorial correspondence
+    // («Sin correspondencia territorial para el año seleccionado» — e.g. 04013 Dzitbalché in MG 2025 vs ITER 2020)
+    if (incompatibleHatchLayerRef.current) {
+      map.removeLayer(incompatibleHatchLayerRef.current);
+      incompatibleHatchLayerRef.current = null;
+    }
+    const munAsset = mapLayers.municipios;
+    const munVisual = liveStyleCtxRef.current.layerSettings.municipios;
+    const munQuery = progressiveResults.municipios;
+    const incompatibleSet = temporalDiagnostics.incompatibleMapCvegeos;
+    if (munAsset && munVisual.visible && munQuery.features.length > 0 && incompatibleSet.size > 0) {
+      const incompatibleFeatures = munQuery.features
+        .filter((f) => Boolean(f.cvegeo && incompatibleSet.has(f.cvegeo)))
+        .map((f) => f.feature);
+
+      if (incompatibleFeatures.length > 0) {
+        if (!incompatibleSvgRendererRef.current) {
+          incompatibleSvgRendererRef.current = L.svg({ pane: 'incompatibleHatchPane' });
+        }
+        const hatchLayer = L.geoJSON(
+          {
+            type: 'FeatureCollection',
+            features: incompatibleFeatures,
+          } as unknown as GeoJSON.GeoJsonObject,
+          {
+            pane: 'incompatibleHatchPane',
+            interactive: false,
+            style: () => ({
+              renderer: incompatibleSvgRendererRef.current ?? undefined,
+              fillColor: 'url(#geosocial-incompatible-hatch)',
+              fillOpacity: Math.min(0.95, munVisual.opacity + 0.12),
+              stroke: true,
+              color: '#475569',
+              weight: 1.15,
+              dashArray: '3 2',
+              opacity: 0.9,
+              lineJoin: 'round',
+            }),
+          },
+        ).addTo(map);
+        incompatibleHatchLayerRef.current = hatchLayer;
+
+        // Inject SVG diagonal hatch <pattern> into the incompatibleHatchPane <svg>
+        const hatchPaneEl = map.getPane('incompatibleHatchPane');
+        const svgEl = hatchPaneEl?.querySelector('svg');
+        if (svgEl && !svgEl.querySelector('#geosocial-incompatible-hatch')) {
+          const svgNS = 'http://www.w3.org/2000/svg';
+          let defs = svgEl.querySelector('defs');
+          if (!defs) {
+            defs = document.createElementNS(svgNS, 'defs');
+            svgEl.insertBefore(defs, svgEl.firstChild);
+          }
+          const pattern = document.createElementNS(svgNS, 'pattern');
+          pattern.setAttribute('id', 'geosocial-incompatible-hatch');
+          pattern.setAttribute('width', '8');
+          pattern.setAttribute('height', '8');
+          pattern.setAttribute('patternUnits', 'userSpaceOnUse');
+          pattern.setAttribute('patternTransform', 'rotate(45)');
+
+          const bg = document.createElementNS(svgNS, 'rect');
+          bg.setAttribute('width', '8');
+          bg.setAttribute('height', '8');
+          bg.setAttribute('fill', '#e2e8f0');
+
+          const line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', '0');
+          line.setAttribute('y1', '0');
+          line.setAttribute('x2', '0');
+          line.setAttribute('y2', '8');
+          line.setAttribute('stroke', '#64748b');
+          line.setAttribute('stroke-width', '2.2');
+
+          pattern.appendChild(bg);
+          pattern.appendChild(line);
+          defs.appendChild(pattern);
+        }
+      }
+    }
+
     // Single-pass Municipal Shared Borders Overlay (drawn STRICTLY ONCE via TopoJSON mesh)
     if (municipalBorderMeshRef.current) {
       map.removeLayer(municipalBorderMeshRef.current);
       municipalBorderMeshRef.current = null;
     }
-    const munAsset = mapLayers.municipios;
-    const munVisual = liveStyleCtxRef.current.layerSettings.municipios;
-    const munQuery = progressiveResults.municipios;
     if (munAsset && munVisual.visible && munQuery.features.length > 0 && munAsset.borderMesh) {
       const targetMunMesh =
         filter.cveEnt && munAsset.borderMeshByEntity?.[filter.cveEnt]
@@ -869,6 +1085,7 @@ export function MapViewport({ state }: MapViewportProps) {
     layerVisibilitySignature,
     filter.cveEnt,
     selectTerritoryByCvegeo,
+    temporalDiagnostics.incompatibleMapCvegeos,
   ]);
 
   // 2. Fast in-place restyling when ONLY indicator, color ramp, breaks, selection, or opacity change
@@ -1414,6 +1631,20 @@ export function MapViewport({ state }: MapViewportProps) {
               <div className="mt-0.5 text-[11px] text-slate-500 truncate">
                 {activeIndicator.code} · {effectiveUnit}
               </div>
+              <div
+                className={`mt-1 text-[10px] font-semibold ${
+                  isSurveySource ? 'text-amber-800' : 'text-petrol-800'
+                }`}
+              >
+                {isSurveySource
+                  ? `Estimación por encuesta · EIC 2025 (IC ${activeDataSource.confidenceLevelPercent ?? 90}%)`
+                  : `${activeDataSource.acronym}`}
+              </div>
+              {activeSourceId === 'inegi_intercensal_2025' && filter.level === 'localidad' && (
+                <div className="mt-0.5 text-[9.5px] leading-tight text-amber-800">
+                  Únicamente 233 localidades de 50,000+ hab. (cobertura no exhaustiva)
+                </div>
+              )}
               <ul className="mt-2 space-y-1">
                 {classBreaks.map((item) => (
                   <li
@@ -1441,24 +1672,42 @@ export function MapViewport({ state }: MapViewportProps) {
                     style={{ backgroundColor: NO_DATA_FILL_COLOR }}
                     aria-hidden="true"
                   />
-                  <span>No disponible (N/D) / Confidencial (*)</span>
+                  <span>
+                    {isSurveySource
+                      ? 'No disponible (NA) / Muestra insuficiente (MI)'
+                      : 'No disponible (N/D) / Confidencial (*)'}
+                  </span>
                 </li>
+                {!temporalDiagnostics.isTemporallyAligned &&
+                  temporalDiagnostics.incompatibleMapCvegeos.size > 0 && (
+                    <li className="flex items-start gap-2 pt-1 text-[10.5px] text-slate-600 leading-tight">
+                      <span
+                        className="mt-0.5 h-3 w-3.5 shrink-0 rounded-[2px] border border-slate-500"
+                        style={{
+                          backgroundImage:
+                            'repeating-linear-gradient(45deg, #e2e8f0, #e2e8f0 2.5px, #64748b 2.5px, #64748b 4px)',
+                        }}
+                        aria-hidden="true"
+                      />
+                      <span>Sin correspondencia territorial para el año seleccionado</span>
+                    </li>
+                  )}
               </ul>
               <div className="mt-2 border-t border-slate-200/80 pt-1.5 text-[10px] leading-snug text-slate-500">
                 <div className="truncate font-medium text-slate-600" title={cartographyEditionLabel}>
                   {cartographyEditionLabel}
                 </div>
-                {geoEditionMeta?.isPost2020Edition && geoEditionMeta.census2020Correspondence && (
-                  <div className="text-slate-500">
-                    Vínculo Censo 2020:{' '}
-                    {geoEditionMeta.census2020Correspondence.municipalitiesMatched.toLocaleString(
-                      'es-MX',
-                    )}
-                    /
-                    {geoEditionMeta.census2020Correspondence.municipalitiesCensus2020Count.toLocaleString(
-                      'es-MX',
-                    )}{' '}
-                    municipios
+                {temporalDiagnostics.isTemporallyAligned ? (
+                  <div className="text-sci-green-700 font-medium">
+                    Correspondencia temporal 1:1 · {temporalDiagnostics.statisticalSourceYear}
+                  </div>
+                ) : (
+                  <div className="text-amber-700 font-medium">
+                    Modo reciente ({temporalDiagnostics.activeEditionYear}) vs fuente{' '}
+                    {temporalDiagnostics.statisticalSourceYear}
+                    {temporalDiagnostics.partialCoverage.isPartial
+                      ? ' · Cobertura parcial'
+                      : ''}
                   </div>
                 )}
               </div>

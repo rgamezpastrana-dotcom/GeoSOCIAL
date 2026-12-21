@@ -26,7 +26,8 @@ import {
   resolveIndicatorMetric,
 } from '../../services/statistics';
 import type { GeoSocialState } from '../../state/useGeoSocialState';
-import type { ReportFormat, ReportOptions, RightPanelTab } from '../../types';
+import type { ReportFormat, RightPanelTab } from '../../types';
+import { PdfReportStudio } from '../reports/PdfReportStudio';
 import { ThematicModuleCharts } from './ThematicModuleCharts';
 
 interface RightAnalyticsPanelProps {
@@ -81,6 +82,8 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
     setSelectedCvegeo,
     selectTerritoryByCvegeo,
     linkageReport,
+    temporalDiagnostics,
+    setCartographicEditionMode,
     scopeRecords,
     filteredRecords,
     nationalRecord,
@@ -94,6 +97,13 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
     setBasemapId,
     lastExportCorsNotice,
     captureCurrentMapSnapshot,
+    activeDataSource,
+    isSurveySource,
+    activePrecisionDetail,
+    scopePrecisionSummary,
+    reportOptions,
+    areaKm2Lookup,
+    densityAnalysis,
     isInitialBootLoading,
     progressiveLoadingLabel,
   } = state;
@@ -114,15 +124,6 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
   const [isResizing, setIsResizing] = useState(false);
   const [tableSearch, setTableSearch] = useState('');
   const [compareCandidate, setCompareCandidate] = useState('');
-  const [reportOptions, setReportOptions] = useState<ReportOptions>({
-    title: 'Ficha Técnica Sociodemográfica — Censo 2020',
-    author: '',
-    notes: '',
-    includeDescriptiveStats: true,
-    includeRankingTable: true,
-    includeMethodologyNotes: true,
-    maxTableRows: 100,
-  });
 
   const levelSpec = TERRITORIAL_LEVELS[filter.level];
   const methodSpec = CLASSIFICATION_METHODS.find((m) => m.id === classificationMethod);
@@ -216,10 +217,43 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
         datasetFileName: activeTabularDataset?.fileName ?? null,
         statistics,
         ranking,
+        dataSource: activeDataSource,
+        isSurveySource,
+        activePrecisionDetail,
+        scopePrecisionSummary,
         basemapLabel: activeBasemap.label,
         basemapAttribution: activeBasemap.attributionPlain,
         isHypsometricBasemap: activeBasemap.kind === 'terrain-hypsometric',
         mapSnapshotDataUrl: snapshot?.ok ? snapshot.dataUrl : null,
+        areaKm2Lookup,
+        scopeWeightedMetric,
+        densitySummary: {
+          regionalDensityKm2: densityAnalysis.regionalDensityKm2,
+          regionalDensityHa: densityAnalysis.regionalDensityHa,
+          regionalTotalAreaKm2: densityAnalysis.regionalTotalAreaKm2,
+          regionalTotalAreaHa: densityAnalysis.regionalTotalAreaHa,
+          regionalAccumulatedPopulation: densityAnalysis.regionalAccumulatedPopulation,
+          compareFromYear: densityAnalysis.compareFromYear,
+          compareToYear: densityAnalysis.compareToYear,
+          regionalChangeAbsKm2: densityAnalysis.regionalChangeAbsKm2,
+          regionalChangePct: densityAnalysis.regionalChangePct,
+          timeSeries: densityAnalysis.regionalTimeSeries.map((pt) => ({
+            year: pt.year,
+            population: pt.population,
+            densityKm2: pt.densityKm2,
+            densityHa: pt.densityHa,
+          })),
+        },
+        temporalCompatibility: {
+          cartographyEditionLabel: temporalDiagnostics.activeEditionLabel,
+          statisticalSourceYear: temporalDiagnostics.statisticalSourceYear,
+          isTemporallyAligned: temporalDiagnostics.isTemporallyAligned,
+          isPartialTerritorialCoverage: densityAnalysis.isPartialTerritorialCoverage,
+          partialCoverageNotice:
+            densityAnalysis.partialCoverageNotice ?? temporalDiagnostics.partialCoverage.reason,
+          incompatibleUnitsCount: temporalDiagnostics.incompatibleMapCvegeos.size,
+          densityIncompatibleUnitsCount: temporalDiagnostics.densityIncompatibleCvegeos.size,
+        },
       },
       format,
     );
@@ -242,13 +276,30 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
       const { cvegeo } = extractFeatureKey(feature.properties, filter.level);
       const val = cvegeo ? (valueLookup[cvegeo] ?? null) : null;
       const status = cvegeo ? cellStatusLookup[cvegeo] : undefined;
+      const prec = cvegeo && isSurveySource ? state.precisionLookup[cvegeo] : undefined;
       return {
         ...feature,
         properties: {
           ...feature.properties,
           CVEGEO: cvegeo || feature.properties?.CVEGEO,
+          FUENTE_DATOS: activeDataSource.acronym,
           [activeIndicator.code]:
-            val !== null ? val : status === 'confidential' ? '*' : null,
+            val !== null
+              ? val
+              : status === 'confidential'
+                ? '*'
+                : status === 'insufficient_sample'
+                  ? 'MI'
+                  : null,
+          ...(isSurveySource && prec
+            ? {
+                EE: prec.standardError,
+                IC90_INF: prec.ciLower90,
+                IC90_SUP: prec.ciUpper90,
+                CV_PCT: prec.cvPercent,
+                PRECISION_INEGI: prec.tierLabel,
+              }
+            : {}),
         },
       };
     });
@@ -410,6 +461,23 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
               <h3 className="mt-0.5 text-sm font-bold text-slate-900 leading-snug">
                 {activeIndicator.label}
               </h3>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+                <span
+                  className={`font-semibold ${
+                    isSurveySource ? 'text-amber-800' : 'text-petrol-800'
+                  }`}
+                >
+                  {activeDataSource.acronym}
+                </span>
+                <span className="text-slate-300" aria-hidden="true">
+                  ·
+                </span>
+                <span className="text-slate-600">
+                  {isSurveySource
+                    ? `Estimación por encuesta probabilística (IC ${activeDataSource.confidenceLevelPercent ?? 90}%)`
+                    : 'Conteo censal'}
+                </span>
+              </div>
             </div>
 
             {nationalRecord && (() => {
@@ -424,7 +492,9 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                   <div className="flex items-baseline justify-between gap-2">
                     <div className="min-w-0">
                       <div className="font-mono text-[10px] text-petrol-800">
-                        Referencia nacional ITER · ENTIDAD 00
+                        {isSurveySource
+                          ? 'Estimación nacional EIC 2025 · ENTIDAD 00'
+                          : 'Referencia nacional ITER · ENTIDAD 00'}
                       </div>
                       <div className="text-xs font-semibold text-slate-900 truncate">
                         {nationalRecord.name}
@@ -442,6 +512,104 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                 </div>
               );
             })()}
+
+            {/* Official Statistical Precision Card for Probabilistic Surveys (EIC 2025) */}
+            {isSurveySource && (activePrecisionDetail || scopePrecisionSummary) && (
+              <div className="rounded-md border border-amber-300/80 bg-amber-50/55 p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-xs font-semibold text-slate-900">
+                    Precisión estadística (EIC 2025 · IC{' '}
+                    {activeDataSource.confidenceLevelPercent ?? 90}%)
+                  </h4>
+                  {activePrecisionDetail && (
+                    <span
+                      className={`font-mono text-[10px] font-semibold ${
+                        activePrecisionDetail.tier === 'alta' ||
+                        activePrecisionDetail.tier === 'censado'
+                          ? 'text-emerald-800'
+                          : activePrecisionDetail.tier === 'moderada'
+                            ? 'text-amber-800'
+                            : 'text-rose-800'
+                      }`}
+                    >
+                      {activePrecisionDetail.tierLabel}
+                    </span>
+                  )}
+                </div>
+
+                {activePrecisionDetail && (
+                  <dl className="divide-y divide-amber-200/60 text-[11px]">
+                    {activePrecisionDetail.standardError !== null && (
+                      <div className="flex items-center justify-between py-1 gap-2">
+                        <dt className="text-slate-600">Error estándar (EE)</dt>
+                        <dd className="font-mono font-medium text-slate-900 tabular-nums">
+                          ±{formatIndicatorValue(activePrecisionDetail.standardError, effectiveFormat)}
+                        </dd>
+                      </div>
+                    )}
+                    {activePrecisionDetail.ciLower90 !== null &&
+                      activePrecisionDetail.ciUpper90 !== null && (
+                        <div className="flex items-center justify-between py-1 gap-2">
+                          <dt className="text-slate-600">
+                            Intervalo de confianza ({activePrecisionDetail.confidenceLevelPercent}%)
+                          </dt>
+                          <dd className="font-mono font-medium text-slate-900 tabular-nums">
+                            [
+                            {formatIndicatorValue(activePrecisionDetail.ciLower90, effectiveFormat)}{' '}
+                            –{' '}
+                            {formatIndicatorValue(activePrecisionDetail.ciUpper90, effectiveFormat)}
+                            ]
+                          </dd>
+                        </div>
+                      )}
+                    {activePrecisionDetail.cvPercent !== null && (
+                      <div className="flex items-center justify-between py-1 gap-2">
+                        <dt className="text-slate-600">Coeficiente de variación (CV)</dt>
+                        <dd className="font-mono font-medium text-slate-900 tabular-nums">
+                          {activePrecisionDetail.cvPercent.toFixed(2)}%
+                        </dd>
+                      </div>
+                    )}
+                    <div className="pt-1 text-[10px] leading-snug text-slate-600">
+                      {activePrecisionDetail.tierDescription}
+                    </div>
+                  </dl>
+                )}
+
+                {scopePrecisionSummary && (
+                  <div className="border-t border-amber-200/80 pt-2">
+                    <div className="text-[10px] font-semibold text-slate-700 mb-1">
+                      Distribución de precisión en el ámbito ({scopePrecisionSummary.totalUnits}{' '}
+                      unidades)
+                    </div>
+                    <div className="grid grid-cols-3 gap-1 text-[10px] font-mono tabular-nums">
+                      <div className="rounded bg-white/90 px-1.5 py-1 border border-emerald-200/80 text-emerald-900">
+                        Alta: {scopePrecisionSummary.altaCount}
+                      </div>
+                      <div className="rounded bg-white/90 px-1.5 py-1 border border-amber-200/80 text-amber-900">
+                        Mod.: {scopePrecisionSummary.moderadaCount}
+                      </div>
+                      <div className="rounded bg-white/90 px-1.5 py-1 border border-rose-200/80 text-rose-900">
+                        Baja: {scopePrecisionSummary.bajaCount}
+                      </div>
+                    </div>
+                    {(scopePrecisionSummary.censadoCount > 0 ||
+                      scopePrecisionSummary.insufficientSampleCount > 0) && (
+                      <div className="mt-1 flex flex-wrap gap-2 text-[10px] text-slate-600 font-mono tabular-nums">
+                        {scopePrecisionSummary.censadoCount > 0 && (
+                          <span>Censados (*): {scopePrecisionSummary.censadoCount}</span>
+                        )}
+                        {scopePrecisionSummary.insufficientSampleCount > 0 && (
+                          <span className="text-amber-800">
+                            Muestra insuf. (MI): {scopePrecisionSummary.insufficientSampleCount}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
             {selectedTerritoryMeta && (() => {
               const selResolved = selectedRecord
@@ -526,19 +694,57 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
               );
             })()}
 
-            {linkageReport.levels[filter.level].warnings.length > 0 && (
-              <div className="rounded-md border border-amber-300/70 bg-amber-50/75 p-3 text-[11px] text-amber-950 space-y-1">
-                <div className="flex items-center gap-1.5 font-semibold">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" />
-                  <span>Advertencia de vinculación ({levelSpec.label})</span>
-                </div>
-                {linkageReport.levels[filter.level].warnings.map((warn, idx) => (
-                  <p key={idx} className="leading-snug text-amber-900">
-                    {warn}
+            {!temporalDiagnostics.isTemporallyAligned &&
+              temporalDiagnostics.scopedIssues.length > 0 && (
+                <div className="rounded-md border border-amber-300/80 bg-amber-50/75 p-3 text-[11px] text-amber-950 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 font-semibold">
+                    <span className="inline-flex items-center gap-1.5">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                      <span>Compatibilidad temporal ({temporalDiagnostics.activeEditionShortLabel} vs. {temporalDiagnostics.statisticalSourceYear})</span>
+                    </span>
+                  </div>
+                  <p className="leading-snug text-amber-900">
+                    {temporalDiagnostics.summaryNotice ??
+                      `Se detectaron ${temporalDiagnostics.scopedIssues.length} municipio(s) con cambios administrativos o de delimitación entre ediciones. No son errores topológicos de las geometrías.`}
                   </p>
-                ))}
-              </div>
-            )}
+                  {temporalDiagnostics.partialCoverage.isPartial && (
+                    <p className="text-[10.5px] font-medium text-amber-950">
+                      Cobertura territorial parcial en cálculos municipales: los municipios nuevos o con límite modificado se excluyen de cálculos exactos de densidad.
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setCartographicEditionMode('source_matched')}
+                      className="rounded border border-amber-700/35 bg-white px-2 py-1 text-[10.5px] font-semibold text-amber-950 hover:bg-amber-100 cursor-pointer"
+                    >
+                      Usar cartografía {temporalDiagnostics.statisticalSourceYear} (1:1)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal('datos')}
+                      className="text-[10.5px] font-semibold text-petrol-900 underline underline-offset-2 hover:text-petrol-800 cursor-pointer"
+                    >
+                      Ver diagnóstico detallado
+                    </button>
+                  </div>
+                </div>
+              )}
+
+            {temporalDiagnostics.isTemporallyAligned &&
+              linkageReport.levels[filter.level].warnings.length > 0 && (
+                <div className="rounded-md border border-amber-300/70 bg-amber-50/75 p-3 text-[11px] text-amber-950 space-y-1">
+                  <div className="flex items-center gap-1.5 font-semibold">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                    <span>Correspondencia estadística ({levelSpec.label})</span>
+                  </div>
+                  {linkageReport.levels[filter.level].warnings.map((warn, idx) => (
+                    <p key={idx} className="leading-snug text-amber-900">
+                      {warn}
+                    </p>
+                  ))}
+                </div>
+              )}
 
             {!hasData || !statistics ? (
               renderEmptyNotice(
@@ -560,20 +766,54 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                           formatIndicatorValue(statistics.sum, effectiveFormat),
                           effectiveUnit,
                         ]
-                      : [
-                          'Valor ponderado',
-                          scopeWeightedMetric !== null
-                            ? formatIndicatorValue(scopeWeightedMetric, effectiveFormat)
-                            : formatIndicatorValue(statistics.mean, effectiveFormat),
-                          effectiveUnit,
-                        ],
+                      : activeIndicator.code === 'CALC_SUP_KM2' ||
+                          activeIndicator.code === 'CALC_SUP_HA'
+                        ? [
+                            'Superficie total',
+                            scopeWeightedMetric !== null
+                              ? formatIndicatorValue(scopeWeightedMetric, effectiveFormat)
+                              : formatIndicatorValue(statistics.sum, effectiveFormat),
+                            `Σ Superficie (${effectiveUnit})`,
+                          ]
+                        : activeIndicator.code === 'CALC_DENS_POB' ||
+                            activeIndicator.code === 'CALC_DENS_POB_HA'
+                          ? [
+                              'Densidad regional',
+                              scopeWeightedMetric !== null
+                                ? formatIndicatorValue(scopeWeightedMetric, effectiveFormat)
+                                : 'N/D',
+                              densityAnalysis.isPartialTerritorialCoverage
+                                ? 'Σ POBTOT / Σ Sup. · cobertura parcial'
+                                : 'Σ POBTOT / Σ Superficie',
+                            ]
+                          : activeIndicator.code === 'CALC_DENS_CAMBIO_ABS' ||
+                              activeIndicator.code === 'CALC_DENS_CAMBIO_PCT'
+                            ? [
+                                'Cambio regional',
+                                scopeWeightedMetric !== null
+                                  ? formatIndicatorValue(scopeWeightedMetric, effectiveFormat)
+                                  : 'N/D',
+                                densityAnalysis.isPartialTerritorialCoverage
+                                  ? 'Σ Pob / Σ Sup · cobertura parcial'
+                                  : 'Σ Pob / Σ Sup (regional)',
+                              ]
+                            : [
+                                'Valor ponderado',
+                                scopeWeightedMetric !== null
+                                  ? formatIndicatorValue(scopeWeightedMetric, effectiveFormat)
+                                  : formatIndicatorValue(statistics.mean, effectiveFormat),
+                                effectiveUnit,
+                              ],
                     [
                       'Media territorial',
                       formatIndicatorValue(
                         statistics.mean,
                         effectiveFormat === 'percentage' ? 'percentage' : 'decimal',
                       ),
-                      'Promedio simple',
+                      activeIndicator.code === 'CALC_DENS_POB' ||
+                      activeIndicator.code === 'CALC_DENS_POB_HA'
+                        ? 'Promedio simple (no regional)'
+                        : 'Promedio simple',
                     ],
                     [
                       'Mediana (P50)',
@@ -646,7 +886,9 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
 
                 <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3.5">
                   <h4 className="text-xs font-semibold text-slate-900">
-                    Integridad censal y metadatos ITER 2020
+                    {isSurveySource
+                      ? `Integridad estadística y metadatos ${activeDataSource.acronym}`
+                      : 'Integridad censal y metadatos ITER 2020'}
                   </h4>
                   <dl className="mt-2 divide-y divide-slate-200/70 text-[11px]">
                     <div className="flex items-center justify-between py-1.5 gap-2">
@@ -655,14 +897,23 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                         {statistics.zeroCount.toLocaleString('es-MX')}
                       </dd>
                     </div>
+                    {isSurveySource ? (
+                      <div className="flex items-center justify-between py-1.5 gap-2">
+                        <dt className="text-slate-600">Muestra insuficiente (MI)</dt>
+                        <dd className="font-mono font-medium text-amber-800 tabular-nums">
+                          {(statistics.insufficientSampleCount ?? 0).toLocaleString('es-MX')}
+                        </dd>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between py-1.5 gap-2">
+                        <dt className="text-slate-600">Confidenciales INEGI (*)</dt>
+                        <dd className="font-mono font-medium text-amber-800 tabular-nums">
+                          {statistics.confidentialCount.toLocaleString('es-MX')}
+                        </dd>
+                      </div>
+                    )}
                     <div className="flex items-center justify-between py-1.5 gap-2">
-                      <dt className="text-slate-600">Confidenciales INEGI (*)</dt>
-                      <dd className="font-mono font-medium text-amber-800 tabular-nums">
-                        {statistics.confidentialCount.toLocaleString('es-MX')}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between py-1.5 gap-2">
-                      <dt className="text-slate-600">No disponibles (N/D)</dt>
+                      <dt className="text-slate-600">No disponibles (N/D / NA)</dt>
                       <dd className="font-mono font-medium text-slate-500 tabular-nums">
                         {statistics.unavailableCount.toLocaleString('es-MX')}
                       </dd>
@@ -942,7 +1193,8 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                             </td>
                             <td
                               className={`px-2.5 py-2 text-right font-mono text-[11px] font-medium tabular-nums truncate ${
-                                row.cellStatus === 'confidential'
+                                row.cellStatus === 'confidential' ||
+                                row.cellStatus === 'insufficient_sample'
                                   ? 'text-amber-700'
                                   : row.cellStatus === 'unavailable'
                                     ? 'text-slate-400'
@@ -951,11 +1203,16 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                               title={
                                 row.cellStatus === 'confidential'
                                   ? 'Reservado por confidencialidad estadística INEGI (*)'
-                                  : row.cellStatus === 'unavailable'
-                                    ? 'Dato no disponible (N/D)'
-                                    : row.cellStatus === 'zero'
-                                      ? 'Cero real (0)'
-                                      : undefined
+                                  : row.cellStatus === 'insufficient_sample'
+                                    ? 'Suprimido por muestra insuficiente INEGI EIC 2025 (MI)'
+                                    : row.cellStatus === 'unavailable'
+                                      ? 'Dato no disponible (N/D / NA)'
+                                      : row.precision?.cvPercent !== null &&
+                                          row.precision?.cvPercent !== undefined
+                                        ? `CV: ${row.precision.cvPercent.toFixed(2)}% (${row.precision.tierLabel})`
+                                        : row.cellStatus === 'zero'
+                                          ? 'Cero real (0)'
+                                          : undefined
                               }
                             >
                               {formatIndicatorValue(
@@ -1350,149 +1607,9 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
           </div>
         )}
 
-        {/* TAB 6: GENERACIÓN DE REPORTES */}
+        {/* TAB 6: GENERACIÓN DE REPORTES (PDF + HTML/CSV/JSON) */}
         {rightPanelTab === 'reportes' && (
-          <div className="space-y-3.5">
-            <div className="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
-              <div className="min-w-0">
-                <h3 className="text-sm font-bold text-slate-900">Generación de reportes</h3>
-                <p className="mt-0.5 text-xs text-slate-600">
-                  Ficha técnica territorial lista para archivo o impresión.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveModal('reportes-ampliado')}
-                title="Abrir vista ampliada del constructor de reportes"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-petrol-800 cursor-pointer"
-              >
-                <Maximize2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            <div>
-              <label htmlFor="side-rep-title" className="block text-xs font-medium text-slate-700">
-                Título del reporte
-              </label>
-              <input
-                id="side-rep-title"
-                type="text"
-                value={reportOptions.title}
-                onChange={(e) =>
-                  setReportOptions((prev) => ({ ...prev, title: e.target.value }))
-                }
-                className="mt-1 w-full min-h-9 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-petrol-800 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="side-rep-author" className="block text-xs font-medium text-slate-700">
-                Responsable / área (opcional)
-              </label>
-              <input
-                id="side-rep-author"
-                type="text"
-                value={reportOptions.author}
-                onChange={(e) =>
-                  setReportOptions((prev) => ({ ...prev, author: e.target.value }))
-                }
-                placeholder="Unidad de Análisis Geoespacial"
-                className="mt-1 w-full min-h-9 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-petrol-800 focus:outline-none"
-              />
-            </div>
-
-            <fieldset className="space-y-2 pt-1">
-              <legend className="text-xs font-medium text-slate-700">Contenido</legend>
-              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={reportOptions.includeDescriptiveStats}
-                  onChange={(e) =>
-                    setReportOptions((prev) => ({
-                      ...prev,
-                      includeDescriptiveStats: e.target.checked,
-                    }))
-                  }
-                  className="h-4 w-4 rounded border-slate-300 accent-petrol-800"
-                />
-                <span>Resumen estadístico descriptivo</span>
-              </label>
-              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={reportOptions.includeRankingTable}
-                  onChange={(e) =>
-                    setReportOptions((prev) => ({
-                      ...prev,
-                      includeRankingTable: e.target.checked,
-                    }))
-                  }
-                  className="h-4 w-4 rounded border-slate-300 accent-petrol-800"
-                />
-                <span>Desglose territorial ordenado</span>
-              </label>
-              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={reportOptions.includeMethodologyNotes}
-                  onChange={(e) =>
-                    setReportOptions((prev) => ({
-                      ...prev,
-                      includeMethodologyNotes: e.target.checked,
-                    }))
-                  }
-                  className="h-4 w-4 rounded border-slate-300 accent-petrol-800"
-                />
-                <span>Notas metodológicas y procedencia</span>
-              </label>
-            </fieldset>
-
-            <div>
-              <label htmlFor="side-rep-notes" className="block text-xs font-medium text-slate-700">
-                Observaciones
-              </label>
-              <textarea
-                id="side-rep-notes"
-                rows={3}
-                value={reportOptions.notes}
-                onChange={(e) =>
-                  setReportOptions((prev) => ({ ...prev, notes: e.target.value }))
-                }
-                placeholder="Criterios de interpretación, cobertura o notas metodológicas..."
-                className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-petrol-800 focus:outline-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <button
-                type="button"
-                disabled={!hasData}
-                onClick={() => handleQuickReportExport('html')}
-                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md bg-sci-green-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sci-green-800 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
-              >
-                <FileText className="h-3.5 w-3.5" />
-                Ficha HTML
-              </button>
-              <button
-                type="button"
-                disabled={!hasData}
-                onClick={() => handleQuickReportExport('csv')}
-                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
-              >
-                <FileSpreadsheet className="h-3.5 w-3.5" />
-                Tabla CSV
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setActiveModal('reportes-ampliado')}
-              className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
-            >
-              <Maximize2 className="h-3.5 w-3.5" />
-              Vista previa completa del reporte
-            </button>
-          </div>
+          <PdfReportStudio state={state} variant="sidebar" />
         )}
       </div>
     </div>

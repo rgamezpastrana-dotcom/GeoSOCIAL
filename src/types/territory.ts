@@ -295,4 +295,151 @@ export interface TerritorialSearchItem {
   hasGeometry: boolean;
 }
 
+/** Supported official INEGI Marco Geoestadístico editions bundled in GeoSOCIAL México */
+export type CartographicEditionId = 'mg_2020' | 'mg_2025';
+
+/**
+ * User-selectable cartographic mode:
+ * - 'source_matched' (default): automatically matches the statistical source reference year
+ *   (MG 2020 for Censo 2020 / ITER 2020; MG dic. 2025 for Encuesta Intercensal 2025).
+ * - 'latest': displays the most recent official INEGI Marco Geoestadístico (dic. 2025)
+ *   with explicit temporal-incompatibility styling, diagonal hatch, and exclusion rules.
+ */
+export type CartographicEditionMode = 'source_matched' | 'latest';
+
+export type StatisticalSourceReferenceYear = 2020 | 2024 | 2025;
+
+export type TerritorialModificationCategory =
+  | 'nueva_creacion'
+  | 'dividido_o_fusionado'
+  | 'delimitacion_modificada'
+  | 'geometria_sin_dato'
+  | 'dato_sin_geometria';
+
+export interface CartographicEditionSpec {
+  id: CartographicEditionId;
+  year: number;
+  label: string;
+  shortLabel: string;
+  statesCount: number;
+  municipalitiesCount: number;
+  nationalKm2: number;
+  areasFile: string;
+  recommendedForSources: string[];
+}
+
+export interface TemporalModificationCatalogEntry {
+  cvegeo: string;
+  cveEnt: string;
+  cveMun: string;
+  nomgeo: string;
+  stateName: string;
+  category: 'nueva_creacion' | 'dividido_o_fusionado' | 'delimitacion_modificada';
+  creationYear?: number;
+  originCvegeos?: string[];
+  originNames?: string[];
+  segregatedMunicipalities?: Array<{ cvegeo: string; nomgeo: string }>;
+  area2020Km2: number | null;
+  area2025Km2: number | null;
+  areaDeltaKm2: number | null;
+  areaDeltaPct: number | null;
+  reason: string;
+}
+
+export interface TemporalCompatibilityCatalog {
+  version: string;
+  generatedAtIso: string;
+  editions: Record<CartographicEditionId, CartographicEditionSpec>;
+  exactMatch2020Summary: {
+    mg2020Municipalities: number;
+    iter2020Municipalities: number;
+    mg2020MissingInIter2020Count: number;
+    iter2020MissingInMg2020Count: number;
+    isExactOneToOne: boolean;
+  };
+  thresholds: {
+    boundaryChangePctThreshold: number;
+    boundaryChangeKm2Threshold: number;
+  };
+  summary: {
+    newlyCreatedCount: number;
+    splitOrOriginModifiedCount: number;
+    boundaryModifiedSameKeyCount: number;
+    affectedStatesPost2020Creation: string[];
+  };
+  newlyCreatedPost2020: TemporalModificationCatalogEntry[];
+  splitOrOriginModified: TemporalModificationCatalogEntry[];
+  boundaryModifiedSameKey: TemporalModificationCatalogEntry[];
+}
+
+export interface TemporalCompatibilityIssue {
+  cvegeo: string;
+  cveEnt: string;
+  cveMun?: string;
+  name: string;
+  stateName: string;
+  level: TerritorialLevel;
+  category: TerritorialModificationCategory;
+  categoryLabel: string;
+  reason: string;
+  /** True when rendered in gray diagonal hatch as «Sin correspondencia territorial para el año seleccionado» */
+  renderAsIncompatibleHatch: boolean;
+  /** True when excluded from exact statistical calculations (rankings, means, sums) */
+  excludeFromExactCalculations: boolean;
+  /** True when excluded from population density to avoid dividing population by a mismatched surface */
+  excludeFromDensity: boolean;
+  area2020Km2: number | null;
+  area2025Km2: number | null;
+  areaDeltaKm2: number | null;
+  areaDeltaPct: number | null;
+  originCvegeos?: string[];
+  originNames?: string[];
+  segregatedMunicipalities?: Array<{ cvegeo: string; nomgeo: string }>;
+}
+
+export interface PartialCoverageStatus {
+  isPartial: boolean;
+  scopeLabel: string;
+  validMunicipalitiesCount: number;
+  totalMunicipalitiesInGeometryCount: number;
+  excludedCount: number;
+  reason: string | null;
+}
+
+export interface RuntimeTemporalCompatibilityDiagnostics {
+  evaluatedAtIso: string;
+  editionMode: CartographicEditionMode;
+  activeEditionId: CartographicEditionId;
+  activeEditionYear: number;
+  activeEditionLabel: string;
+  activeEditionShortLabel: string;
+  statisticalSourceYear: StatisticalSourceReferenceYear;
+  statisticalSourceLabel: string;
+  isTemporallyAligned: boolean;
+  exactMatch2020Summary: TemporalCompatibilityCatalog['exactMatch2020Summary'] | null;
+  /** All issues detected across Mexico for the active edition vs statistical source pair */
+  nationalIssues: TemporalCompatibilityIssue[];
+  /** Issues filtered to the currently selected territorial scope (nacional or active state) */
+  scopedIssues: TemporalCompatibilityIssue[];
+  /** Fast lookup map by CVEGEO for all active issues */
+  issuesByCvegeo: Record<string, TemporalCompatibilityIssue>;
+  /** CVEGEOs that MUST be rendered in gray diagonal hatch («Sin correspondencia territorial para el año seleccionado») */
+  incompatibleMapCvegeos: Set<string>;
+  /** CVEGEOs with same key whose delimitation changed (split/merged or boundary modified) under cross-edition view */
+  boundaryChangedCvegeos: Set<string>;
+  /** CVEGEOs strictly excluded from population density calculation under cross-edition view */
+  densityIncompatibleCvegeos: Set<string>;
+  /** CVEGEOs strictly excluded from exact territorial statistical calculations */
+  excludedFromExactCalcCvegeos: Set<string>;
+  /** Counts by category in the active scope */
+  scopedCountsByCategory: Record<TerritorialModificationCategory, number>;
+  /** Counts by category nationally */
+  nationalCountsByCategory: Record<TerritorialModificationCategory, number>;
+  /** Explicit partial coverage descriptor for regional/municipal aggregates */
+  partialCoverage: PartialCoverageStatus;
+  /** Human-readable banner/summary strictly distinguishing temporal correspondence from geometric topology */
+  summaryNotice: string;
+}
+
+
 

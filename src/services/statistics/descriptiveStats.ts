@@ -17,7 +17,8 @@ function percentileSorted(sortedValues: number[], p: number): number {
 }
 
 /**
- * Strictly distinguishes genuine zero (0), numeric value, confidential ('*'), and unavailable ('N/D').
+ * Strictly distinguishes genuine zero (0), numeric value, confidential ('*'),
+ * insufficient survey sample ('MI'), and unavailable ('N/D' / 'NA').
  */
 export function getCensusCellStatus(
   record: CensusRecord,
@@ -29,12 +30,14 @@ export function getCensusCellStatus(
   }
   const sparse = record.cellStatuses?.[indicatorCode];
   if (sparse === 'confidential') return 'confidential';
+  if (sparse === 'insufficient_sample') return 'insufficient_sample';
   return 'unavailable';
 }
 
 /**
  * Computes univariate descriptive statistics from CensusRecords, keeping
- * genuine zero counts separate from confidential ('*') and unavailable ('N/D') cells.
+ * genuine zero counts separate from confidential ('*'), insufficient sample ('MI'),
+ * and unavailable ('N/D') cells.
  */
 export function computeRecordDescriptiveStatistics(
   records: CensusRecord[],
@@ -44,12 +47,15 @@ export function computeRecordDescriptiveStatistics(
   const valid: number[] = [];
   let zeroCount = 0;
   let confidentialCount = 0;
+  let insufficientSampleCount = 0;
   let unavailableCount = 0;
 
   for (const rec of records) {
     const status = getCensusCellStatus(rec, indicatorCode);
     if (status === 'confidential') {
       confidentialCount += 1;
+    } else if (status === 'insufficient_sample') {
+      insufficientSampleCount += 1;
     } else if (status === 'unavailable') {
       unavailableCount += 1;
     } else {
@@ -66,7 +72,7 @@ export function computeRecordDescriptiveStatistics(
   valid.sort((a, b) => a - b);
 
   const validCount = valid.length;
-  const missingCount = confidentialCount + unavailableCount;
+  const missingCount = confidentialCount + insufficientSampleCount + unavailableCount;
   const sum = valid.reduce((acc, v) => acc + v, 0);
   const mean = sum / validCount;
   const min = valid[0];
@@ -88,6 +94,7 @@ export function computeRecordDescriptiveStatistics(
     validCount,
     zeroCount,
     confidentialCount,
+    insufficientSampleCount,
     unavailableCount,
     missingCount,
     sum,
@@ -145,6 +152,7 @@ export function computeDescriptiveStatistics(
     validCount,
     zeroCount,
     confidentialCount: 0,
+    insufficientSampleCount: 0,
     unavailableCount: missingCount,
     missingCount,
     sum,
@@ -171,6 +179,9 @@ export function formatIndicatorValue(
 ): string {
   if (cellStatus === 'confidential') {
     return verboseMissing ? '* (Confidencial)' : '*';
+  }
+  if (cellStatus === 'insufficient_sample') {
+    return verboseMissing ? 'MI (Muestra insuficiente)' : 'MI';
   }
   if (
     cellStatus === 'unavailable' ||

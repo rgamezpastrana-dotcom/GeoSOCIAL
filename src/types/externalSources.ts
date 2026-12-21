@@ -1,5 +1,10 @@
-import type { CensusCellStatus, CensusTerritorialScope } from './census';
-import type { TerritorialLevel } from './territory';
+import type {
+  CensusCellStatus,
+  CensusDomain,
+  CensusTerritorialScope,
+  IndicatorValueFormat,
+} from './census';
+import type { StatisticalSourceReferenceYear, TerritorialLevel } from './territory';
 
 /**
  * Independent official Mexican institutional data sources.
@@ -7,6 +12,7 @@ import type { TerritorialLevel } from './territory';
  */
 export type InstitutionalSourceId =
   | 'inegi_iter_2020'
+  | 'inegi_intercensal_2025'
   | 'coneval'
   | 'conapo'
   | 'inegi_censos_economicos';
@@ -15,26 +21,89 @@ export type ExternalInstitutionalSourceId = Exclude<InstitutionalSourceId, 'ineg
 
 export type InstitutionalSourceStatus = 'active' | 'prepared_adapter';
 
+export type DataSourceAvailabilityStatus = 'available' | 'pending';
+
+export type OpenDataFormat = 'CSV' | 'JSON' | 'GeoJSON' | 'TopoJSON';
+
+export type StatisticalNature =
+  | 'censo'
+  | 'encuesta_probabilistica'
+  | 'estimacion_compuesta'
+  | 'censo_economico';
+
+export interface SourceThematicModuleSpec {
+  id: CensusDomain;
+  label: string;
+  description: string;
+}
+
 export interface InstitutionalSourceIndicatorStub {
   code: string;
   label: string;
+  shortLabel?: string;
+  domain?: CensusDomain;
+  subgroup?: string;
   unit: string;
+  format?: IndicatorValueFormat;
+  description?: string;
   territorialScope: string;
+  referenceUniverse?: string;
 }
 
 export interface InstitutionalSourceSpec {
   id: InstitutionalSourceId;
   acronym: string;
+  /** Nombre completo del conjunto de datos */
   fullName: string;
+  /** Institución responsable */
   institution: string;
-  officialPortalUrl: string;
-  status: InstitutionalSourceStatus;
+  /** Naturaleza estadística oficial (censo exhaustivo vs. encuesta probabilística) */
+  statisticalNature: StatisticalNature;
+  /** Nivel de confianza de intervalos publicados cuando se trata de encuesta (p. ej. 90 en EIC 2025) */
+  confidenceLevelPercent?: number;
+  /** Advertencia metodológica específica sobre cobertura de localidades cuando no es exhaustiva */
+  localityCoverageDisclaimer?: string;
+  /** Año de referencia estadístico */
+  referenceYear: StatisticalSourceReferenceYear;
+  /** Etiqueta de referencia temporal (p. ej. "2020", "2025", "2024") */
+  referenceYearLabel: string;
+  /** Cobertura geográfica oficial */
+  geographicCoverage: string;
+  /** Niveles de desagregación territorial disponibles en la fuente (incluye nacional si aplica) */
   supportedTerritorialLevels: CensusTerritorialScope[];
+  /** Niveles interactivos seleccionables en el visor cartográfico */
+  interactiveTerritorialLevels: TerritorialLevel[];
+  /** Módulos temáticos disponibles para esta fuente */
+  thematicModules: SourceThematicModuleSpec[];
+  /** Unidades de medida registradas en la fuente */
+  unitsOfMeasure: string[];
+  /** Metodología oficial y reglas de interpretación */
+  methodology: string;
+  /** URL oficial de la institución / programa (sin inventar endpoints) */
+  officialPortalUrl: string;
+  /** Fecha de actualización del registro o conjunto de datos */
+  updatedAt: string;
+  /** Disponibilidad real en la plataforma: disponible o pendiente de integración */
+  availabilityStatus: DataSourceAvailabilityStatus;
+  /** Formatos abiertos compatibles con despliegue estático (GitHub Pages, sin API Key) */
+  openFormats: OpenDataFormat[];
+  /** Ruta relativa del manifiesto local estático cuando existe (null si pendiente) */
+  hostedManifestPath: string | null;
+  /** Compatibilidad retroactiva con vistas previas */
+  status: InstitutionalSourceStatus;
   joinKeyContract: string;
   thematicScope: string[];
   methodologicalSeparationNote: string;
   expectedKeyColumns: string[];
   plannedIndicators: InstitutionalSourceIndicatorStub[];
+}
+
+export interface SourceLoadState {
+  sourceId: InstitutionalSourceId;
+  status: 'ready' | 'loading' | 'pending' | 'loaded_manual' | 'error';
+  message: string;
+  loadedLevels: CensusTerritorialScope[];
+  loadedAtIso?: string;
 }
 
 export interface ExternalSourceRecord {
@@ -43,6 +112,8 @@ export interface ExternalSourceRecord {
   cveMun?: string;
   cveLoc?: string;
   name: string;
+  entityName?: string;
+  municipalityName?: string;
   level: TerritorialLevel;
   sourceId: ExternalInstitutionalSourceId;
   values: Record<string, number | null>;
@@ -58,8 +129,10 @@ export interface LoadedExternalDataset {
   editionLabel: string;
   level: TerritorialLevel;
   fileName: string;
+  fileFormat: 'CSV' | 'JSON';
   fileSizeBytes: number;
   loadedAtIso: string;
+  sourceOrigin: 'manual' | 'hosted';
   recordCount: number;
   detectedVariableCodes: string[];
   matchedKeyColumn: string;

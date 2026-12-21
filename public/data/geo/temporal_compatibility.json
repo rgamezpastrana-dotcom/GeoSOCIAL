@@ -1,0 +1,1252 @@
+{
+  "version": "2026.1",
+  "generatedAtIso": "2026-12-21T18:26:37.197Z",
+  "editions": {
+    "mg_2020": {
+      "id": "mg_2020",
+      "year": 2020,
+      "label": "INEGI. Marco Geoestadístico, Censo de Población y Vivienda 2020",
+      "shortLabel": "MG 2020 (Censo 2020)",
+      "statesCount": 32,
+      "municipalitiesCount": 2469,
+      "nationalKm2": 1965083.3615,
+      "areasFile": "./data/geo/superficies_oficiales_2020.json",
+      "recommendedForSources": [
+        "iter_2020"
+      ]
+    },
+    "mg_2025": {
+      "id": "mg_2025",
+      "year": 2025,
+      "label": "INEGI. Marco Geoestadístico, diciembre de 2025",
+      "shortLabel": "MG diciembre 2025 (más reciente)",
+      "statesCount": 32,
+      "municipalitiesCount": 2478,
+      "nationalKm2": 1962292.0848,
+      "areasFile": "./data/geo/superficies_oficiales.json",
+      "recommendedForSources": [
+        "intercensal_2025"
+      ]
+    }
+  },
+  "exactMatch2020Summary": {
+    "mg2020Municipalities": 2469,
+    "iter2020Municipalities": 2469,
+    "mg2020MissingInIter2020Count": 0,
+    "iter2020MissingInMg2020Count": 0,
+    "isExactOneToOne": true
+  },
+  "thresholds": {
+    "boundaryChangePctThreshold": 0.5,
+    "boundaryChangeKm2Threshold": 5
+  },
+  "summary": {
+    "newlyCreatedCount": 9,
+    "splitOrOriginModifiedCount": 13,
+    "boundaryModifiedSameKeyCount": 58,
+    "affectedStatesPost2020Creation": [
+      "02",
+      "04",
+      "12",
+      "24",
+      "25"
+    ]
+  },
+  "newlyCreatedPost2020": [
+    {
+      "cvegeo": "02007",
+      "cveEnt": "02",
+      "cveMun": "007",
+      "nomgeo": "San Felipe",
+      "stateName": "Baja California",
+      "category": "nueva_creacion",
+      "creationYear": 2021,
+      "originCvegeos": [
+        "02001",
+        "02002"
+      ],
+      "originNames": [
+        "Ensenada",
+        "Mexicali"
+      ],
+      "area2020Km2": null,
+      "area2025Km2": 11008.1299,
+      "areaDeltaKm2": null,
+      "areaDeltaPct": null,
+      "reason": "Municipio creado en 2021 (Decreto No. 246 (Periódico Oficial de Baja California, julio 2021); segregado de Ensenada y Mexicali.). Sin correspondencia territorial en el Censo 2020."
+    },
+    {
+      "cvegeo": "04013",
+      "cveEnt": "04",
+      "cveMun": "013",
+      "nomgeo": "Dzitbalché",
+      "stateName": "Campeche",
+      "category": "nueva_creacion",
+      "creationYear": 2021,
+      "originCvegeos": [
+        "04001"
+      ],
+      "originNames": [
+        "Calkiní"
+      ],
+      "area2020Km2": null,
+      "area2025Km2": 366.1824,
+      "areaDeltaKm2": null,
+      "areaDeltaPct": null,
+      "reason": "Municipio creado en 2021 (Decreto No. 45 (entrada en vigor el 1 de enero de 2021); segregado del municipio de Calkiní.). Sin correspondencia territorial en el Censo 2020."
+    },
+    {
+      "cvegeo": "12082",
+      "cveEnt": "12",
+      "cveMun": "082",
+      "nomgeo": "Las Vigas",
+      "stateName": "Guerrero",
+      "category": "nueva_creacion",
+      "creationYear": 2021,
+      "originCvegeos": [
+        "12053"
+      ],
+      "originNames": [
+        "San Marcos"
+      ],
+      "area2020Km2": null,
+      "area2025Km2": 147.6793,
+      "areaDeltaKm2": null,
+      "areaDeltaPct": null,
+      "reason": "Municipio creado en 2021 (Decreto estatal 2021 (Guerrero); segregado de San Marcos.). Sin correspondencia territorial en el Censo 2020."
+    },
+    {
+      "cvegeo": "12083",
+      "cveEnt": "12",
+      "cveMun": "083",
+      "nomgeo": "Ñuu Savi",
+      "stateName": "Guerrero",
+      "category": "nueva_creacion",
+      "creationYear": 2021,
+      "originCvegeos": [
+        "12012"
+      ],
+      "originNames": [
+        "Ayutla de los Libres"
+      ],
+      "area2020Km2": null,
+      "area2025Km2": 362.0221,
+      "areaDeltaKm2": null,
+      "areaDeltaPct": null,
+      "reason": "Municipio creado en 2021 (Decreto estatal 2021 (Guerrero); segregado de Ayutla de los Libres.). Sin correspondencia territorial en el Censo 2020."
+    },
+    {
+      "cvegeo": "12084",
+      "cveEnt": "12",
+      "cveMun": "084",
+      "nomgeo": "Santa Cruz del Rincón",
+      "stateName": "Guerrero",
+      "category": "nueva_creacion",
+      "creationYear": 2021,
+      "originCvegeos": [
+        "12041"
+      ],
+      "originNames": [
+        "Malinaltepec"
+      ],
+      "area2020Km2": null,
+      "area2025Km2": 88.8043,
+      "areaDeltaKm2": null,
+      "areaDeltaPct": null,
+      "reason": "Municipio creado en 2021 (Decreto estatal 2021 (Guerrero); segregado de Malinaltepec.). Sin correspondencia territorial en el Censo 2020."
+    },
+    {
+      "cvegeo": "12085",
+      "cveEnt": "12",
+      "cveMun": "085",
+      "nomgeo": "San Nicolás",
+      "stateName": "Guerrero",
+      "category": "nueva_creacion",
+      "creationYear": 2021,
+      "originCvegeos": [
+        "12023"
+      ],
+      "originNames": [
+        "Cuajinicuilapa"
+      ],
+      "area2020Km2": null,
+      "area2025Km2": 167.3888,
+      "areaDeltaKm2": null,
+      "areaDeltaPct": null,
+      "reason": "Municipio creado en 2021 (Decreto estatal 2021 (Guerrero); segregado de Cuajinicuilapa.). Sin correspondencia territorial en el Censo 2020."
+    },
+    {
+      "cvegeo": "24059",
+      "cveEnt": "24",
+      "cveMun": "059",
+      "nomgeo": "Villa de Pozos",
+      "stateName": "San Luis Potosí",
+      "category": "nueva_creacion",
+      "creationYear": 2024,
+      "originCvegeos": [
+        "24028"
+      ],
+      "originNames": [
+        "San Luis Potosí"
+      ],
+      "area2020Km2": null,
+      "area2025Km2": 147.7796,
+      "areaDeltaKm2": null,
+      "areaDeltaPct": null,
+      "reason": "Municipio creado en 2024 (Decreto No. 1074 (Periódico Oficial de San Luis Potosí, julio 2024); segregado de San Luis Potosí.). Sin correspondencia territorial en el Censo 2020."
+    },
+    {
+      "cvegeo": "25019",
+      "cveEnt": "25",
+      "cveMun": "019",
+      "nomgeo": "Eldorado",
+      "stateName": "Sinaloa",
+      "category": "nueva_creacion",
+      "creationYear": 2021,
+      "originCvegeos": [
+        "25006"
+      ],
+      "originNames": [
+        "Culiacán"
+      ],
+      "area2020Km2": null,
+      "area2025Km2": 579.2355,
+      "areaDeltaKm2": null,
+      "areaDeltaPct": null,
+      "reason": "Municipio creado en 2021 (Decreto No. 592 (Periódico Oficial de Sinaloa, marzo 2021); segregado de Culiacán.). Sin correspondencia territorial en el Censo 2020."
+    },
+    {
+      "cvegeo": "25020",
+      "cveEnt": "25",
+      "cveMun": "020",
+      "nomgeo": "Juan José Ríos",
+      "stateName": "Sinaloa",
+      "category": "nueva_creacion",
+      "creationYear": 2021,
+      "originCvegeos": [
+        "25011",
+        "25001",
+        "25017",
+        "25010"
+      ],
+      "originNames": [
+        "Guasave",
+        "Ahome",
+        "Sinaloa",
+        "El Fuerte"
+      ],
+      "area2020Km2": null,
+      "area2025Km2": 742.7977,
+      "areaDeltaKm2": null,
+      "areaDeltaPct": null,
+      "reason": "Municipio creado en 2021 (Decreto No. 593 (Periódico Oficial de Sinaloa, marzo 2021); segregado de Guasave, Ahome, Sinaloa y El Fuerte.). Sin correspondencia territorial en el Censo 2020."
+    }
+  ],
+  "splitOrOriginModified": [
+    {
+      "cvegeo": "02001",
+      "cveEnt": "02",
+      "cveMun": "001",
+      "nomgeo": "Ensenada",
+      "stateName": "Baja California",
+      "category": "dividido_o_fusionado",
+      "segregatedMunicipalities": [
+        {
+          "cvegeo": "02007",
+          "nomgeo": "San Felipe"
+        }
+      ],
+      "area2020Km2": 19877.5904,
+      "area2025Km2": 13541.5206,
+      "areaDeltaKm2": -6336.0698,
+      "areaDeltaPct": -31.88,
+      "reason": "Municipio dividido tras el Censo 2020 para conformar San Felipe (02007). Su superficie cambió de 19,877.59 km² (MG 2020) a 13,541.521 km² (MG 2025, -31.88%). No debe dividirse su población 2020 entre la superficie 2025."
+    },
+    {
+      "cvegeo": "02002",
+      "cveEnt": "02",
+      "cveMun": "002",
+      "nomgeo": "Mexicali",
+      "stateName": "Baja California",
+      "category": "dividido_o_fusionado",
+      "segregatedMunicipalities": [
+        {
+          "cvegeo": "02007",
+          "nomgeo": "San Felipe"
+        }
+      ],
+      "area2020Km2": 14650.4429,
+      "area2025Km2": 9955.5784,
+      "areaDeltaKm2": -4694.8645,
+      "areaDeltaPct": -32.05,
+      "reason": "Municipio dividido tras el Censo 2020 para conformar San Felipe (02007). Su superficie cambió de 14,650.443 km² (MG 2020) a 9,955.578 km² (MG 2025, -32.05%). No debe dividirse su población 2020 entre la superficie 2025."
+    },
+    {
+      "cvegeo": "04001",
+      "cveEnt": "04",
+      "cveMun": "001",
+      "nomgeo": "Calkiní",
+      "stateName": "Campeche",
+      "category": "dividido_o_fusionado",
+      "segregatedMunicipalities": [
+        {
+          "cvegeo": "04013",
+          "nomgeo": "Dzitbalché"
+        }
+      ],
+      "area2020Km2": 2096.5112,
+      "area2025Km2": 1730.4302,
+      "areaDeltaKm2": -366.081,
+      "areaDeltaPct": -17.46,
+      "reason": "Municipio dividido tras el Censo 2020 para conformar Dzitbalché (04013). Su superficie cambió de 2,096.511 km² (MG 2020) a 1,730.43 km² (MG 2025, -17.46%). No debe dividirse su población 2020 entre la superficie 2025."
+    },
+    {
+      "cvegeo": "12012",
+      "cveEnt": "12",
+      "cveMun": "012",
+      "nomgeo": "Ayutla de los Libres",
+      "stateName": "Guerrero",
+      "category": "dividido_o_fusionado",
+      "segregatedMunicipalities": [
+        {
+          "cvegeo": "12083",
+          "nomgeo": "Ñuu Savi"
+        }
+      ],
+      "area2020Km2": 1051.7484,
+      "area2025Km2": 689.7212,
+      "areaDeltaKm2": -362.0272,
+      "areaDeltaPct": -34.42,
+      "reason": "Municipio dividido tras el Censo 2020 para conformar Ñuu Savi (12083). Su superficie cambió de 1,051.748 km² (MG 2020) a 689.721 km² (MG 2025, -34.42%). No debe dividirse su población 2020 entre la superficie 2025."
+    },
+    {
+      "cvegeo": "12023",
+      "cveEnt": "12",
+      "cveMun": "023",
+      "nomgeo": "Cuajinicuilapa",
+      "stateName": "Guerrero",
+      "category": "dividido_o_fusionado",
+      "segregatedMunicipalities": [
+        {
+          "cvegeo": "12085",
+          "nomgeo": "San Nicolás"
+        }
+      ],
+      "area2020Km2": 631.6175,
+      "area2025Km2": 464.6054,
+      "areaDeltaKm2": -167.0121,
+      "areaDeltaPct": -26.44,
+      "reason": "Municipio dividido tras el Censo 2020 para conformar San Nicolás (12085). Su superficie cambió de 631.618 km² (MG 2020) a 464.605 km² (MG 2025, -26.44%). No debe dividirse su población 2020 entre la superficie 2025."
+    },
+    {
+      "cvegeo": "12041",
+      "cveEnt": "12",
+      "cveMun": "041",
+      "nomgeo": "Malinaltepec",
+      "stateName": "Guerrero",
+      "category": "dividido_o_fusionado",
+      "segregatedMunicipalities": [
+        {
+          "cvegeo": "12084",
+          "nomgeo": "Santa Cruz del Rincón"
+        }
+      ],
+      "area2020Km2": 472.9194,
+      "area2025Km2": 384.1148,
+      "areaDeltaKm2": -88.8046,
+      "areaDeltaPct": -18.78,
+      "reason": "Municipio dividido tras el Censo 2020 para conformar Santa Cruz del Rincón (12084). Su superficie cambió de 472.919 km² (MG 2020) a 384.115 km² (MG 2025, -18.78%). No debe dividirse su población 2020 entre la superficie 2025."
+    },
+    {
+      "cvegeo": "12053",
+      "cveEnt": "12",
+      "cveMun": "053",
+      "nomgeo": "San Marcos",
+      "stateName": "Guerrero",
+      "category": "dividido_o_fusionado",
+      "segregatedMunicipalities": [
+        {
+          "cvegeo": "12082",
+          "nomgeo": "Las Vigas"
+        }
+      ],
+      "area2020Km2": 1156.4952,
+      "area2025Km2": 1009.5266,
+      "areaDeltaKm2": -146.9686,
+      "areaDeltaPct": -12.71,
+      "reason": "Municipio dividido tras el Censo 2020 para conformar Las Vigas (12082). Su superficie cambió de 1,156.495 km² (MG 2020) a 1,009.527 km² (MG 2025, -12.71%). No debe dividirse su población 2020 entre la superficie 2025."
+    },
+    {
+      "cvegeo": "24028",
+      "cveEnt": "24",
+      "cveMun": "028",
+      "nomgeo": "San Luis Potosí",
+      "stateName": "San Luis Potosí",
+      "category": "dividido_o_fusionado",
+      "segregatedMunicipalities": [
+        {
+          "cvegeo": "24059",
+          "nomgeo": "Villa de Pozos"
+        }
+      ],
+      "area2020Km2": 1481.9879,
+      "area2025Km2": 1333.7017,
+      "areaDeltaKm2": -148.2862,
+      "areaDeltaPct": -10.01,
+      "reason": "Municipio dividido tras el Censo 2020 para conformar Villa de Pozos (24059). Su superficie cambió de 1,481.988 km² (MG 2020) a 1,333.702 km² (MG 2025, -10.01%). No debe dividirse su población 2020 entre la superficie 2025."
+    },
+    {
+      "cvegeo": "25001",
+      "cveEnt": "25",
+      "cveMun": "001",
+      "nomgeo": "Ahome",
+      "stateName": "Sinaloa",
+      "category": "dividido_o_fusionado",
+      "segregatedMunicipalities": [
+        {
+          "cvegeo": "25020",
+          "nomgeo": "Juan José Ríos"
+        }
+      ],
+      "area2020Km2": 3995.3486,
+      "area2025Km2": 3500.0002,
+      "areaDeltaKm2": -495.3484,
+      "areaDeltaPct": -12.4,
+      "reason": "Municipio dividido tras el Censo 2020 para conformar Juan José Ríos (25020). Su superficie cambió de 3,995.349 km² (MG 2020) a 3,500 km² (MG 2025, -12.4%). No debe dividirse su población 2020 entre la superficie 2025."
+    },
+    {
+      "cvegeo": "25006",
+      "cveEnt": "25",
+      "cveMun": "006",
+      "nomgeo": "Culiacán",
+      "stateName": "Sinaloa",
+      "category": "dividido_o_fusionado",
+      "segregatedMunicipalities": [
+        {
+          "cvegeo": "25019",
+          "nomgeo": "Eldorado"
+        }
+      ],
+      "area2020Km2": 6305.0295,
+      "area2025Km2": 5729.9105,
+      "areaDeltaKm2": -575.119,
+      "areaDeltaPct": -9.12,
+      "reason": "Municipio dividido tras el Censo 2020 para conformar Eldorado (25019). Su superficie cambió de 6,305.03 km² (MG 2020) a 5,729.911 km² (MG 2025, -9.12%). No debe dividirse su población 2020 entre la superficie 2025."
+    },
+    {
+      "cvegeo": "25010",
+      "cveEnt": "25",
+      "cveMun": "010",
+      "nomgeo": "El Fuerte",
+      "stateName": "Sinaloa",
+      "category": "dividido_o_fusionado",
+      "segregatedMunicipalities": [
+        {
+          "cvegeo": "25020",
+          "nomgeo": "Juan José Ríos"
+        }
+      ],
+      "area2020Km2": 4169.825,
+      "area2025Km2": 4095.9948,
+      "areaDeltaKm2": -73.8302,
+      "areaDeltaPct": -1.77,
+      "reason": "Municipio dividido tras el Censo 2020 para conformar Juan José Ríos (25020). Su superficie cambió de 4,169.825 km² (MG 2020) a 4,095.995 km² (MG 2025, -1.77%). No debe dividirse su población 2020 entre la superficie 2025."
+    },
+    {
+      "cvegeo": "25011",
+      "cveEnt": "25",
+      "cveMun": "011",
+      "nomgeo": "Guasave",
+      "stateName": "Sinaloa",
+      "category": "dividido_o_fusionado",
+      "segregatedMunicipalities": [
+        {
+          "cvegeo": "25020",
+          "nomgeo": "Juan José Ríos"
+        }
+      ],
+      "area2020Km2": 2938.176,
+      "area2025Km2": 2778.4234,
+      "areaDeltaKm2": -159.7526,
+      "areaDeltaPct": -5.44,
+      "reason": "Municipio dividido tras el Censo 2020 para conformar Juan José Ríos (25020). Su superficie cambió de 2,938.176 km² (MG 2020) a 2,778.423 km² (MG 2025, -5.44%). No debe dividirse su población 2020 entre la superficie 2025."
+    },
+    {
+      "cvegeo": "25017",
+      "cveEnt": "25",
+      "cveMun": "017",
+      "nomgeo": "Sinaloa",
+      "stateName": "Sinaloa",
+      "category": "dividido_o_fusionado",
+      "segregatedMunicipalities": [
+        {
+          "cvegeo": "25020",
+          "nomgeo": "Juan José Ríos"
+        }
+      ],
+      "area2020Km2": 6325.7588,
+      "area2025Km2": 6310.9209,
+      "areaDeltaKm2": -14.8379,
+      "areaDeltaPct": -0.23,
+      "reason": "Municipio dividido tras el Censo 2020 para conformar Juan José Ríos (25020). Su superficie cambió de 6,325.759 km² (MG 2020) a 6,310.921 km² (MG 2025, -0.23%). No debe dividirse su población 2020 entre la superficie 2025."
+    }
+  ],
+  "boundaryModifiedSameKey": [
+    {
+      "cvegeo": "30120",
+      "cveEnt": "30",
+      "cveMun": "120",
+      "nomgeo": "Oteapan",
+      "stateName": "Veracruz de Ignacio de la Llave",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 4.5716,
+      "area2025Km2": 22.3295,
+      "areaDeltaKm2": 17.7579,
+      "areaDeltaPct": 388.44,
+      "reason": "Misma clave CVEGEO (30120), pero con modificación de delimitación territorial entre MG 2020 (4.572 km²) y MG 2025 (22.33 km²; variación de +388.44% / +17.7579 km²)."
+    },
+    {
+      "cvegeo": "15024",
+      "cveEnt": "15",
+      "cveMun": "024",
+      "nomgeo": "Cuautitlán",
+      "stateName": "México",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 40.8622,
+      "area2025Km2": 47.2886,
+      "areaDeltaKm2": 6.4264,
+      "areaDeltaPct": 15.73,
+      "reason": "Misma clave CVEGEO (15024), pero con modificación de delimitación territorial entre MG 2020 (40.862 km²) y MG 2025 (47.289 km²; variación de +15.73% / +6.4264 km²)."
+    },
+    {
+      "cvegeo": "20310",
+      "cveEnt": "20",
+      "cveMun": "310",
+      "nomgeo": "San Pedro Ixtlahuaca",
+      "stateName": "Oaxaca",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 23.1685,
+      "area2025Km2": 25.7145,
+      "areaDeltaKm2": 2.546,
+      "areaDeltaPct": 10.99,
+      "reason": "Misma clave CVEGEO (20310), pero con modificación de delimitación territorial entre MG 2020 (23.169 km²) y MG 2025 (25.715 km²; variación de +10.99% / +2.546 km²)."
+    },
+    {
+      "cvegeo": "01005",
+      "cveEnt": "01",
+      "cveMun": "005",
+      "nomgeo": "Jesús María",
+      "stateName": "Aguascalientes",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 504.9895,
+      "area2025Km2": 556.8781,
+      "areaDeltaKm2": 51.8886,
+      "areaDeltaPct": 10.28,
+      "reason": "Misma clave CVEGEO (01005), pero con modificación de delimitación territorial entre MG 2020 (504.99 km²) y MG 2025 (556.878 km²; variación de +10.28% / +51.8886 km²)."
+    },
+    {
+      "cvegeo": "26072",
+      "cveEnt": "26",
+      "cveMun": "072",
+      "nomgeo": "San Ignacio Río Muerto",
+      "stateName": "Sonora",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 1383.5742,
+      "area2025Km2": 1246.1741,
+      "areaDeltaKm2": -137.4001,
+      "areaDeltaPct": -9.93,
+      "reason": "Misma clave CVEGEO (26072), pero con modificación de delimitación territorial entre MG 2020 (1,383.574 km²) y MG 2025 (1,246.174 km²; variación de -9.93% / -137.4001 km²)."
+    },
+    {
+      "cvegeo": "30059",
+      "cveEnt": "30",
+      "cveMun": "059",
+      "nomgeo": "Chinameca",
+      "stateName": "Veracruz de Ignacio de la Llave",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 192.2739,
+      "area2025Km2": 174.4752,
+      "areaDeltaKm2": -17.7987,
+      "areaDeltaPct": -9.26,
+      "reason": "Misma clave CVEGEO (30059), pero con modificación de delimitación territorial entre MG 2020 (192.274 km²) y MG 2025 (174.475 km²; variación de -9.26% / -17.7987 km²)."
+    },
+    {
+      "cvegeo": "01008",
+      "cveEnt": "01",
+      "cveMun": "008",
+      "nomgeo": "San José de Gracia",
+      "stateName": "Aguascalientes",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 866.6998,
+      "area2025Km2": 800.4082,
+      "areaDeltaKm2": -66.2916,
+      "areaDeltaPct": -7.65,
+      "reason": "Misma clave CVEGEO (01008), pero con modificación de delimitación territorial entre MG 2020 (866.7 km²) y MG 2025 (800.408 km²; variación de -7.65% / -66.2916 km²)."
+    },
+    {
+      "cvegeo": "29042",
+      "cveEnt": "29",
+      "cveMun": "042",
+      "nomgeo": "Xicohtzinco",
+      "stateName": "Tlaxcala",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 7.3198,
+      "area2025Km2": 7.78,
+      "areaDeltaKm2": 0.4602,
+      "areaDeltaPct": 6.29,
+      "reason": "Misma clave CVEGEO (29042), pero con modificación de delimitación territorial entre MG 2020 (7.32 km²) y MG 2025 (7.78 km²; variación de +6.29% / +0.4602 km²)."
+    },
+    {
+      "cvegeo": "29050",
+      "cveEnt": "29",
+      "cveMun": "050",
+      "nomgeo": "San Francisco Tetlanohcan",
+      "stateName": "Tlaxcala",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 39.5068,
+      "area2025Km2": 41.8929,
+      "areaDeltaKm2": 2.3861,
+      "areaDeltaPct": 6.04,
+      "reason": "Misma clave CVEGEO (29050), pero con modificación de delimitación territorial entre MG 2020 (39.507 km²) y MG 2025 (41.893 km²; variación de +6.04% / +2.3861 km²)."
+    },
+    {
+      "cvegeo": "15121",
+      "cveEnt": "15",
+      "cveMun": "121",
+      "nomgeo": "Cuautitlán Izcalli",
+      "stateName": "México",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 110.0772,
+      "area2025Km2": 103.6502,
+      "areaDeltaKm2": -6.427,
+      "areaDeltaPct": -5.84,
+      "reason": "Misma clave CVEGEO (15121), pero con modificación de delimitación territorial entre MG 2020 (110.077 km²) y MG 2025 (103.65 km²; variación de -5.84% / -6.427 km²)."
+    },
+    {
+      "cvegeo": "20385",
+      "cveEnt": "20",
+      "cveMun": "385",
+      "nomgeo": "Santa Cruz Xoxocotlán",
+      "stateName": "Oaxaca",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 43.8599,
+      "area2025Km2": 41.314,
+      "areaDeltaKm2": -2.5459,
+      "areaDeltaPct": -5.8,
+      "reason": "Misma clave CVEGEO (20385), pero con modificación de delimitación territorial entre MG 2020 (43.86 km²) y MG 2025 (41.314 km²; variación de -5.8% / -2.5459 km²)."
+    },
+    {
+      "cvegeo": "03008",
+      "cveEnt": "03",
+      "cveMun": "008",
+      "nomgeo": "Los Cabos",
+      "stateName": "Baja California Sur",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 3751.5614,
+      "area2025Km2": 3556.0995,
+      "areaDeltaKm2": -195.4619,
+      "areaDeltaPct": -5.21,
+      "reason": "Misma clave CVEGEO (03008), pero con modificación de delimitación territorial entre MG 2020 (3,751.561 km²) y MG 2025 (3,556.1 km²; variación de -5.21% / -195.4619 km²)."
+    },
+    {
+      "cvegeo": "06004",
+      "cveEnt": "06",
+      "cveMun": "004",
+      "nomgeo": "Coquimatlán",
+      "stateName": "Colima",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 526.9871,
+      "area2025Km2": 499.912,
+      "areaDeltaKm2": -27.0751,
+      "areaDeltaPct": -5.14,
+      "reason": "Misma clave CVEGEO (06004), pero con modificación de delimitación territorial entre MG 2020 (526.987 km²) y MG 2025 (499.912 km²; variación de -5.14% / -27.0751 km²)."
+    },
+    {
+      "cvegeo": "03002",
+      "cveEnt": "03",
+      "cveMun": "002",
+      "nomgeo": "Mulegé",
+      "stateName": "Baja California Sur",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 32059.8131,
+      "area2025Km2": 30788.9438,
+      "areaDeltaKm2": -1270.8693,
+      "areaDeltaPct": -3.96,
+      "reason": "Misma clave CVEGEO (03002), pero con modificación de delimitación territorial entre MG 2020 (32,059.813 km²) y MG 2025 (30,788.944 km²; variación de -3.96% / -1270.8693 km²)."
+    },
+    {
+      "cvegeo": "17020",
+      "cveEnt": "17",
+      "cveMun": "020",
+      "nomgeo": "Tepoztlán",
+      "stateName": "Morelos",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 242.3933,
+      "area2025Km2": 251.5607,
+      "areaDeltaKm2": 9.1674,
+      "areaDeltaPct": 3.78,
+      "reason": "Misma clave CVEGEO (17020), pero con modificación de delimitación territorial entre MG 2020 (242.393 km²) y MG 2025 (251.561 km²; variación de +3.78% / +9.1674 km²)."
+    },
+    {
+      "cvegeo": "03001",
+      "cveEnt": "03",
+      "cveMun": "001",
+      "nomgeo": "Comondú",
+      "stateName": "Baja California Sur",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 18331.9765,
+      "area2025Km2": 17702.265,
+      "areaDeltaKm2": -629.7115,
+      "areaDeltaPct": -3.44,
+      "reason": "Misma clave CVEGEO (03001), pero con modificación de delimitación territorial entre MG 2020 (18,331.977 km²) y MG 2025 (17,702.265 km²; variación de -3.44% / -629.7115 km²)."
+    },
+    {
+      "cvegeo": "26033",
+      "cveEnt": "26",
+      "cveMun": "033",
+      "nomgeo": "Huatabampo",
+      "stateName": "Sonora",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 1905.513,
+      "area2025Km2": 1842.966,
+      "areaDeltaKm2": -62.547,
+      "areaDeltaPct": -3.28,
+      "reason": "Misma clave CVEGEO (26033), pero con modificación de delimitación territorial entre MG 2020 (1,905.513 km²) y MG 2025 (1,842.966 km²; variación de -3.28% / -62.547 km²)."
+    },
+    {
+      "cvegeo": "14031",
+      "cveEnt": "14",
+      "cveMun": "031",
+      "nomgeo": "Chimaltitán",
+      "stateName": "Jalisco",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 655.079,
+      "area2025Km2": 675.9861,
+      "areaDeltaKm2": 20.9071,
+      "areaDeltaPct": 3.19,
+      "reason": "Misma clave CVEGEO (14031), pero con modificación de delimitación territorial entre MG 2020 (655.079 km²) y MG 2025 (675.986 km²; variación de +3.19% / +20.9071 km²)."
+    },
+    {
+      "cvegeo": "09009",
+      "cveEnt": "09",
+      "cveMun": "009",
+      "nomgeo": "Milpa Alta",
+      "stateName": "Ciudad de México",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 298.2469,
+      "area2025Km2": 289.0796,
+      "areaDeltaKm2": -9.1673,
+      "areaDeltaPct": -3.07,
+      "reason": "Misma clave CVEGEO (09009), pero con modificación de delimitación territorial entre MG 2020 (298.247 km²) y MG 2025 (289.08 km²; variación de -3.07% / -9.1673 km²)."
+    },
+    {
+      "cvegeo": "12077",
+      "cveEnt": "12",
+      "cveMun": "077",
+      "nomgeo": "Marquelia",
+      "stateName": "Guerrero",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 210.7314,
+      "area2025Km2": 216.9801,
+      "areaDeltaKm2": 6.2487,
+      "areaDeltaPct": 2.97,
+      "reason": "Misma clave CVEGEO (12077), pero con modificación de delimitación territorial entre MG 2020 (210.731 km²) y MG 2025 (216.98 km²; variación de +2.97% / +6.2487 km²)."
+    },
+    {
+      "cvegeo": "31059",
+      "cveEnt": "31",
+      "cveMun": "059",
+      "nomgeo": "Progreso",
+      "stateName": "Yucatán",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 663.7969,
+      "area2025Km2": 682.6996,
+      "areaDeltaKm2": 18.9027,
+      "areaDeltaPct": 2.85,
+      "reason": "Misma clave CVEGEO (31059), pero con modificación de delimitación territorial entre MG 2020 (663.797 km²) y MG 2025 (682.7 km²; variación de +2.85% / +18.9027 km²)."
+    },
+    {
+      "cvegeo": "06001",
+      "cveEnt": "06",
+      "cveMun": "001",
+      "nomgeo": "Armería",
+      "stateName": "Colima",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 408.7996,
+      "area2025Km2": 419.2888,
+      "areaDeltaKm2": 10.4892,
+      "areaDeltaPct": 2.57,
+      "reason": "Misma clave CVEGEO (06001), pero con modificación de delimitación territorial entre MG 2020 (408.8 km²) y MG 2025 (419.289 km²; variación de +2.57% / +10.4892 km²)."
+    },
+    {
+      "cvegeo": "03003",
+      "cveEnt": "03",
+      "cveMun": "003",
+      "nomgeo": "La Paz",
+      "stateName": "Baja California Sur",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 15838.1011,
+      "area2025Km2": 15444.4351,
+      "areaDeltaKm2": -393.666,
+      "areaDeltaPct": -2.49,
+      "reason": "Misma clave CVEGEO (03003), pero con modificación de delimitación territorial entre MG 2020 (15,838.101 km²) y MG 2025 (15,444.435 km²; variación de -2.49% / -393.666 km²)."
+    },
+    {
+      "cvegeo": "29009",
+      "cveEnt": "29",
+      "cveMun": "009",
+      "nomgeo": "Cuaxomulco",
+      "stateName": "Tlaxcala",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 16.6726,
+      "area2025Km2": 17.0714,
+      "areaDeltaKm2": 0.3988,
+      "areaDeltaPct": 2.39,
+      "reason": "Misma clave CVEGEO (29009), pero con modificación de delimitación territorial entre MG 2020 (16.673 km²) y MG 2025 (17.071 km²; variación de +2.39% / +0.3988 km²)."
+    },
+    {
+      "cvegeo": "29052",
+      "cveEnt": "29",
+      "cveMun": "052",
+      "nomgeo": "San José Teacalco",
+      "stateName": "Tlaxcala",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 35.9855,
+      "area2025Km2": 36.7833,
+      "areaDeltaKm2": 0.7978,
+      "areaDeltaPct": 2.22,
+      "reason": "Misma clave CVEGEO (29052), pero con modificación de delimitación territorial entre MG 2020 (35.986 km²) y MG 2025 (36.783 km²; variación de +2.22% / +0.7978 km²)."
+    },
+    {
+      "cvegeo": "06007",
+      "cveEnt": "06",
+      "cveMun": "007",
+      "nomgeo": "Manzanillo",
+      "stateName": "Colima",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 1356.5513,
+      "area2025Km2": 1385.9637,
+      "areaDeltaKm2": 29.4124,
+      "areaDeltaPct": 2.17,
+      "reason": "Misma clave CVEGEO (06007), pero con modificación de delimitación territorial entre MG 2020 (1,356.551 km²) y MG 2025 (1,385.964 km²; variación de +2.17% / +29.4124 km²)."
+    },
+    {
+      "cvegeo": "31050",
+      "cveEnt": "31",
+      "cveMun": "050",
+      "nomgeo": "Mérida",
+      "stateName": "Yucatán",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 874.4141,
+      "area2025Km2": 855.6268,
+      "areaDeltaKm2": -18.7873,
+      "areaDeltaPct": -2.15,
+      "reason": "Misma clave CVEGEO (31050), pero con modificación de delimitación territorial entre MG 2020 (874.414 km²) y MG 2025 (855.627 km²; variación de -2.15% / -18.7873 km²)."
+    },
+    {
+      "cvegeo": "14019",
+      "cveEnt": "14",
+      "cveMun": "019",
+      "nomgeo": "Bolaños",
+      "stateName": "Jalisco",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 866.4807,
+      "area2025Km2": 848.0638,
+      "areaDeltaKm2": -18.4169,
+      "areaDeltaPct": -2.13,
+      "reason": "Misma clave CVEGEO (14019), pero con modificación de delimitación territorial entre MG 2020 (866.481 km²) y MG 2025 (848.064 km²; variación de -2.13% / -18.4169 km²)."
+    },
+    {
+      "cvegeo": "03009",
+      "cveEnt": "03",
+      "cveMun": "009",
+      "nomgeo": "Loreto",
+      "stateName": "Baja California Sur",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 4628.5568,
+      "area2025Km2": 4532.1957,
+      "areaDeltaKm2": -96.3611,
+      "areaDeltaPct": -2.08,
+      "reason": "Misma clave CVEGEO (03009), pero con modificación de delimitación territorial entre MG 2020 (4,628.557 km²) y MG 2025 (4,532.196 km²; variación de -2.08% / -96.3611 km²)."
+    },
+    {
+      "cvegeo": "29041",
+      "cveEnt": "29",
+      "cveMun": "041",
+      "nomgeo": "Papalotla de Xicohténcatl",
+      "stateName": "Tlaxcala",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 23.2466,
+      "area2025Km2": 22.7865,
+      "areaDeltaKm2": -0.4601,
+      "areaDeltaPct": -1.98,
+      "reason": "Misma clave CVEGEO (29041), pero con modificación de delimitación territorial entre MG 2020 (23.247 km²) y MG 2025 (22.787 km²; variación de -1.98% / -0.4601 km²)."
+    },
+    {
+      "cvegeo": "04012",
+      "cveEnt": "04",
+      "cveMun": "012",
+      "nomgeo": "Seybaplaya",
+      "stateName": "Campeche",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 284.1409,
+      "area2025Km2": 289.687,
+      "areaDeltaKm2": 5.5461,
+      "areaDeltaPct": 1.95,
+      "reason": "Misma clave CVEGEO (04012), pero con modificación de delimitación territorial entre MG 2020 (284.141 km²) y MG 2025 (289.687 km²; variación de +1.95% / +5.5461 km²)."
+    },
+    {
+      "cvegeo": "01003",
+      "cveEnt": "01",
+      "cveMun": "003",
+      "nomgeo": "Calvillo",
+      "stateName": "Aguascalientes",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 932.738,
+      "area2025Km2": 945.5179,
+      "areaDeltaKm2": 12.7799,
+      "areaDeltaPct": 1.37,
+      "reason": "Misma clave CVEGEO (01003), pero con modificación de delimitación territorial entre MG 2020 (932.738 km²) y MG 2025 (945.518 km²; variación de +1.37% / +12.7799 km²)."
+    },
+    {
+      "cvegeo": "29045",
+      "cveEnt": "29",
+      "cveMun": "045",
+      "nomgeo": "Benito Juárez",
+      "stateName": "Tlaxcala",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 25.6101,
+      "area2025Km2": 25.9295,
+      "areaDeltaKm2": 0.3194,
+      "areaDeltaPct": 1.25,
+      "reason": "Misma clave CVEGEO (29045), pero con modificación de delimitación territorial entre MG 2020 (25.61 km²) y MG 2025 (25.93 km²; variación de +1.25% / +0.3194 km²)."
+    },
+    {
+      "cvegeo": "01010",
+      "cveEnt": "01",
+      "cveMun": "010",
+      "nomgeo": "El Llano",
+      "stateName": "Aguascalientes",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 509.1823,
+      "area2025Km2": 515.1468,
+      "areaDeltaKm2": 5.9645,
+      "areaDeltaPct": 1.17,
+      "reason": "Misma clave CVEGEO (01010), pero con modificación de delimitación territorial entre MG 2020 (509.182 km²) y MG 2025 (515.147 km²; variación de +1.17% / +5.9645 km²)."
+    },
+    {
+      "cvegeo": "06009",
+      "cveEnt": "06",
+      "cveMun": "009",
+      "nomgeo": "Tecomán",
+      "stateName": "Colima",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 937.9037,
+      "area2025Km2": 927.5716,
+      "areaDeltaKm2": -10.3321,
+      "areaDeltaPct": -1.1,
+      "reason": "Misma clave CVEGEO (06009), pero con modificación de delimitación territorial entre MG 2020 (937.904 km²) y MG 2025 (927.572 km²; variación de -1.1% / -10.3321 km²)."
+    },
+    {
+      "cvegeo": "18020",
+      "cveEnt": "18",
+      "cveMun": "020",
+      "nomgeo": "Bahía de Banderas",
+      "stateName": "Nayarit",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 771.3549,
+      "area2025Km2": 779.7467,
+      "areaDeltaKm2": 8.3918,
+      "areaDeltaPct": 1.09,
+      "reason": "Misma clave CVEGEO (18020), pero con modificación de delimitación territorial entre MG 2020 (771.355 km²) y MG 2025 (779.747 km²; variación de +1.09% / +8.3918 km²)."
+    },
+    {
+      "cvegeo": "01006",
+      "cveEnt": "01",
+      "cveMun": "006",
+      "nomgeo": "Pabellón de Arteaga",
+      "stateName": "Aguascalientes",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 197.7626,
+      "area2025Km2": 199.7314,
+      "areaDeltaKm2": 1.9688,
+      "areaDeltaPct": 1,
+      "reason": "Misma clave CVEGEO (01006), pero con modificación de delimitación territorial entre MG 2020 (197.763 km²) y MG 2025 (199.731 km²; variación de +1% / +1.9688 km²)."
+    },
+    {
+      "cvegeo": "23001",
+      "cveEnt": "23",
+      "cveMun": "001",
+      "nomgeo": "Cozumel",
+      "stateName": "Quintana Roo",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 488.081,
+      "area2025Km2": 492.8432,
+      "areaDeltaKm2": 4.7622,
+      "areaDeltaPct": 0.98,
+      "reason": "Misma clave CVEGEO (23001), pero con modificación de delimitación territorial entre MG 2020 (488.081 km²) y MG 2025 (492.843 km²; variación de +0.98% / +4.7622 km²)."
+    },
+    {
+      "cvegeo": "29013",
+      "cveEnt": "29",
+      "cveMun": "013",
+      "nomgeo": "Huamantla",
+      "stateName": "Tlaxcala",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 348.7995,
+      "area2025Km2": 345.5495,
+      "areaDeltaKm2": -3.25,
+      "areaDeltaPct": -0.93,
+      "reason": "Misma clave CVEGEO (29013), pero con modificación de delimitación territorial entre MG 2020 (348.8 km²) y MG 2025 (345.55 km²; variación de -0.93% / -3.25 km²)."
+    },
+    {
+      "cvegeo": "12013",
+      "cveEnt": "12",
+      "cveMun": "013",
+      "nomgeo": "Azoyú",
+      "stateName": "Guerrero",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 395.9449,
+      "area2025Km2": 392.2858,
+      "areaDeltaKm2": -3.6591,
+      "areaDeltaPct": -0.92,
+      "reason": "Misma clave CVEGEO (12013), pero con modificación de delimitación territorial entre MG 2020 (395.945 km²) y MG 2025 (392.286 km²; variación de -0.92% / -3.6591 km²)."
+    },
+    {
+      "cvegeo": "11044",
+      "cveEnt": "11",
+      "cveMun": "044",
+      "nomgeo": "Villagrán",
+      "stateName": "Guanajuato",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 128.4841,
+      "area2025Km2": 129.6497,
+      "areaDeltaKm2": 1.1656,
+      "areaDeltaPct": 0.91,
+      "reason": "Misma clave CVEGEO (11044), pero con modificación de delimitación territorial entre MG 2020 (128.484 km²) y MG 2025 (129.65 km²; variación de +0.91% / +1.1656 km²)."
+    },
+    {
+      "cvegeo": "15118",
+      "cveEnt": "15",
+      "cveMun": "118",
+      "nomgeo": "Zinacantepec",
+      "stateName": "México",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 310.353,
+      "area2025Km2": 313.0208,
+      "areaDeltaKm2": 2.6678,
+      "areaDeltaPct": 0.86,
+      "reason": "Misma clave CVEGEO (15118), pero con modificación de delimitación territorial entre MG 2020 (310.353 km²) y MG 2025 (313.021 km²; variación de +0.86% / +2.6678 km²)."
+    },
+    {
+      "cvegeo": "30193",
+      "cveEnt": "30",
+      "cveMun": "193",
+      "nomgeo": "Veracruz",
+      "stateName": "Veracruz de Ignacio de la Llave",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 247.1688,
+      "area2025Km2": 249.2967,
+      "areaDeltaKm2": 2.1279,
+      "areaDeltaPct": 0.86,
+      "reason": "Misma clave CVEGEO (30193), pero con modificación de delimitación territorial entre MG 2020 (247.169 km²) y MG 2025 (249.297 km²; variación de +0.86% / +2.1279 km²)."
+    },
+    {
+      "cvegeo": "30209",
+      "cveEnt": "30",
+      "cveMun": "209",
+      "nomgeo": "Tatahuicapan de Juárez",
+      "stateName": "Veracruz de Ignacio de la Llave",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 295.0215,
+      "area2025Km2": 297.5172,
+      "areaDeltaKm2": 2.4957,
+      "areaDeltaPct": 0.85,
+      "reason": "Misma clave CVEGEO (30209), pero con modificación de delimitación territorial entre MG 2020 (295.022 km²) y MG 2025 (297.517 km²; variación de +0.85% / +2.4957 km²)."
+    },
+    {
+      "cvegeo": "29003",
+      "cveEnt": "29",
+      "cveMun": "003",
+      "nomgeo": "Atlangatepec",
+      "stateName": "Tlaxcala",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 108.1589,
+      "area2025Km2": 107.2874,
+      "areaDeltaKm2": -0.8715,
+      "areaDeltaPct": -0.81,
+      "reason": "Misma clave CVEGEO (29003), pero con modificación de delimitación territorial entre MG 2020 (108.159 km²) y MG 2025 (107.287 km²; variación de -0.81% / -0.8715 km²)."
+    },
+    {
+      "cvegeo": "30122",
+      "cveEnt": "30",
+      "cveMun": "122",
+      "nomgeo": "Pajapan",
+      "stateName": "Veracruz de Ignacio de la Llave",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 311.6523,
+      "area2025Km2": 309.2722,
+      "areaDeltaKm2": -2.3801,
+      "areaDeltaPct": -0.76,
+      "reason": "Misma clave CVEGEO (30122), pero con modificación de delimitación territorial entre MG 2020 (311.652 km²) y MG 2025 (309.272 km²; variación de -0.76% / -2.3801 km²)."
+    },
+    {
+      "cvegeo": "29029",
+      "cveEnt": "29",
+      "cveMun": "029",
+      "nomgeo": "Tepeyanco",
+      "stateName": "Tlaxcala",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 16.3841,
+      "area2025Km2": 16.4961,
+      "areaDeltaKm2": 0.112,
+      "areaDeltaPct": 0.68,
+      "reason": "Misma clave CVEGEO (29029), pero con modificación de delimitación territorial entre MG 2020 (16.384 km²) y MG 2025 (16.496 km²; variación de +0.68% / +0.112 km²)."
+    },
+    {
+      "cvegeo": "01001",
+      "cveEnt": "01",
+      "cveMun": "001",
+      "nomgeo": "Aguascalientes",
+      "stateName": "Aguascalientes",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 1178.1004,
+      "area2025Km2": 1173.0781,
+      "areaDeltaKm2": -5.0223,
+      "areaDeltaPct": -0.43,
+      "reason": "Misma clave CVEGEO (01001), pero con modificación de delimitación territorial entre MG 2020 (1,178.1 km²) y MG 2025 (1,173.078 km²; variación de -0.43% / -5.0223 km²)."
+    },
+    {
+      "cvegeo": "04002",
+      "cveEnt": "04",
+      "cveMun": "002",
+      "nomgeo": "Campeche",
+      "stateName": "Campeche",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 3224.4855,
+      "area2025Km2": 3237.3531,
+      "areaDeltaKm2": 12.8676,
+      "areaDeltaPct": 0.4,
+      "reason": "Misma clave CVEGEO (04002), pero con modificación de delimitación territorial entre MG 2020 (3,224.486 km²) y MG 2025 (3,237.353 km²; variación de +0.4% / +12.8676 km²)."
+    },
+    {
+      "cvegeo": "18004",
+      "cveEnt": "18",
+      "cveMun": "004",
+      "nomgeo": "Compostela",
+      "stateName": "Nayarit",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 1880.6175,
+      "area2025Km2": 1874.7227,
+      "areaDeltaKm2": -5.8948,
+      "areaDeltaPct": -0.31,
+      "reason": "Misma clave CVEGEO (18004), pero con modificación de delimitación territorial entre MG 2020 (1,880.618 km²) y MG 2025 (1,874.723 km²; variación de -0.31% / -5.8948 km²)."
+    },
+    {
+      "cvegeo": "02006",
+      "cveEnt": "02",
+      "cveMun": "006",
+      "nomgeo": "San Quintín",
+      "stateName": "Baja California",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 34193.1344,
+      "area2025Km2": 34104.6286,
+      "areaDeltaKm2": -88.5058,
+      "areaDeltaPct": -0.26,
+      "reason": "Misma clave CVEGEO (02006), pero con modificación de delimitación territorial entre MG 2020 (34,193.134 km²) y MG 2025 (34,104.629 km²; variación de -0.26% / -88.5058 km²)."
+    },
+    {
+      "cvegeo": "04004",
+      "cveEnt": "04",
+      "cveMun": "004",
+      "nomgeo": "Champotón",
+      "stateName": "Campeche",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 6589.6805,
+      "area2025Km2": 6572.3525,
+      "areaDeltaKm2": -17.328,
+      "areaDeltaPct": -0.26,
+      "reason": "Misma clave CVEGEO (04004), pero con modificación de delimitación territorial entre MG 2020 (6,589.681 km²) y MG 2025 (6,572.353 km²; variación de -0.26% / -17.328 km²)."
+    },
+    {
+      "cvegeo": "28022",
+      "cveEnt": "28",
+      "cveMun": "022",
+      "nomgeo": "Matamoros",
+      "stateName": "Tamaulipas",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 4633.251,
+      "area2025Km2": 4643.4633,
+      "areaDeltaKm2": 10.2123,
+      "areaDeltaPct": 0.22,
+      "reason": "Misma clave CVEGEO (28022), pero con modificación de delimitación territorial entre MG 2020 (4,633.251 km²) y MG 2025 (4,643.463 km²; variación de +0.22% / +10.2123 km²)."
+    },
+    {
+      "cvegeo": "27003",
+      "cveEnt": "27",
+      "cveMun": "003",
+      "nomgeo": "Centla",
+      "stateName": "Tabasco",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 2693.3456,
+      "area2025Km2": 2698.4495,
+      "areaDeltaKm2": 5.1039,
+      "areaDeltaPct": 0.19,
+      "reason": "Misma clave CVEGEO (27003), pero con modificación de delimitación territorial entre MG 2020 (2,693.346 km²) y MG 2025 (2,698.45 km²; variación de +0.19% / +5.1039 km²)."
+    },
+    {
+      "cvegeo": "04003",
+      "cveEnt": "04",
+      "cveMun": "003",
+      "nomgeo": "Carmen",
+      "stateName": "Campeche",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 8557.1683,
+      "area2025Km2": 8571.3193,
+      "areaDeltaKm2": 14.151,
+      "areaDeltaPct": 0.17,
+      "reason": "Misma clave CVEGEO (04003), pero con modificación de delimitación territorial entre MG 2020 (8,557.168 km²) y MG 2025 (8,571.319 km²; variación de +0.17% / +14.151 km²)."
+    },
+    {
+      "cvegeo": "26030",
+      "cveEnt": "26",
+      "cveMun": "030",
+      "nomgeo": "Hermosillo",
+      "stateName": "Sonora",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 16955.1611,
+      "area2025Km2": 16936.1436,
+      "areaDeltaKm2": -19.0175,
+      "areaDeltaPct": -0.11,
+      "reason": "Misma clave CVEGEO (26030), pero con modificación de delimitación territorial entre MG 2020 (16,955.161 km²) y MG 2025 (16,936.144 km²; variación de -0.11% / -19.0175 km²)."
+    },
+    {
+      "cvegeo": "26055",
+      "cveEnt": "26",
+      "cveMun": "055",
+      "nomgeo": "San Luis Río Colorado",
+      "stateName": "Sonora",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 8876.7979,
+      "area2025Km2": 8884.2141,
+      "areaDeltaKm2": 7.4162,
+      "areaDeltaPct": 0.08,
+      "reason": "Misma clave CVEGEO (26055), pero con modificación de delimitación territorial entre MG 2020 (8,876.798 km²) y MG 2025 (8,884.214 km²; variación de +0.08% / +7.4162 km²)."
+    },
+    {
+      "cvegeo": "28037",
+      "cveEnt": "28",
+      "cveMun": "037",
+      "nomgeo": "Soto la Marina",
+      "stateName": "Tamaulipas",
+      "category": "delimitacion_modificada",
+      "area2020Km2": 6715.547,
+      "area2025Km2": 6720.7902,
+      "areaDeltaKm2": 5.2432,
+      "areaDeltaPct": 0.08,
+      "reason": "Misma clave CVEGEO (28037), pero con modificación de delimitación territorial entre MG 2020 (6,715.547 km²) y MG 2025 (6,720.79 km²; variación de +0.08% / +5.2432 km²)."
+    }
+  ],
+  "mg2020MissingInIter2020": [],
+  "iter2020MissingInMg2020": []
+}

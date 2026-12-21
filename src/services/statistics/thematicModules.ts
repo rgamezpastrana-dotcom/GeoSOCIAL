@@ -281,6 +281,7 @@ export function buildDemographyProfile(
   record: CensusRecord | null,
   areaKm2Lookup: Record<string, number>,
   urbanRural: UrbanRuralDistribution,
+  densityIncompatibleCvegeos?: Set<string>,
 ): DemographyModuleProfile {
   const pobtot = readNum(record, 'POBTOT').val;
   const pobfem = readNum(record, 'POBFEM').val;
@@ -289,8 +290,11 @@ export function buildDemographyProfile(
   const promHnv = readNum(record, 'PROM_HNV').val;
 
   const areaKm2 = record && areaKm2Lookup[record.cvegeo] ? areaKm2Lookup[record.cvegeo] : null;
+  const isDensityIncompatible = Boolean(record && densityIncompatibleCvegeos?.has(record.cvegeo));
   const densityPerKm2 =
-    pobtot !== null && areaKm2 !== null && areaKm2 > 0 ? pobtot / areaKm2 : null;
+    !isDensityIncompatible && pobtot !== null && areaKm2 !== null && areaKm2 > 0
+      ? pobtot / areaKm2
+      : null;
 
   const p014 = readNum(record, 'POB0_14').val;
   const p1564 = readNum(record, 'POB15_64').val;

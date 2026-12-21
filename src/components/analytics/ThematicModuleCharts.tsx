@@ -3,6 +3,8 @@ import { formatIndicatorValue } from '../../services/statistics';
 import type { MetricItem } from '../../services/statistics';
 import type { GeoSocialState } from '../../state/useGeoSocialState';
 import type { CensusDomain } from '../../types';
+import { Eic2025ThematicCharts } from './Eic2025ThematicCharts';
+import { PopulationDensityPanel } from './PopulationDensityPanel';
 
 interface ThematicModuleChartsProps {
   state: GeoSocialState;
@@ -84,6 +86,10 @@ export function ThematicModuleCharts({ state }: ThematicModuleChartsProps) {
     setSelectedModule(mod);
     state.handleDomainChange(mod);
   };
+
+  if (state.activeSourceId === 'inegi_intercensal_2025') {
+    return <Eic2025ThematicCharts state={state} />;
+  }
 
   const renderInteractiveBar = (
     item: MetricItem,
@@ -335,6 +341,9 @@ export function ThematicModuleCharts({ state }: ThematicModuleChartsProps) {
               </div>
             </button>
           </div>
+
+          {/* Permanent Population Density & Territorial Surface Module */}
+          <PopulationDensityPanel state={state} />
 
           {/* Sex composition bar */}
           <section className="rounded-md border border-slate-200 bg-white p-3">

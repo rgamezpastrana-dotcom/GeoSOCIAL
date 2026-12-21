@@ -5,6 +5,8 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Database,
+  ExternalLink,
   Loader2,
   MapPin,
   Plus,
@@ -15,18 +17,19 @@ import {
 import {
   CARTOGRAPHIC_LAYER_ORDER,
   CARTOGRAPHIC_LAYER_SPECS,
-  CENSUS_DOMAINS,
   FEDERAL_ENTITIES,
   TERRITORIAL_LEVELS,
   TERRITORIAL_LEVEL_ORDER,
 } from '../../config';
 import { CHOROPLETH_COLOR_RAMPS } from '../../services/cartography';
-import { CLASSIFICATION_METHODS } from '../../services/statistics';
+import { CLASSIFICATION_METHODS, isDensityChangeIndicator } from '../../services/statistics';
 import { BasemapSelectorCards } from '../map/BasemapSelectorCards';
 import type { GeoSocialState } from '../../state/useGeoSocialState';
 import type {
   CensusDomain,
   ClassificationMethod,
+  ExternalInstitutionalSourceId,
+  InstitutionalSourceId,
   QueryOperator,
 } from '../../types';
 
@@ -35,6 +38,7 @@ interface TerritorialSidebarProps {
 }
 
 type LeftSectionKey =
+  | 'fuente'
   | 'territorio'
   | 'temas'
   | 'indicadores'
@@ -58,10 +62,20 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
     sidebarOpen,
     setSidebarOpen,
     activeModal,
+    setActiveModal,
     leftPanelCollapsed,
     setLeftPanelCollapsed,
     leftPanelWidth,
     setLeftPanelWidth,
+    activeSourceId,
+    setActiveSourceId,
+    activeDataSource,
+    dataSourcesCatalog,
+    allowedTerritorialLevels,
+    activeSourceDomains,
+    sourceLoadState,
+    externalDatasetsByLevel,
+    activeSourceTabularDatasets,
     filter,
     setLevel,
     setCveEnt,
@@ -78,6 +92,11 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
     effectiveUnit,
     availableIndicators,
     activeIndicator,
+    availableDensityYears,
+    densityCompareFromYear,
+    setDensityCompareFromYear,
+    densityCompareToYear,
+    setDensityCompareToYear,
     valueFilters,
     setValueFilters,
     advancedRules,
@@ -112,7 +131,6 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
     resetHillshadeConfig,
     availableMunicipalities,
     availableLocalities,
-    tabularDatasets,
     mapLayers,
     cartographyLayers,
     scopeRecords,
@@ -121,6 +139,9 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
     selectTerritoryByCvegeo,
     selectedTerritoryMeta,
     linkageReport,
+    temporalDiagnostics,
+    cartographicEditionMode,
+    setCartographicEditionMode,
     progressiveLoadingLabel,
     isInitialBootLoading,
   } = state;
@@ -139,6 +160,7 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
   }, [sidebarOpen, activeModal, setSidebarOpen]);
 
   const [openSections, setOpenSections] = useState<Record<LeftSectionKey, boolean>>({
+    fuente: true,
     territorio: true,
     temas: true,
     indicadores: true,
@@ -195,8 +217,12 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
   );
 
   const currentLevelSpec = TERRITORIAL_LEVELS[filter.level];
-  const hasTabularForLevel = Boolean(tabularDatasets[filter.level]);
+  const hasTabularForLevel = Boolean(activeSourceTabularDatasets[filter.level]);
   const hasGeoForLevel = Boolean(cartographyLayers[filter.level]);
+  const unavailableLevels = useMemo(
+    () => TERRITORIAL_LEVEL_ORDER.filter((lvl) => !allowedTerritorialLevels.includes(lvl)),
+    [allowedTerritorialLevels],
+  );
 
   const filteredDomainIndicators = useMemo(() => {
     const query = indicatorSearch.trim().toLowerCase();
@@ -296,6 +322,182 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
 
       {/* Independently scrollable content */}
       <div className="panel-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden divide-y divide-slate-200">
+        {/* 0. Fuente de información sociodemográfica */}
+        <section>
+          {renderSectionHeader(
+            'fuente',
+            'Fuente de información',
+            `${activeDataSource.acronym} · ${activeDataSource.referenceYearLabel}`,
+          )}
+          {openSections.fuente && (
+            <div className="space-y-2.5 px-4 pb-4">
+              <div>
+                <label
+                  htmlFor="select-data-source"
+                  className="flex items-center gap-1.5 text-xs font-medium text-slate-700"
+                >
+                  <Database className="h-3.5 w-3.5 text-petrol-800 shrink-0" aria-hidden="true" />
+                  <span>Fuente de información</span>
+                </label>
+                <select
+                  id="select-data-source"
+                  value={activeSourceId}
+                  onChange={(e) => {
+                    setIndicatorSearch('');
+                    setActiveSourceId(e.target.value as InstitutionalSourceId);
+                  }}
+                  className="mt-1 w-full min-h-9 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-petrol-800 focus:outline-none"
+                >
+                  {dataSourcesCatalog.map((src) => {
+                    const isDefault = src.id === 'inegi_iter_2020';
+                    const isAvailable = src.availabilityStatus === 'available';
+                    const loadedCount = isDefault
+                      ? 1
+                      : Object.keys(
+                          externalDatasetsByLevel[src.id as ExternalInstitutionalSourceId] ?? {},
+                        ).length;
+                    const suffix = isDefault
+                      ? ' (Predeterminada · Censo)'
+                      : isAvailable
+                        ? src.statisticalNature === 'encuesta_probabilistica'
+                          ? ' [Disponible · Encuesta]'
+                          : ' [Disponible]'
+                        : loadedCount > 0
+                          ? ' [Cargada]'
+                          : ' [Pendiente de integración]';
+                    return (
+                      <option key={src.id} value={src.id}>
+                        {src.acronym} ({src.referenceYearLabel}){suffix}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
+              {/* Resumen de metadatos del catálogo centralizado */}
+              <div className="rounded-md border border-slate-200 bg-slate-50/80 p-2.5 text-[11px] text-slate-600 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-petrol-900 truncate">
+                    {activeDataSource.institution}
+                  </span>
+                  <span className="font-mono text-[10px] text-slate-500 shrink-0">
+                    {activeDataSource.referenceYearLabel}
+                  </span>
+                </div>
+                <div className="text-[10.5px] leading-snug text-slate-700">
+                  {activeDataSource.fullName}
+                </div>
+                <div className="border-t border-slate-200/80 pt-1.5 space-y-0.5 text-[10px]">
+                  <div>
+                    <span className="font-semibold text-slate-700">Naturaleza estadística:</span>{' '}
+                    <span
+                      className={
+                        activeDataSource.statisticalNature === 'encuesta_probabilistica'
+                          ? 'font-semibold text-amber-800'
+                          : 'font-semibold text-petrol-900'
+                      }
+                    >
+                      {activeDataSource.statisticalNature === 'encuesta_probabilistica'
+                        ? `Estimación por encuesta probabilística (IC ${activeDataSource.confidenceLevelPercent ?? 90}%)`
+                        : activeDataSource.statisticalNature === 'censo'
+                          ? 'Conteo censal exhaustivo'
+                          : activeDataSource.statisticalNature === 'censo_economico'
+                            ? 'Censo económico por establecimiento'
+                            : 'Estimación estadística institucional'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="font-semibold text-slate-700">Cobertura:</span>{' '}
+                    {activeDataSource.geographicCoverage}
+                  </div>
+                  <div>
+                    <span className="font-semibold text-slate-700">Desagregación:</span>{' '}
+                    {activeDataSource.interactiveTerritorialLevels
+                      .map((l) => TERRITORIAL_LEVELS[l].label)
+                      .join(' · ')}
+                  </div>
+                  <div>
+                    <span className="font-semibold text-slate-700">Formatos abiertos:</span>{' '}
+                    <span className="font-mono text-sci-green-800">
+                      {activeDataSource.openFormats.join(' / ')}
+                    </span>{' '}
+                    · Sin API Key · Act. {activeDataSource.updatedAt}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-1.5">
+                  <a
+                    href={activeDataSource.officialPortalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[10.5px] font-medium text-petrol-800 hover:underline"
+                  >
+                    <span>Fuente oficial</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setActiveModal('datos')}
+                    className="text-[10.5px] font-semibold text-petrol-800 hover:underline cursor-pointer"
+                  >
+                    Ver catálogo / CSV-JSON
+                  </button>
+                </div>
+              </div>
+
+              {activeSourceId !== 'inegi_iter_2020' && sourceLoadState.status === 'loading' && (
+                <div className="flex items-center gap-2 rounded-md border border-petrol-800/20 bg-petrol-50/70 px-2.5 py-2 text-[11px] text-petrol-900">
+                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-petrol-800" />
+                  <span className="leading-snug">{sourceLoadState.message}</span>
+                </div>
+              )}
+
+              {activeSourceId !== 'inegi_iter_2020' && sourceLoadState.status === 'pending' && (
+                <div className="rounded-md border border-amber-300/80 bg-amber-50/85 p-2.5 text-[11px] text-amber-950 space-y-2">
+                  <div className="flex items-start gap-1.5">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
+                    <div className="leading-snug">
+                      <strong>Pendiente de integración.</strong> Esta fuente aún no incluye archivos
+                      preempaquetados; no se generan datos simulados. Puedes cargar un archivo
+                      oficial CSV o JSON con clave <span className="font-mono">CVEGEO</span>.
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal('datos')}
+                      className="rounded border border-amber-800/30 bg-white px-2 py-1 text-[10.5px] font-semibold text-amber-950 hover:bg-amber-100/60 cursor-pointer"
+                    >
+                      Cargar CSV / JSON
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSourceId('inegi_iter_2020')}
+                      className="text-[10.5px] font-semibold text-petrol-800 hover:underline cursor-pointer"
+                    >
+                      Volver a Censo 2020
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activeSourceId !== 'inegi_iter_2020' &&
+                (sourceLoadState.status === 'loaded_manual' ||
+                  sourceLoadState.status === 'ready') && (
+                  <div className="rounded-md border border-sci-green-700/30 bg-sci-green-50/80 px-2.5 py-2 text-[11px] text-sci-green-900 space-y-1.5">
+                    <div className="leading-snug">{sourceLoadState.message}</div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSourceId('inegi_iter_2020')}
+                      className="text-[10.5px] font-semibold text-petrol-800 hover:underline cursor-pointer"
+                    >
+                      Volver a Censo 2020 (predeterminado)
+                    </button>
+                  </div>
+                )}
+            </div>
+          )}
+        </section>
+
         {/* 1. Selección territorial */}
         <section>
           {renderSectionHeader(
@@ -306,7 +508,9 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
                 ? 'Cargando...'
                 : hasTabularForLevel
                   ? 'Datos listos'
-                  : 'Bajo demanda'
+                  : activeSourceId === 'inegi_iter_2020'
+                    ? 'Bajo demanda'
+                    : 'Pendiente'
             }`,
           )}
           {openSections.territorio && (
@@ -318,6 +522,7 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
               >
                 {TERRITORIAL_LEVEL_ORDER.map((lvl) => {
                   const active = filter.level === lvl;
+                  const levelAllowed = allowedTerritorialLevels.includes(lvl);
                   const shortText =
                     lvl === 'entidad'
                       ? 'Entidad'
@@ -328,12 +533,21 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
                     <button
                       key={lvl}
                       type="button"
+                      disabled={!levelAllowed}
+                      aria-disabled={!levelAllowed}
+                      title={
+                        levelAllowed
+                          ? `Nivel ${TERRITORIAL_LEVELS[lvl].label}`
+                          : `${TERRITORIAL_LEVELS[lvl].label}: no disponible en ${activeDataSource.acronym}`
+                      }
                       onClick={() => setLevel(lvl)}
                       aria-pressed={active}
-                      className={`min-h-8 rounded px-1.5 py-1 text-xs font-medium transition-colors truncate cursor-pointer ${
-                        active
-                          ? 'bg-petrol-800 text-white shadow-xs'
-                          : 'text-slate-700 hover:bg-white hover:text-slate-900'
+                      className={`min-h-8 rounded px-1.5 py-1 text-xs font-medium transition-colors truncate ${
+                        !levelAllowed
+                          ? 'cursor-not-allowed text-slate-400 line-through decoration-slate-300'
+                          : active
+                            ? 'bg-petrol-800 text-white shadow-xs cursor-pointer'
+                            : 'text-slate-700 hover:bg-white hover:text-slate-900 cursor-pointer'
                       }`}
                     >
                       {shortText}
@@ -341,6 +555,22 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
                   );
                 })}
               </div>
+
+              {unavailableLevels.length > 0 && (
+                <p className="text-[10.5px] leading-snug text-slate-500">
+                  Desagregación no disponible en {activeDataSource.acronym}:{' '}
+                  {unavailableLevels.map((lvl) => TERRITORIAL_LEVELS[lvl].label).join(', ')}.
+                </p>
+              )}
+
+              {activeDataSource.localityCoverageDisclaimer && filter.level === 'localidad' && (
+                <div className="rounded-md border border-amber-300/80 bg-amber-50/85 px-2.5 py-2 text-[10.5px] leading-snug text-amber-950">
+                  <div className="flex items-start gap-1.5">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
+                    <span>{activeDataSource.localityCoverageDisclaimer}</span>
+                  </div>
+                </div>
+              )}
 
               {/* Búsqueda territorial por nombre o clave geoestadística (CVEGEO) */}
               <div className="relative">
@@ -443,17 +673,23 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
                   id="select-municipio"
                   value={filter.cveMun}
                   onChange={(e) => setCveMun(e.target.value)}
-                  disabled={!filter.cveEnt || availableMunicipalities.length === 0}
+                  disabled={
+                    !allowedTerritorialLevels.includes('municipio') ||
+                    !filter.cveEnt ||
+                    availableMunicipalities.length === 0
+                  }
                   className="mt-1 w-full min-h-9 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 disabled:bg-slate-50 disabled:text-slate-400 focus:border-petrol-800 focus:outline-none"
                 >
                   <option value="">
-                    {!filter.cveEnt
-                      ? 'Seleccione primero una entidad federativa'
-                      : availableMunicipalities.length > 0
-                        ? `Todos los municipios (${availableMunicipalities.length})`
-                        : progressiveLoadingLabel
-                          ? 'Cargando municipios oficiales...'
-                          : 'Sin municipios disponibles'}
+                    {!allowedTerritorialLevels.includes('municipio')
+                      ? `No disponible en ${activeDataSource.acronym}`
+                      : !filter.cveEnt
+                        ? 'Seleccione primero una entidad federativa'
+                        : availableMunicipalities.length > 0
+                          ? `Todos los municipios (${availableMunicipalities.length})`
+                          : progressiveLoadingLabel
+                            ? 'Cargando municipios oficiales...'
+                            : 'Sin municipios disponibles'}
                   </option>
                   {availableMunicipalities.map((mun) => (
                     <option key={mun.cvegeo} value={mun.cveMun}>
@@ -474,17 +710,24 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
                   id="select-localidad"
                   value={filter.cveLoc}
                   onChange={(e) => setCveLoc(e.target.value)}
-                  disabled={!filter.cveEnt || !filter.cveMun || availableLocalities.length === 0}
+                  disabled={
+                    !allowedTerritorialLevels.includes('localidad') ||
+                    !filter.cveEnt ||
+                    !filter.cveMun ||
+                    availableLocalities.length === 0
+                  }
                   className="mt-1 w-full min-h-9 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 disabled:bg-slate-50 disabled:text-slate-400 focus:border-petrol-800 focus:outline-none"
                 >
                   <option value="">
-                    {!filter.cveMun
-                      ? 'Seleccione primero un municipio'
-                      : availableLocalities.length > 0
-                        ? `Todas las localidades (${availableLocalities.length})`
-                        : progressiveLoadingLabel
-                          ? 'Cargando localidades oficiales...'
-                          : 'Sin localidades disponibles'}
+                    {!allowedTerritorialLevels.includes('localidad')
+                      ? `No disponible en ${activeDataSource.acronym}`
+                      : !filter.cveMun
+                        ? 'Seleccione primero un municipio'
+                        : availableLocalities.length > 0
+                          ? `Todas las localidades (${availableLocalities.length})`
+                          : progressiveLoadingLabel
+                            ? 'Cargando localidades oficiales...'
+                            : 'Sin localidades disponibles'}
                   </option>
                   {availableLocalities.map((loc) => (
                     <option key={loc.cvegeo} value={loc.cveLoc}>
@@ -519,7 +762,29 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
                 </div>
               )}
 
-              {activeLevelLinkage.warnings.length > 0 && (
+              {!temporalDiagnostics.isTemporallyAligned &&
+                temporalDiagnostics.scopedIssues.length > 0 && (
+                  <div className="rounded-md border border-amber-300/80 bg-amber-50/85 px-2.5 py-2 text-[11px] text-amber-950 space-y-1">
+                    <div className="flex items-start gap-1.5">
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
+                      <span className="leading-snug">
+                        <strong>Compatibilidad temporal:</strong>{' '}
+                        {temporalDiagnostics.scopedIssues.length} municipio(s) en este ámbito
+                        presentan diferencias entre {temporalDiagnostics.activeEditionShortLabel} y
+                        la fuente {temporalDiagnostics.statisticalSourceYear}.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCartographicEditionMode('source_matched')}
+                      className="text-[10.5px] font-semibold text-petrol-800 hover:underline cursor-pointer"
+                    >
+                      Usar cartografía {temporalDiagnostics.statisticalSourceYear} (correspondencia 1:1)
+                    </button>
+                  </div>
+                )}
+
+              {temporalDiagnostics.isTemporallyAligned && activeLevelLinkage.warnings.length > 0 && (
                 <div className="rounded-md border border-amber-300/70 bg-amber-50/80 px-2.5 py-2 text-[11px] text-amber-950">
                   <div className="flex items-start gap-1.5">
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
@@ -531,16 +796,17 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
           )}
         </section>
 
-        {/* 2. Módulos temáticos */}
+        {/* 2. Módulos temáticos (dinámicos según fuente de información) */}
         <section>
           {renderSectionHeader(
             'temas',
             'Módulos temáticos',
-            CENSUS_DOMAINS.find((d) => d.id === activeDomain)?.label,
+            activeSourceDomains.find((d) => d.id === activeDomain)?.label ??
+              activeSourceDomains[0]?.label,
           )}
           {openSections.temas && (
             <div className="space-y-1.5 px-4 pb-4">
-              {CENSUS_DOMAINS.map((domain) => {
+              {activeSourceDomains.map((domain) => {
                 const isSelected = activeDomain === domain.id;
                 const count = availableIndicators.filter((i) => i.domain === domain.id).length;
                 return (
@@ -587,8 +853,8 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
                   type="search"
                   value={indicatorSearch}
                   onChange={(e) => setIndicatorSearch(e.target.value)}
-                  placeholder="Buscar variable o clave ITER..."
-                  aria-label="Buscar indicador censal"
+                  placeholder={`Buscar variable o clave (${activeDataSource.acronym})...`}
+                  aria-label="Buscar indicador"
                   className="w-full min-h-9 rounded-md border border-slate-300 bg-white py-1.5 pr-2.5 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-petrol-800 focus:outline-none"
                 />
               </div>
@@ -623,6 +889,72 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
                       ))}
                 </select>
               </div>
+
+              {isDensityChangeIndicator(activeIndicator.code) && (
+                <div className="rounded-md border border-petrol-800/25 bg-petrol-50/50 p-2.5 space-y-1.5">
+                  <div className="text-[11px] font-semibold text-petrol-900">
+                    Período censal comparable (INEGI)
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label
+                        htmlFor="sidebar-density-from"
+                        className="block text-[10px] text-slate-600"
+                      >
+                        Año base
+                      </label>
+                      <select
+                        id="sidebar-density-from"
+                        value={densityCompareFromYear}
+                        onChange={(e) => {
+                          const nextFrom = Number(e.target.value);
+                          setDensityCompareFromYear(nextFrom);
+                          if (nextFrom >= densityCompareToYear) {
+                            const higher = availableDensityYears.find((y) => y > nextFrom);
+                            if (higher) setDensityCompareToYear(higher);
+                          }
+                        }}
+                        className="mt-0.5 w-full rounded border border-slate-300 bg-white px-2 py-1 font-mono text-xs text-slate-900"
+                      >
+                        {availableDensityYears.slice(0, -1).map((yr) => (
+                          <option key={yr} value={yr}>
+                            {yr}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="sidebar-density-to"
+                        className="block text-[10px] text-slate-600"
+                      >
+                        Año final
+                      </label>
+                      <select
+                        id="sidebar-density-to"
+                        value={densityCompareToYear}
+                        onChange={(e) => {
+                          const nextTo = Number(e.target.value);
+                          setDensityCompareToYear(nextTo);
+                          if (nextTo <= densityCompareFromYear) {
+                            const lower = [...availableDensityYears]
+                              .reverse()
+                              .find((y) => y < nextTo);
+                            if (lower) setDensityCompareFromYear(lower);
+                          }
+                        }}
+                        className="mt-0.5 w-full rounded border border-slate-300 bg-white px-2 py-1 font-mono text-xs text-slate-900"
+                      >
+                        {availableDensityYears.slice(1).map((yr) => (
+                          <option key={yr} value={yr}>
+                            {yr}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Expresión de valores: Absoluto / Porcentaje (solo cuando es metodológicamente válido) */}
               <div>
@@ -942,6 +1274,76 @@ export function TerritorialSidebar({ state }: TerritorialSidebarProps) {
           )}
           {openSections.cartografia && (
             <div className="space-y-3 px-4 pb-4">
+              {/* Selector de edición del Marco Geoestadístico (2 modos oficiales) */}
+              <div className="rounded-md border border-slate-200 bg-slate-50/75 p-2.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-slate-800">
+                    Edición del Marco Geoestadístico
+                  </span>
+                  <span
+                    className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                      temporalDiagnostics.isTemporallyAligned
+                        ? 'bg-sci-green-100 text-sci-green-800'
+                        : 'bg-amber-100 text-amber-900'
+                    }`}
+                  >
+                    {temporalDiagnostics.activeEditionId === 'mg_2020' ? 'MG 2020' : 'MG dic. 2025'}
+                  </span>
+                </div>
+
+                <div role="radiogroup" aria-label="Modo de edición cartográfica" className="space-y-1.5">
+                  <label
+                    className={`flex items-start gap-2 rounded border p-2 text-[11px] transition-colors cursor-pointer ${
+                      cartographicEditionMode === 'source_matched'
+                        ? 'border-petrol-800 bg-white shadow-2xs'
+                        : 'border-slate-200 bg-white/60 hover:bg-white'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="cartographic-edition-mode"
+                      checked={cartographicEditionMode === 'source_matched'}
+                      onChange={() => setCartographicEditionMode('source_matched')}
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-petrol-800"
+                    />
+                    <div className="min-w-0 leading-snug">
+                      <div className="font-semibold text-slate-900">
+                        Cartografía del año de la fuente estadística
+                      </div>
+                      <div className="mt-0.5 text-[10px] text-slate-600">
+                        Predeterminada · MG 2020 para ITER 2020 (2,469 municipios, vínculo 1:1 exacto)
+                        y MG 2025 para Intercensal 2025.
+                      </div>
+                    </div>
+                  </label>
+
+                  <label
+                    className={`flex items-start gap-2 rounded border p-2 text-[11px] transition-colors cursor-pointer ${
+                      cartographicEditionMode === 'latest'
+                        ? 'border-amber-600 bg-amber-50/40 shadow-2xs'
+                        : 'border-slate-200 bg-white/60 hover:bg-white'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="cartographic-edition-mode"
+                      checked={cartographicEditionMode === 'latest'}
+                      onChange={() => setCartographicEditionMode('latest')}
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-amber-700"
+                    />
+                    <div className="min-w-0 leading-snug">
+                      <div className="font-semibold text-slate-900">
+                        Cartografía más reciente disponible
+                      </div>
+                      <div className="mt-0.5 text-[10px] text-slate-600">
+                        MG diciembre 2025 (2,478 municipios). Marca en tramado diagonal gris los
+                        municipios sin correspondencia temporal y protege densidad.
+                      </div>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
               <div>
                 <label
                   htmlFor="select-method"

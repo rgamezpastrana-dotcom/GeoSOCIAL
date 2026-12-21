@@ -1,0 +1,223 @@
+{
+  "sourceId": "inegi_intercensal_2025",
+  "title": "INEGI. Encuesta Intercensal (EIC) 2025 — Resultados oficiales",
+  "statisticalNature": "encuesta_probabilistica",
+  "officialPortalUrl": "https://www.inegi.org.mx/programas/eic/2025/",
+  "officialBundleUrl": "https://www.inegi.org.mx/contenidos/programas/eic/2025/datosabiertos/conjunto_de_datos_eic2025_105_csv.zip",
+  "referenceDate": "2025-10-15",
+  "updatedAt": "2026-09-22",
+  "confidenceLevelPercent": 90,
+  "cartographicEditionId": "mg_2025",
+  "indicatorCount": 341,
+  "counts": {
+    "nacional": 1,
+    "entidad": 32,
+    "municipio": 2478,
+    "localidad50k": 233,
+    "localidad50kWithGeometry": 233,
+    "censadoMunicipalities": 750,
+    "insufficientSampleMunicipalities": 7,
+    "excludedUnder50kResidualRows": 32
+  },
+  "files": {
+    "dictionary": "dictionary.json",
+    "nacionalEntidades": "nacional_entidades.json",
+    "municipalitiesPathTemplate": "municipios/{cveEnt}.json",
+    "localidades50k": "localidades_50k.json",
+    "localidades50kGeo": "localidades_50k_geo.geojson"
+  },
+  "municipalitiesByEntity": {
+    "10": {
+      "path": "municipios/10.json",
+      "count": 39,
+      "censadoCount": 8,
+      "insufficientSampleCount": 0
+    },
+    "11": {
+      "path": "municipios/11.json",
+      "count": 46,
+      "censadoCount": 0,
+      "insufficientSampleCount": 0
+    },
+    "12": {
+      "path": "municipios/12.json",
+      "count": 85,
+      "censadoCount": 29,
+      "insufficientSampleCount": 0
+    },
+    "13": {
+      "path": "municipios/13.json",
+      "count": 84,
+      "censadoCount": 2,
+      "insufficientSampleCount": 1
+    },
+    "14": {
+      "path": "municipios/14.json",
+      "count": 125,
+      "censadoCount": 15,
+      "insufficientSampleCount": 0
+    },
+    "15": {
+      "path": "municipios/15.json",
+      "count": 125,
+      "censadoCount": 2,
+      "insufficientSampleCount": 0
+    },
+    "16": {
+      "path": "municipios/16.json",
+      "count": 113,
+      "censadoCount": 2,
+      "insufficientSampleCount": 0
+    },
+    "17": {
+      "path": "municipios/17.json",
+      "count": 36,
+      "censadoCount": 0,
+      "insufficientSampleCount": 0
+    },
+    "18": {
+      "path": "municipios/18.json",
+      "count": 20,
+      "censadoCount": 1,
+      "insufficientSampleCount": 1
+    },
+    "19": {
+      "path": "municipios/19.json",
+      "count": 51,
+      "censadoCount": 15,
+      "insufficientSampleCount": 0
+    },
+    "20": {
+      "path": "municipios/20.json",
+      "count": 570,
+      "censadoCount": 426,
+      "insufficientSampleCount": 2
+    },
+    "21": {
+      "path": "municipios/21.json",
+      "count": 217,
+      "censadoCount": 56,
+      "insufficientSampleCount": 0
+    },
+    "22": {
+      "path": "municipios/22.json",
+      "count": 18,
+      "censadoCount": 0,
+      "insufficientSampleCount": 0
+    },
+    "23": {
+      "path": "municipios/23.json",
+      "count": 11,
+      "censadoCount": 0,
+      "insufficientSampleCount": 0
+    },
+    "24": {
+      "path": "municipios/24.json",
+      "count": 59,
+      "censadoCount": 2,
+      "insufficientSampleCount": 0
+    },
+    "25": {
+      "path": "municipios/25.json",
+      "count": 20,
+      "censadoCount": 0,
+      "insufficientSampleCount": 0
+    },
+    "26": {
+      "path": "municipios/26.json",
+      "count": 72,
+      "censadoCount": 37,
+      "insufficientSampleCount": 0
+    },
+    "27": {
+      "path": "municipios/27.json",
+      "count": 17,
+      "censadoCount": 0,
+      "insufficientSampleCount": 0
+    },
+    "28": {
+      "path": "municipios/28.json",
+      "count": 43,
+      "censadoCount": 7,
+      "insufficientSampleCount": 0
+    },
+    "29": {
+      "path": "municipios/29.json",
+      "count": 60,
+      "censadoCount": 7,
+      "insufficientSampleCount": 0
+    },
+    "30": {
+      "path": "municipios/30.json",
+      "count": 212,
+      "censadoCount": 30,
+      "insufficientSampleCount": 0
+    },
+    "31": {
+      "path": "municipios/31.json",
+      "count": 106,
+      "censadoCount": 45,
+      "insufficientSampleCount": 0
+    },
+    "32": {
+      "path": "municipios/32.json",
+      "count": 58,
+      "censadoCount": 11,
+      "insufficientSampleCount": 0
+    },
+    "01": {
+      "path": "municipios/01.json",
+      "count": 11,
+      "censadoCount": 0,
+      "insufficientSampleCount": 0
+    },
+    "02": {
+      "path": "municipios/02.json",
+      "count": 7,
+      "censadoCount": 0,
+      "insufficientSampleCount": 0
+    },
+    "03": {
+      "path": "municipios/03.json",
+      "count": 5,
+      "censadoCount": 0,
+      "insufficientSampleCount": 0
+    },
+    "04": {
+      "path": "municipios/04.json",
+      "count": 13,
+      "censadoCount": 0,
+      "insufficientSampleCount": 0
+    },
+    "05": {
+      "path": "municipios/05.json",
+      "count": 38,
+      "censadoCount": 9,
+      "insufficientSampleCount": 0
+    },
+    "06": {
+      "path": "municipios/06.json",
+      "count": 10,
+      "censadoCount": 0,
+      "insufficientSampleCount": 0
+    },
+    "07": {
+      "path": "municipios/07.json",
+      "count": 124,
+      "censadoCount": 22,
+      "insufficientSampleCount": 1
+    },
+    "08": {
+      "path": "municipios/08.json",
+      "count": 67,
+      "censadoCount": 24,
+      "insufficientSampleCount": 2
+    },
+    "09": {
+      "path": "municipios/09.json",
+      "count": 16,
+      "censadoCount": 0,
+      "insufficientSampleCount": 0
+    }
+  }
+}

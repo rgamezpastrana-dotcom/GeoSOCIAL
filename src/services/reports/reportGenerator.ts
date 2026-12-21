@@ -1,6 +1,11 @@
 import { HYPSOMETRIC_ELEVATION_BANDS, TERRITORIAL_LEVELS } from '../../config';
 import type { ReportFormat, ReportPayload } from '../../types';
-import { CLASSIFICATION_METHODS, formatIndicatorValue } from '../statistics';
+import { HECTARES_PER_KM2 } from '../cartography/geodesicArea';
+import {
+  CLASSIFICATION_METHODS,
+  formatIndicatorValue,
+  isDensityOrSurfaceIndicator,
+} from '../statistics';
 
 function escapeHtml(text: string): string {
   return text
@@ -21,6 +26,13 @@ function escapeCsvCell(value: string | number | null | undefined): string {
 }
 
 export function buildCsvReport(payload: ReportPayload): string {
+  const includeSurfaceColumns = Boolean(
+    payload.areaKm2Lookup &&
+      (isDensityOrSurfaceIndicator(payload.indicator.code) ||
+        payload.indicator.domain === 'demografia'),
+  );
+  const includePrecisionColumns = Boolean(payload.isSurveySource);
+
   const header = [
     'Posicion',
     'CVEGEO',
@@ -34,6 +46,17 @@ export function buildCsvReport(payload: ReportPayload): string {
     payload.indicator.denominatorCode
       ? `Porcentaje_sobre_${payload.indicator.denominatorCode}`
       : 'Porcentaje_Universo',
+    ...(includePrecisionColumns
+      ? [
+          'Error_Estandar',
+          'IC90_Limite_Inferior',
+          'IC90_Limite_Superior',
+          'CV_Porcentaje',
+          'Nivel_Precision_INEGI',
+          'Condicion_Muestral',
+        ]
+      : []),
+    ...(includeSurfaceColumns ? ['Superficie_Geodesica_WGS84_km2', 'Superficie_Geodesica_WGS84_ha'] : []),
   ];
 
   const rows = payload.ranking
@@ -42,17 +65,62 @@ export function buildCsvReport(payload: ReportPayload): string {
       const displayVal =
         entry.cellStatus === 'confidential'
           ? '*'
-          : entry.cellStatus === 'unavailable'
-            ? 'N/D'
-            : entry.value;
+          : entry.cellStatus === 'insufficient_sample'
+            ? 'MI'
+            : entry.cellStatus === 'unavailable'
+              ? payload.isSurveySource
+                ? 'NA'
+                : 'N/D'
+              : entry.value;
       const statusLabel =
         entry.cellStatus === 'confidential'
           ? 'Confidencial (*)'
-          : entry.cellStatus === 'unavailable'
-            ? 'No disponible (N/D)'
-            : entry.cellStatus === 'zero'
-              ? 'Cero (0)'
-              : 'Dato valido';
+          : entry.cellStatus === 'insufficient_sample'
+            ? 'Muestra insuficiente (MI)'
+            : entry.cellStatus === 'unavailable'
+              ? payload.isSurveySource
+                ? 'No disponible (NA)'
+                : 'No disponible (N/D)'
+              : entry.cellStatus === 'zero'
+                ? 'Cero (0)'
+                : 'Dato valido';
+
+      const precisionCols = includePrecisionColumns
+        ? [
+            entry.precision?.standardError !== null && entry.precision?.standardError !== undefined
+              ? entry.precision.standardError.toFixed(2)
+              : entry.samplingStatus === 'censado'
+                ? '0'
+                : 'N/D',
+            entry.precision?.ciLower90 !== null && entry.precision?.ciLower90 !== undefined
+              ? entry.precision.ciLower90.toFixed(2)
+              : 'N/D',
+            entry.precision?.ciUpper90 !== null && entry.precision?.ciUpper90 !== undefined
+              ? entry.precision.ciUpper90.toFixed(2)
+              : 'N/D',
+            entry.precision?.cvPercent !== null && entry.precision?.cvPercent !== undefined
+              ? entry.precision.cvPercent.toFixed(2)
+              : entry.samplingStatus === 'censado'
+                ? '0.00'
+                : 'N/D',
+            entry.precision?.tierLabel ?? (entry.samplingStatus === 'censado' ? 'Censado (*)' : 'N/D'),
+            entry.samplingStatus === 'censado'
+              ? 'Municipio censado (*)'
+              : entry.samplingStatus === 'muestra_insuficiente'
+                ? 'Muestra insuficiente (**)'
+                : 'Estimacion por muestra',
+          ]
+        : [];
+
+      const areaKm2 = includeSurfaceColumns ? payload.areaKm2Lookup?.[entry.cvegeo] : undefined;
+      const areaCols = includeSurfaceColumns
+        ? [
+            typeof areaKm2 === 'number' && areaKm2 > 0 ? areaKm2.toFixed(4) : 'N/D',
+            typeof areaKm2 === 'number' && areaKm2 > 0
+              ? (areaKm2 * HECTARES_PER_KM2).toFixed(2)
+              : 'N/D',
+          ]
+        : [];
 
       return [
         entry.rank,
@@ -65,6 +133,8 @@ export function buildCsvReport(payload: ReportPayload): string {
         statusLabel,
         entry.shareOfTotal !== null ? entry.shareOfTotal.toFixed(2) : 'N/D',
         entry.denominatorPercentage !== null ? entry.denominatorPercentage.toFixed(2) : 'N/D',
+        ...precisionCols,
+        ...areaCols,
       ]
         .map(escapeCsvCell)
         .join(',');
@@ -74,9 +144,24 @@ export function buildCsvReport(payload: ReportPayload): string {
 }
 
 export function buildJsonReport(payload: ReportPayload): string {
+  const isSurvey = Boolean(payload.isSurveySource);
+  const sourceFullName = payload.dataSource
+    ? `${payload.dataSource.institution} — ${payload.dataSource.fullName}`
+    : 'INEGI — Censo de Población y Vivienda 2020 (ITER)';
+
   const output = {
     plataforma: 'GeoSOCIAL México',
-    fuenteOficial: 'INEGI — Censo de Población y Vivienda 2020 (ITER)',
+    fuenteOficial: sourceFullName,
+    urlOficialFuente: payload.dataSource?.officialPortalUrl ?? 'https://www.inegi.org.mx/programas/ccpv/2020/',
+    naturalezaEstadistica: isSurvey
+      ? 'Estimación por encuesta probabilística (no es conteo censal exhaustivo)'
+      : 'Conteo censal exhaustivo',
+    nivelConfianzaPorcentaje: isSurvey ? payload.dataSource?.confidenceLevelPercent ?? 90 : undefined,
+    advertenciaCoberturaLocalidades:
+      isSurvey && payload.territorialLevel === 'localidad'
+        ? payload.dataSource?.localityCoverageDisclaimer ??
+          'La EIC 2025 publica únicamente 233 localidades de 50,000 y más habitantes; no equivale a la cobertura exhaustiva del Censo 2020.'
+        : undefined,
     generadoEn: payload.generatedAtIso,
     reporte: {
       titulo: payload.options.title,
@@ -98,13 +183,18 @@ export function buildJsonReport(payload: ReportPayload): string {
       atribucionCartografica: payload.basemapAttribution ?? '© OpenStreetMap contributors',
       archivoFuente: payload.datasetFileName ?? 'Sin archivo cargado',
       notaMetodologicaTematica:
-        payload.indicator.domain === 'salud'
-          ? 'La afiliación a servicios de salud (PDER_SS / PSINDER y desglose institucional) mide derechohabiencia declarada en el Censo 2020; no constituye una medición directa de calidad ni de disponibilidad efectiva de atención médica. Las instituciones no son mutuamente excluyentes.'
-          : payload.indicator.domain === 'economia'
-            ? 'Los indicadores económicos del ITER 2020 miden exclusivamente condición de actividad económica de la población de 12 años y más (con denominadores oficiales P_12YMAS y PEA). No se infieren ni estiman ingresos, salarios, pobreza multidimensional ni PIB a partir del ITER.'
-            : undefined,
+        isDensityOrSurfaceIndicator(payload.indicator.code)
+          ? `Superficies calculadas mediante método geodésico elipsoidal WGS84 sobre polígonos originales sin simplificar del Marco Geoestadístico INEGI (sin EPSG:3857). En conjuntos municipales la densidad regional se calcula como Σ POBTOT / Σ Superficie y nunca como promedio simple.${isSurvey ? ' La densidad poblacional hereda el coeficiente de variación (CV %) de la estimación de población total (POBTOT).' : ''} Las localidades puntuales sin polígono válido permanecen como N/D.`
+          : payload.indicator.domain === 'salud'
+            ? `La afiliación a servicios de salud en ${sourceFullName} mide derechohabiencia declarada; no constituye una medición directa de calidad ni de disponibilidad efectiva de atención médica. Las instituciones no son mutuamente excluyentes.`
+            : payload.indicator.domain === 'economia'
+              ? `Los indicadores económicos de ${sourceFullName} miden exclusivamente condición de actividad económica y ocupación laboral. No se infieren ni estiman ingresos, salarios, pobreza multidimensional ni PIB.`
+              : undefined,
     },
     estadisticaDescriptiva: payload.options.includeDescriptiveStats ? payload.statistics : undefined,
+    resumenPrecisionEstadistica: isSurvey ? payload.scopePrecisionSummary ?? undefined : undefined,
+    agregacionDensidadRegional: payload.densitySummary ?? undefined,
+    compatibilidadTemporal: payload.temporalCompatibility ?? undefined,
     unidadesTerritoriales: payload.options.includeRankingTable
       ? payload.ranking.slice(0, payload.options.maxTableRows)
       : undefined,
@@ -114,6 +204,10 @@ export function buildJsonReport(payload: ReportPayload): string {
 }
 
 export function buildHtmlReport(payload: ReportPayload): string {
+  const isSurvey = Boolean(payload.isSurveySource);
+  const sourceFullName = payload.dataSource
+    ? `${payload.dataSource.institution} — ${payload.dataSource.fullName}`
+    : 'Principales resultados por localidad (ITER) del Censo de Población y Vivienda 2020 (INEGI)';
   const levelSpec = TERRITORIAL_LEVELS[payload.territorialLevel];
   const methodSpec = CLASSIFICATION_METHODS.find((m) => m.id === payload.classificationMethod);
   const formattedDate = new Date(payload.generatedAtIso).toLocaleString('es-MX', {
@@ -130,6 +224,18 @@ export function buildHtmlReport(payload: ReportPayload): string {
               `<span class="hypso-item"><span class="swatch" style="background:${band.color}"></span>${escapeHtml(band.label)}</span>`,
           ).join('')}
         </div>
+      </div>`
+    : '';
+
+  const surveyNoticeHtml = isSurvey
+    ? `<div class="survey-banner">
+        <strong>Estimación por encuesta probabilística (IC ${payload.dataSource?.confidenceLevelPercent ?? 90}%):</strong>
+        Los valores de la ${escapeHtml(payload.dataSource?.fullName ?? 'Encuesta Intercensal 2025')} provienen de una muestra probabilística (excepto municipios censados marcados con *), por lo que incluyen error estándar (EE), intervalos de confianza al 90% y coeficiente de variación (CV %).
+        ${
+          payload.territorialLevel === 'localidad'
+            ? `<div style="margin-top:6px;"><strong>Cobertura de localidades:</strong> ${escapeHtml(payload.dataSource?.localityCoverageDisclaimer ?? 'Únicamente 233 localidades de 50,000 y más habitantes; no equivale a la cobertura exhaustiva del Censo 2020.')}</div>`
+            : ''
+        }
       </div>`
     : '';
 
@@ -154,6 +260,19 @@ export function buildHtmlReport(payload: ReportPayload): string {
       </section>`
       : '';
 
+  const isDensityInd = isDensityOrSurfaceIndicator(payload.indicator.code);
+  const precisionBlockHtml =
+    isSurvey && payload.scopePrecisionSummary
+      ? `<div class="precision-strip">
+          <strong>Precisión estadística en el ámbito (criterios oficiales INEGI · IC 90%):</strong>
+          Alta (CV &lt; 15%): <strong>${payload.scopePrecisionSummary.altaCount.toLocaleString('es-MX')}</strong> ·
+          Moderada (15%–30%): <strong>${payload.scopePrecisionSummary.moderadaCount.toLocaleString('es-MX')}</strong> ·
+          Baja (≥ 30%): <strong>${payload.scopePrecisionSummary.bajaCount.toLocaleString('es-MX')}</strong> ·
+          Censados (*): <strong>${payload.scopePrecisionSummary.censadoCount.toLocaleString('es-MX')}</strong> ·
+          Muestra insuficiente (MI): <strong>${payload.scopePrecisionSummary.insufficientSampleCount.toLocaleString('es-MX')}</strong>
+        </div>`
+      : '';
+
   const statsSection =
     payload.options.includeDescriptiveStats && payload.statistics
       ? `
@@ -162,13 +281,14 @@ export function buildHtmlReport(payload: ReportPayload): string {
         <div class="kpi-grid">
           <div class="kpi"><span class="label">Unidades con dato válido</span><strong>${payload.statistics.validCount.toLocaleString('es-MX')}</strong></div>
           <div class="kpi"><span class="label">Valores cero (0)</span><strong>${payload.statistics.zeroCount.toLocaleString('es-MX')}</strong></div>
-          <div class="kpi"><span class="label">Reservados confidencial (*)</span><strong>${payload.statistics.confidentialCount.toLocaleString('es-MX')}</strong></div>
-          <div class="kpi"><span class="label">No disponibles (N/D)</span><strong>${payload.statistics.unavailableCount.toLocaleString('es-MX')}</strong></div>
-          <div class="kpi"><span class="label">Suma acumulada</span><strong>${formatIndicatorValue(payload.statistics.sum, payload.indicator.format)}</strong></div>
-          <div class="kpi"><span class="label">Media aritmética</span><strong>${formatIndicatorValue(payload.statistics.mean, 'decimal')}</strong></div>
+          <div class="kpi"><span class="label">${isSurvey ? 'Muestra insuficiente (MI)' : 'Reservados confidencial (*)'}</span><strong>${(isSurvey ? (payload.statistics.insufficientSampleCount ?? 0) : payload.statistics.confidentialCount).toLocaleString('es-MX')}</strong></div>
+          <div class="kpi"><span class="label">No disponibles (${isSurvey ? 'NA' : 'N/D'})</span><strong>${payload.statistics.unavailableCount.toLocaleString('es-MX')}</strong></div>
+          <div class="kpi"><span class="label">${isDensityInd ? 'Valor regional ponderado (Σ Pob / Σ Sup)' : 'Suma acumulada'}</span><strong>${isDensityInd && payload.scopeWeightedMetric != null ? formatIndicatorValue(payload.scopeWeightedMetric, payload.indicator.format) : formatIndicatorValue(payload.statistics.sum, payload.indicator.format)}</strong></div>
+          <div class="kpi"><span class="label">Media aritmética simple</span><strong>${formatIndicatorValue(payload.statistics.mean, 'decimal')}</strong></div>
           <div class="kpi"><span class="label">Mediana (P50)</span><strong>${formatIndicatorValue(payload.statistics.median, 'decimal')}</strong></div>
           <div class="kpi"><span class="label">Desviación estándar</span><strong>${formatIndicatorValue(payload.statistics.standardDeviation, 'decimal')}</strong></div>
         </div>
+        ${precisionBlockHtml}
       </section>`
       : '';
 
@@ -183,6 +303,13 @@ export function buildHtmlReport(payload: ReportPayload): string {
         <td>${escapeHtml(item.entityName ?? '')}</td>
         <td class="num">${escapeHtml(formatIndicatorValue(item.value, payload.indicator.format, item.cellStatus, true))}</td>
         <td class="num">${item.shareOfTotal !== null ? `${item.shareOfTotal.toFixed(2)}%` : 'N/D'}</td>
+        ${
+          isSurvey
+            ? `<td class="num">${item.precision?.standardError != null ? item.precision.standardError.toLocaleString('es-MX', { maximumFractionDigits: 1 }) : item.samplingStatus === 'censado' ? '0' : 'N/D'}</td>
+               <td class="num">${item.precision?.cvPercent != null ? `${item.precision.cvPercent.toFixed(2)}%` : item.samplingStatus === 'censado' ? '0.00%' : 'N/D'}</td>
+               <td>${escapeHtml(item.precision?.tierLabel ?? (item.samplingStatus === 'censado' ? 'Censado (*)' : 'N/D'))}</td>`
+            : ''
+        }
       </tr>`,
     )
     .join('');
@@ -201,6 +328,13 @@ export function buildHtmlReport(payload: ReportPayload): string {
               <th>Entidad</th>
               <th class="num">${escapeHtml(payload.indicator.code)}</th>
               <th class="num">Participación</th>
+              ${
+                isSurvey
+                  ? `<th class="num">EE</th>
+                     <th class="num">CV (%)</th>
+                     <th>Precisión</th>`
+                  : ''
+              }
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -208,22 +342,28 @@ export function buildHtmlReport(payload: ReportPayload): string {
       </section>`
       : '';
 
-  const domainMethodologyHtml =
-    payload.indicator.domain === 'salud'
-      ? `<p><strong>Precaución metodológica (Salud):</strong> Las variables de afiliación a servicios de salud (PDER_SS, PSINDER y desglose por institución) registran derechohabiencia declarada y <strong>no deben interpretarse como una medición directa de la calidad ni de la disponibilidad efectiva de atención médica</strong>. Una persona puede declarar afiliación a más de una institución.</p>`
+  const domainMethodologyHtml = isDensityInd
+    ? `<p><strong>Metodología de superficie y densidad poblacional:</strong> Las superficies territoriales se calculan mediante método geodésico elipsoidal WGS84 a partir de los polígonos originales sin simplificar del Marco Geoestadístico INEGI (sin emplear geometrías simplificadas ni Web Mercator EPSG:3857). Para conjuntos de municipios o regiones, la densidad regional se obtiene dividiendo la población acumulada entre la superficie territorial total (Σ POBTOT / Σ Superficie) y nunca promediando densidades municipales. Las localidades representadas únicamente mediante puntos geográficos conservan valor N/D.</p>`
+    : payload.indicator.domain === 'salud'
+      ? `<p><strong>Precaución metodológica (Salud):</strong> Las variables de afiliación a servicios de salud registran derechohabiencia declarada y <strong>no deben interpretarse como una medición directa de la calidad ni de la disponibilidad efectiva de atención médica</strong>. Una persona puede declarar afiliación a más de una institución.</p>`
       : payload.indicator.domain === 'economia'
-        ? `<p><strong>Alcance metodológico (Economía y empleo):</strong> Los cálculos emplean denominadores oficiales del ITER 2020 (P_12YMAS para participación económica y PNEA; PEA para ocupación y tasa de desocupación). El ITER 2020 no contiene ni permite inferir ingresos, salarios, pobreza o PIB; dichas temáticas corresponden a fuentes institucionales independientes (CONEVAL, Censos Económicos).</p>`
+        ? `<p><strong>Alcance metodológico (Economía y empleo):</strong> Los cálculos emplean denominadores oficiales de la fuente seleccionada. No contienen ni permiten inferir ingresos, salarios, pobreza o PIB; dichas temáticas corresponden a fuentes institucionales independientes (CONEVAL, Censos Económicos).</p>`
         : '';
 
   const methodologySection = payload.options.includeMethodologyNotes
     ? `
     <section>
       <h2>Notas metodológicas y procedencia</h2>
-      <p><strong>Archivo fuente procesado:</strong> ${escapeHtml(payload.datasetFileName ?? 'Sin archivo tabular cargado')}.</p>
+      <p><strong>Fuente estadística oficial:</strong> ${escapeHtml(sourceFullName)} (${isSurvey ? 'Estimación por encuesta probabilística · IC 90%' : 'Conteo censal exhaustivo'}).</p>
+      <p><strong>Archivo fuente procesado:</strong> ${escapeHtml(payload.datasetFileName ?? 'Datos oficiales precargados')}.</p>
       <p><strong>Universo de referencia:</strong> ${escapeHtml(payload.indicator.referenceUniverse)}.</p>
       <p><strong>Denominador para porcentajes:</strong> ${escapeHtml(payload.indicator.denominatorCode ?? (payload.indicator.derivedFormula ? `Fórmula oficial: ${payload.indicator.derivedFormula}` : 'No aplica (variable de total o promedio)'))}.</p>
       <p><strong>Método de clasificación cartográfica:</strong> ${escapeHtml(methodSpec?.label ?? payload.classificationMethod)}.</p>
-      <p><strong>Tratamiento de valores especiales ITER 2020:</strong> Los valores cero reales (0) se conservan en los cálculos; los asteriscos (*) reservados por confidencialidad estadística del INEGI jamás se convierten a cero y se reportan de forma diferenciada respecto a los datos no disponibles (N/D).</p>
+      <p><strong>Tratamiento de valores especiales:</strong> ${
+        isSurvey
+          ? 'Los valores cero reales (0) se conservan; los municipios censados (*) tienen error de muestreo cero; los registros con muestra insuficiente (MI / **) y no disponibles (NA) jamás se convierten a cero. Rangos oficiales INEGI de coeficiente de variación: Alta (<15%), Moderada (15%–30%) y Baja (≥30%).'
+          : 'Los valores cero reales (0) se conservan en los cálculos; los asteriscos (*) reservados por confidencialidad estadística del INEGI jamás se convierten a cero y se reportan de forma diferenciada respecto a los datos no disponibles (N/D).'
+      }</p>
       ${domainMethodologyHtml}
       ${payload.options.notes ? `<p><strong>Observaciones del analista:</strong> ${escapeHtml(payload.options.notes)}</p>` : ''}
     </section>`
@@ -239,6 +379,8 @@ export function buildHtmlReport(payload: ReportPayload): string {
     header { border-bottom: 2px solid #0e4d64; padding-bottom: 16px; margin-bottom: 24px; }
     h1 { margin: 0 0 6px; font-size: 24px; color: #0f172a; }
     .meta { font-size: 13px; color: #475569; }
+    .survey-banner { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 6px; padding: 12px 14px; font-size: 12.5px; color: #78350f; margin-bottom: 20px; }
+    .precision-strip { margin-top: 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 9px 12px; font-size: 12px; color: #334155; }
     h2 { font-size: 16px; margin: 28px 0 12px; color: #0e4d64; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
     .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
     .kpi { border: 1px solid #e2e8f0; padding: 10px 12px; border-radius: 6px; }
@@ -263,17 +405,18 @@ export function buildHtmlReport(payload: ReportPayload): string {
   <header>
     <h1>${escapeHtml(payload.options.title)}</h1>
     <div class="meta">
-      GeoSOCIAL México · Nivel: ${escapeHtml(levelSpec.label)} · Ámbito: ${escapeHtml(payload.scopeLabel)} · Indicador: ${escapeHtml(payload.indicator.label)} (${escapeHtml(payload.indicator.code)})
+      GeoSOCIAL México · Fuente: ${escapeHtml(payload.dataSource?.acronym ?? 'Censo 2020 (ITER)')} (${isSurvey ? 'Encuesta · IC 90%' : 'Conteo censal'}) · Nivel: ${escapeHtml(levelSpec.label)} · Ámbito: ${escapeHtml(payload.scopeLabel)} · Indicador: ${escapeHtml(payload.indicator.label)} (${escapeHtml(payload.indicator.code)})
       ${payload.options.author ? ` · Elaboró: ${escapeHtml(payload.options.author)}` : ''}
       · Generado: ${escapeHtml(formattedDate)}
     </div>
   </header>
+  ${surveyNoticeHtml}
   ${mapSection}
   ${statsSection}
   ${tableSection}
   ${methodologySection}
   <footer>
-    Documento generado localmente por GeoSOCIAL México con base en Principales resultados por localidad (ITER) del Censo de Población y Vivienda 2020 (INEGI).
+    Documento generado localmente por GeoSOCIAL México con base en ${escapeHtml(sourceFullName)}.
   </footer>
 </body>
 </html>`;

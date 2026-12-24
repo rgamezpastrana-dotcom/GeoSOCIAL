@@ -49,7 +49,7 @@ export function PdfReportStudio({ state, variant }: PdfReportStudioProps) {
     effectiveUnit,
     metricContext,
     activeTabularDataset,
-    tabularDatasets,
+    activeSourceTabularDatasets,
     nationalRecord,
     selectedRecord,
     selectedCvegeo,
@@ -85,6 +85,34 @@ export function PdfReportStudio({ state, variant }: PdfReportStudioProps) {
     temporalDiagnostics,
     activeDataSource,
     isSurveySource,
+    activeMarginacionYear,
+    activePobrezaYear,
+    pobrezaRegionalAggregate,
+    isIdhSource,
+    activeIdhYear,
+    idhRegionalSummary,
+    idhCategoryDistribution,
+    historicalYearFrom,
+    historicalYearTo,
+    historicalChangeMetric,
+    historicalComparisonBundle,
+    isProjectionsSource,
+    projectionYear,
+    projectionGrowthFromYear,
+    projectionGrowthToYear,
+    isMigracionSource,
+    migracionYear,
+    isDiversidadSource,
+    isVitalesSource,
+    vitalesYear,
+    vitalesGeoBasis,
+    vitalesTimeBasis,
+    vitalesSex,
+    vitalesAgeGroup,
+    isInfraSource,
+    isDistribucionSource,
+    activeDistribucionLayer,
+    distribucionZonalResult,
     activePrecisionDetail,
     scopePrecisionSummary,
   } = state;
@@ -130,6 +158,21 @@ export function PdfReportStudio({ state, variant }: PdfReportStudioProps) {
         densityCompareToYear,
         temporalDiagnostics.activeEditionId,
         activeDataSource.id,
+        activeMarginacionYear,
+        activePobrezaYear,
+        activeIdhYear,
+        historicalYearFrom,
+        historicalYearTo,
+        historicalChangeMetric,
+        projectionYear,
+        projectionGrowthFromYear,
+        projectionGrowthToYear,
+        migracionYear,
+        vitalesYear,
+        vitalesGeoBasis,
+        vitalesTimeBasis,
+        vitalesSex,
+        vitalesAgeGroup,
       ].join('|'),
     [
       filter,
@@ -144,6 +187,21 @@ export function PdfReportStudio({ state, variant }: PdfReportStudioProps) {
       densityCompareToYear,
       temporalDiagnostics.activeEditionId,
       activeDataSource.id,
+      activeMarginacionYear,
+      activePobrezaYear,
+      activeIdhYear,
+      historicalYearFrom,
+      historicalYearTo,
+      historicalChangeMetric,
+      projectionYear,
+      projectionGrowthFromYear,
+      projectionGrowthToYear,
+      migracionYear,
+      vitalesYear,
+      vitalesGeoBasis,
+      vitalesTimeBasis,
+      vitalesSex,
+      vitalesAgeGroup,
     ],
   );
 
@@ -176,7 +234,7 @@ export function PdfReportStudio({ state, variant }: PdfReportStudioProps) {
       scopeWeightedMetric,
       ranking,
       filteredRecords,
-      tabularDatasets,
+      tabularDatasets: activeSourceTabularDatasets,
       nationalRecord,
       selectedRecord,
       selectedCvegeo,
@@ -199,6 +257,29 @@ export function PdfReportStudio({ state, variant }: PdfReportStudioProps) {
       activePrecisionDetail,
       scopePrecisionSummary,
       densityAnalysis,
+      activePobrezaYear,
+      pobrezaRegionalAggregate,
+      activeIdhYear,
+      idhRegionalSummary,
+      idhCategoryDistribution,
+      historicalComparisonBundle,
+      isProjectionsSource,
+      projectionYear,
+      projectionGrowthFromYear,
+      projectionGrowthToYear,
+      isMigracionSource,
+      migracionYear,
+      isDiversidadSource,
+      isVitalesSource,
+      vitalesYear,
+      vitalesGeoBasis,
+      vitalesTimeBasis,
+      vitalesSex,
+      vitalesAgeGroup,
+      isInfraSource,
+      isDistribucionSource,
+      distribucionLayerMeta: activeDistribucionLayer,
+      distribucionZonalResult,
       temporalDiagnostics,
       signal,
       onProgress: (p) => setProgress(p),
@@ -220,7 +301,7 @@ export function PdfReportStudio({ state, variant }: PdfReportStudioProps) {
       scopeWeightedMetric,
       ranking,
       filteredRecords,
-      tabularDatasets,
+      activeSourceTabularDatasets,
       nationalRecord,
       selectedRecord,
       selectedCvegeo,
@@ -243,6 +324,29 @@ export function PdfReportStudio({ state, variant }: PdfReportStudioProps) {
       activePrecisionDetail,
       scopePrecisionSummary,
       densityAnalysis,
+      activePobrezaYear,
+      pobrezaRegionalAggregate,
+      activeIdhYear,
+      idhRegionalSummary,
+      idhCategoryDistribution,
+      historicalComparisonBundle,
+      isProjectionsSource,
+      projectionYear,
+      projectionGrowthFromYear,
+      projectionGrowthToYear,
+      isMigracionSource,
+      migracionYear,
+      isDiversidadSource,
+      isVitalesSource,
+      vitalesYear,
+      vitalesGeoBasis,
+      vitalesTimeBasis,
+      vitalesSex,
+      vitalesAgeGroup,
+      isInfraSource,
+      isDistribucionSource,
+      activeDistribucionLayer,
+      distribucionZonalResult,
       temporalDiagnostics,
     ],
   );
@@ -1018,7 +1122,25 @@ export function PdfReportStudio({ state, variant }: PdfReportStudioProps) {
             <div className="rounded-md bg-petrol-900 px-5 py-4 text-white">
               <div className="text-[10px] font-semibold tracking-wider text-sky-200 uppercase">
                 GeoSOCIAL México · {activeDataSource.acronym} ·{' '}
-                {isSurveySource ? 'Estimación por encuesta (IC 90%)' : 'Conteo censal'}
+                {isSurveySource
+                  ? 'Estimación por encuesta (IC 90%)'
+                  : isIdhSource
+                    ? `Índice compuesto PNUD (${activeIdhYear} · sin suma de índices)`
+                    : isProjectionsSource
+                      ? projectionYear <= 2019
+                        ? `Población reconstruida CONAPO (${projectionYear} · Conciliación 1950–2019)`
+                        : `Proyección demográfica CONAPO (${projectionYear} · no es dato censal)`
+                      : isMigracionSource
+                        ? `Intensidad migratoria CONAPO (${migracionYear}) + INEGI Censo 2020 / EIC 2025`
+                        : isDiversidadSource
+                          ? 'Diversidad cultural INPI 2020 + INEGI Etnicidad / INALI · 4 criterios diferenciados'
+                          : isVitalesSource
+                            ? `Estadísticas vitales INEGI (${vitalesYear} · ${vitalesTimeBasis === 'ocurrencia' ? 'Año ocurrencia' : 'Año registro'}) + CONAPO`
+                            : isInfraSource
+                              ? 'Infraestructura, servicios y actividad económica (DENUE · CLUES · SEP · CE 2024)'
+                              : isDistribucionSource
+                                ? `Distribución espacial modelada (${activeDistribucionLayer?.provider ?? 'WorldPop / GHS-POP'} ${activeDistribucionLayer?.year ?? ''} · no censal)`
+                                : 'Fuente estadística oficial'}
               </div>
               <h3 className="mt-1 font-display text-lg font-bold leading-snug">
                 {reportOptions.title || `Reporte Técnico Territorial — ${activeDataSource.acronym}`}
@@ -1063,9 +1185,15 @@ export function PdfReportStudio({ state, variant }: PdfReportStudioProps) {
                     <p className="mt-1 text-[11px] text-slate-600">
                       Se incluirá un mapa en alta resolución generado en lienzo independiente con
                       los polígonos oficiales ({cartographyEditionLabel}), simbología de{' '}
-                      <strong>{classBreaks.length} clases</strong> ({methodSpec?.label}), flecha
-                      norte, escala gráfica en km, mapa de localización nacional y leyenda completa.
-                      Mapa base activo: <strong>{activeBasemap.label}</strong>.
+                      <strong>
+                        {activeIndicator.isOfficialGrade
+                          ? activeIndicator.format === 'categorical_idh'
+                            ? '4 categorías oficiales PNUD (sin recálculo por cuantiles)'
+                            : '5 grados oficiales (sin recálculo por cuantiles)'
+                          : `${classBreaks.length} clases (${methodSpec?.label})`}
+                      </strong>
+                      , flecha norte, escala gráfica en km, mapa de localización nacional y leyenda
+                      completa. Mapa base activo: <strong>{activeBasemap.label}</strong>.
                     </p>
                   </div>
                 )}

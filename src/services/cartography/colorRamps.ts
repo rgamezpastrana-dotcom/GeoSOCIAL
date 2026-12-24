@@ -31,9 +31,20 @@ export const CHOROPLETH_COLOR_RAMPS: ColorRampOption[] = [
     label: 'Turquesa a índigo secuencial',
     colors: ['#eef8f6', '#c5e6e2', '#8bc8c9', '#53a2b4', '#31769c', '#264d7e', '#1a2a57'],
   },
+  {
+    id: 'divergent-growth-crimson-teal',
+    label: 'Divergente cambio temporal (carmesí ↔ verde petróleo)',
+    colors: ['#991b1b', '#dc2626', '#f87171', '#f1f5f9', '#5eead4', '#0d9488', '#0f4c5c'],
+  },
+  {
+    id: 'divergent-amber-petrol',
+    label: 'Divergente variación (terracota ↔ azul petróleo)',
+    colors: ['#9a3412', '#ea580c', '#fdba74', '#f1f5f9', '#7dd3fc', '#0284c7', '#0c4a6e'],
+  },
 ];
 
 export const DEFAULT_COLOR_RAMP_ID = 'petroleum-blue';
+export const DEFAULT_HISTORICAL_DIVERGENT_RAMP_ID = 'divergent-growth-crimson-teal';
 export const NO_DATA_FILL_COLOR = '#e2e8f0';
 
 /**

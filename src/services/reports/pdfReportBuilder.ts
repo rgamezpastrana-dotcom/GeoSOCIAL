@@ -15,6 +15,13 @@ import {
   type MetricResolutionContext,
 } from '../statistics';
 import {
+  classifyIdhOfficialCategory,
+  type HistoricalComparisonBundle,
+  type IdhCategoryDistributionRow,
+  type IdhRegionalSummary,
+  type PobrezaRegionalAggregate,
+} from '../data';
+import {
   generateInterpretiveSummary,
   type InterpretiveSummaryInput,
 } from './interpretiveSummary';
@@ -91,6 +98,48 @@ export interface BuildPdfReportInput {
   activePrecisionDetail?: StatisticalPrecisionDetail | null;
   scopePrecisionSummary?: ScopePrecisionSummary | null;
   densityAnalysis?: DensityAnalysisBundle | null;
+  activePobrezaYear?: number;
+  pobrezaRegionalAggregate?: PobrezaRegionalAggregate | null;
+  activeIdhYear?: number;
+  idhRegionalSummary?: IdhRegionalSummary | null;
+  idhCategoryDistribution?: IdhCategoryDistributionRow[];
+  historicalComparisonBundle?: HistoricalComparisonBundle | null;
+  isProjectionsSource?: boolean;
+  projectionYear?: number;
+  projectionGrowthFromYear?: number;
+  projectionGrowthToYear?: number;
+  isMigracionSource?: boolean;
+  migracionYear?: number;
+  isDiversidadSource?: boolean;
+  isVitalesSource?: boolean;
+  vitalesYear?: number;
+  vitalesGeoBasis?: string;
+  vitalesTimeBasis?: string;
+  vitalesSex?: string;
+  vitalesAgeGroup?: string;
+  isInfraSource?: boolean;
+  isDistribucionSource?: boolean;
+  distribucionLayerMeta?: {
+    provider: string;
+    productLabel: string;
+    year: number;
+    resolutionLabel: string;
+    unitLabel: string;
+    unitKind: string;
+    unitVerificationNote: string;
+  } | null;
+  distribucionZonalResult?: {
+    aoiName: string;
+    aoiMode: string;
+    estimatedPopulation: number;
+    areaKm2: number;
+    densityPerKm2: number;
+    inhabitedAreaPct: number;
+    inhabitedThresholdDensity: number;
+    totalPixelsTouched: number;
+    partialBoundaryPixels: number;
+    fractionalMethodDocumentation: string;
+  } | null;
   temporalDiagnostics?: RuntimeTemporalCompatibilityDiagnostics | null;
   signal?: AbortSignal;
   onProgress?: (progress: PdfGenerationProgress) => void;
@@ -275,6 +324,21 @@ export function buildInterpretiveSummaryInputFromReport(
     dataSource: input.activeDataSource,
     isSurveySource: input.isSurveySource,
     scopePrecisionSummary: input.scopePrecisionSummary,
+    isProjectionsSource: input.isProjectionsSource,
+    projectionYear: input.projectionYear,
+    projectionGrowthFromYear: input.projectionGrowthFromYear,
+    projectionGrowthToYear: input.projectionGrowthToYear,
+    isMigracionSource: input.isMigracionSource,
+    migracionYear: input.migracionYear,
+    isDiversidadSource: input.isDiversidadSource,
+    isVitalesSource: input.isVitalesSource,
+    vitalesYear: input.vitalesYear,
+    vitalesGeoBasis: input.vitalesGeoBasis,
+    vitalesTimeBasis: input.vitalesTimeBasis,
+    vitalesSex: input.vitalesSex,
+    vitalesAgeGroup: input.vitalesAgeGroup,
+    isInfraSource: input.isInfraSource,
+    isDistribucionSource: input.isDistribucionSource,
   };
 }
 
@@ -342,13 +406,33 @@ export async function generateEditorialPdfReport(
   });
 
   const isSurvey = Boolean(input.isSurveySource);
-  const sourceAcronym = input.activeDataSource?.acronym ?? 'INEGI Censo 2020 (ITER)';
-  const sourceFullName = input.activeDataSource
-    ? `${input.activeDataSource.institution}, ${input.activeDataSource.fullName}`
-    : 'INEGI, Censo de Población y Vivienda 2020 (ITER)';
+  const isPobrezaDomain = activeIndicator.domain === 'pobreza_carencias';
+  const isIdhDomain = activeIndicator.domain === 'desarrollo_humano';
+  const isIdhOfficialCat = activeIndicator.format === 'categorical_idh';
+  const pobrezaYear = input.activePobrezaYear ?? 2020;
+  const idhYear = input.activeIdhYear ?? 2020;
+  const pobrezaInstitution = pobrezaYear >= 2022 ? 'INEGI (ENIGH)' : 'CONEVAL';
+  const sourceAcronym = isPobrezaDomain
+    ? `${pobrezaYear >= 2022 ? 'INEGI' : 'CONEVAL'} Pobreza ${pobrezaYear}`
+    : isIdhDomain
+      ? `PNUD IDH ${idhYear}`
+      : (input.activeDataSource?.acronym ?? 'INEGI Censo 2020 (ITER)');
+  const sourceFullName = isPobrezaDomain
+    ? `${pobrezaInstitution}, Medición de la Pobreza Multidimensional ${pobrezaYear}`
+    : isIdhDomain
+      ? `PNUD México, Informe de Desarrollo Humano Municipal 2010–2020 (corte ${idhYear})`
+      : input.activeDataSource
+        ? `${input.activeDataSource.institution}, ${input.activeDataSource.fullName}`
+        : 'INEGI, Censo de Población y Vivienda 2020 (ITER)';
   const sourceNatureLabel = isSurvey
     ? `Estimación por encuesta probabilística (IC ${input.activeDataSource?.confidenceLevelPercent ?? 90}%)`
-    : 'Conteo censal exhaustivo';
+    : isPobrezaDomain
+      ? pobrezaYear >= 2022
+        ? `Estimación oficial de pobreza multidimensional INEGI ${pobrezaYear} (ENIGH; nacional y estatal)`
+        : `Estimación oficial de pobreza municipal y estatal CONEVAL ${pobrezaYear}`
+      : isIdhDomain
+        ? `Índice compuesto oficial PNUD ${idhYear} (promedio regional ponderado por población; sin suma de índices)`
+        : 'Conteo censal exhaustivo';
 
   // 1. Compose independent editorial map plate (if enabled)
   let mapResult: Awaited<ReturnType<typeof composeEditorialPdfMap>> | null = null;
@@ -614,7 +698,11 @@ export async function generateEditorialPdfReport(
     ],
     [
       'Clasificación',
-      `${methodSpec?.label ?? classificationMethod} (${classBreaks.length} clases)`,
+      activeIndicator.isOfficialGrade
+        ? isIdhOfficialCat
+          ? 'Oficial PNUD (4 categorías · sin cuantiles)'
+          : 'Oficial institucional (5 grados · sin cuantiles)'
+        : `${methodSpec?.label ?? classificationMethod} (${classBreaks.length} clases)`,
       'Fecha de emisión',
       dateDisplay,
     ],
@@ -908,6 +996,28 @@ export async function generateEditorialPdfReport(
       }
     }
 
+    if (isPobrezaDomain && input.pobrezaRegionalAggregate && input.pobrezaRegionalAggregate.denominatorSum > 0) {
+      const agg = input.pobrezaRegionalAggregate;
+      statsRows.push([
+        'Total regional (Σ personas numerador)',
+        `${Math.round(agg.numeratorSum).toLocaleString('es-MX')} pers.`,
+        'Porcentaje regional (Σ num. / Σ pob. ref.)',
+        agg.weightedPercentage !== null
+          ? `${agg.weightedPercentage.toFixed(2)}% (Ref.: ${Math.round(agg.denominatorSum).toLocaleString('es-MX')})`
+          : 'No disponible',
+      ]);
+    }
+
+    if (isIdhDomain && input.idhRegionalSummary && !isIdhOfficialCat) {
+      const idhSum = input.idhRegionalSummary;
+      statsRows.push([
+        'Promedio regional ponderado (Σ índice·Pob / Σ Pob)',
+        formatIndicatorValue(idhSum.weightedMean, effectiveFormat),
+        'Regla de agregación PNUD',
+        `Sin suma de índices (Pob. ref.: ${Math.round(idhSum.populationCovered).toLocaleString('es-MX')})`,
+      ]);
+    }
+
     if (stateReference || nationalReference) {
       statsRows.push([
         stateReference ? `Referencia estatal (${stateReference.label})` : 'Referencia estatal',
@@ -949,6 +1059,105 @@ export async function generateEditorialPdfReport(
     });
 
     cursorY = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? cursorY + 50) + 5;
+
+    // Selected municipality/entity dimensional profile table for PNUD Desarrollo Humano
+    if (isIdhDomain && input.selectedRecord) {
+      const sel = input.selectedRecord;
+      const selCat = classifyIdhOfficialCategory(sel.values['IDH']);
+      const fmt3 = (v: number | null | undefined) =>
+        typeof v === 'number' && Number.isFinite(v) ? v.toFixed(3) : 'N/D';
+      const fmtDec = (v: number | null | undefined, suffix = '') =>
+        typeof v === 'number' && Number.isFinite(v)
+          ? `${v.toLocaleString('es-MX', { maximumFractionDigits: 2 })}${suffix}`
+          : 'N/D';
+
+      const profileRows: Array<[string, string, string, string]> = [
+        [
+          'Unidad seleccionada',
+          `${sel.name} (CVEGEO ${sel.cvegeo})`,
+          'Categoría oficial PNUD',
+          selCat ? `${selCat.label} (${selCat.rangeLabel})` : 'N/D',
+        ],
+        [
+          `IDH (${idhYear})`,
+          fmt3(sel.values['IDH']),
+          'Índice de salud (SS)',
+          fmt3(sel.values['IDH_SALUD']),
+        ],
+        [
+          'Índice de educación (SE)',
+          fmt3(sel.values['IDH_EDUC']),
+          'Índice de ingreso (SI)',
+          fmt3(sel.values['IDH_INGRESO']),
+        ],
+        [
+          'Escolaridad promedio / esperada',
+          `${fmtDec(sel.values['IDH_APE'], ' años')} / ${fmtDec(sel.values['IDH_AEE'], ' años')}`,
+          'Ingreso per cápita mensual',
+          typeof sel.values['IDH_ICTPC'] === 'number'
+            ? `$${Math.round(sel.values['IDH_ICTPC']).toLocaleString('es-MX')} MXN`
+            : 'N/D',
+        ],
+      ];
+
+      if (idhYear === 2020) {
+        profileRows.push([
+          'Desigualdad de género (IDG 2020)',
+          fmt3(sel.values['IDG']),
+          'Capacidades municipales (ICFM 2018)',
+          fmt3(sel.values['ICFM']),
+        ]);
+      }
+
+      if (sel.oaxacaDistrict) {
+        profileRows.push([
+          'Distrito PNUD Oaxaca (IDH)',
+          `${sel.oaxacaDistrict.code} - ${sel.oaxacaDistrict.name}`,
+          'Región Oaxaca',
+          sel.oaxacaDistrict.region,
+        ]);
+      }
+
+      ensureSpace(40);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.8);
+      doc.setTextColor(...COLOR_PETROL_MAIN);
+      doc.text(
+        toPdfSafeText(`Perfil dimensional PNUD de la unidad seleccionada (${idhYear})`),
+        MARGIN_MM,
+        cursorY,
+      );
+      cursorY += 3;
+
+      autoTable(doc, {
+        startY: cursorY,
+        margin: { left: MARGIN_MM, right: MARGIN_MM, bottom: MARGIN_MM + FOOTER_RESERVE_MM },
+        showHead: 'everyPage',
+        head: [['Dimensión / Indicador', 'Valor', 'Dimensión / Referencia', 'Valor']],
+        headStyles: {
+          fillColor: COLOR_PETROL_MAIN,
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: 8,
+        },
+        styles: {
+          font: 'helvetica',
+          fontSize: 7.8,
+          cellPadding: { top: 2.1, bottom: 2.1, left: 2.6, right: 2.6 },
+          lineColor: COLOR_BORDER,
+          lineWidth: 0.2,
+          textColor: COLOR_INK_DARK,
+        },
+        alternateRowStyles: {
+          fillColor: COLOR_SURFACE,
+        },
+        body: profileRows.map((row) => row.map((cell) => toPdfSafeText(cell))),
+      });
+
+      cursorY =
+        ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ??
+          cursorY + 34) + 5;
+    }
 
     // Official Statistical Precision Summary Block for EIC 2025 (probabilistic survey)
     if (isSurvey && (input.scopePrecisionSummary || input.activePrecisionDetail)) {
@@ -1263,10 +1472,20 @@ export async function generateEditorialPdfReport(
     const methodBullets: string[] = [
       `Fuente estadística: ${sourceFullName} (${sourceNatureLabel}). Archivo activo: ${datasetFileName ?? 'Datos oficiales precargados'}.`,
       `Fuente cartográfica: ${cartographyEditionLabel}. Vinculación territorial estricta mediante claves oficiales CVEGEO (2 dígitos entidad, 5 municipio, 9 localidad) con ceros iniciales conservados.`,
-      `Simbología y clasificación: método «${methodSpec?.label ?? classificationMethod}» con ${classBreaks.length} intervalos. Mapa base: ${activeBasemap.label} (${activeBasemap.attributionPlain}).`,
-      isSurvey
-        ? `Precisión muestral y valores especiales (EIC 2025): las estimaciones provienen de encuesta probabilística con nivel de confianza del 90%, error estándar (EE) y coeficiente de variación (CV %). Criterios oficiales del INEGI: Alta (CV < 15%), Moderada (15%–30%) y Baja (>= 30%). Los municipios censados (*) poseen error de muestreo cero; los registros con muestra insuficiente (MI / **) y no disponibles (NA) jamás se sustituyen por cero.`
-        : `Integridad de datos censales: el valor cero (0) representa magnitud real nula; el asterisco (*) indica supresión por confidencialidad estadística del INEGI; N/D indica ausencia de dato. Ningún registro confidencial o no disponible se sustituye por cero.`,
+      `Simbología y clasificación: ${
+        activeIndicator.isOfficialGrade
+          ? isIdhOfficialCat
+            ? 'clasificación oficial PNUD en 4 categorías (Bajo <0.550, Medio 0.550–0.699, Alto 0.700–0.799 y Muy alto >=0.800) sin recálculo por cuantiles'
+            : 'clasificación oficial institucional en 5 grados (Muy bajo, Bajo, Medio, Alto y Muy alto) sin recálculo por cuantiles'
+          : `método «${methodSpec?.label ?? classificationMethod}» con ${classBreaks.length} intervalos`
+      }. Mapa base: ${activeBasemap.label} (${activeBasemap.attributionPlain}).`,
+      activeIndicator.domain === 'marginacion_rezago'
+        ? `Metodología institucional (Marginación y rezago social): se conservan exactamente los cinco grados oficiales publicados por CONAPO (DP2; Dalenius y Hodges 2010–2020 y mediana L1 en 2025) y CONEVAL (IRS por ACP; Dalenius y Hodges 2000–2020). Los índices sintéticos IM/IMN e IRS no son comparables por resta directa entre ediciones; los cambios temporales deben evaluarse sobre indicadores porcentuales de carencias (Δ pp) y matrices 5×5 de transición de grados.`
+        : isIdhDomain
+          ? `Metodología PNUD México (Informe de Desarrollo Humano Municipal 2010–2020): el IDH es la media geométrica de los subíndices de salud, educación e ingreso (escala 0–1) y se clasifica en cuatro categorías fijas (Bajo <0.550, Medio 0.550–0.699, Alto 0.700–0.799 y Muy alto >=0.800) sin recálculo por cuantiles. Los valores estatales y regionales se obtienen estrictamente como promedio ponderado por población (Σ índice × Población / Σ Población) y nunca mediante suma de índices municipales. Para Oaxaca, el IDH se estima en 30 distritos oficiales; el IDG municipal se publica para el corte 2020.`
+          : isSurvey
+            ? `Precisión muestral y valores especiales (EIC 2025): las estimaciones provienen de encuesta probabilística con nivel de confianza del 90%, error estándar (EE) y coeficiente de variación (CV %). Criterios oficiales del INEGI: Alta (CV < 15%), Moderada (15%–30%) y Baja (>= 30%). Los municipios censados (*) poseen error de muestreo cero; los registros con muestra insuficiente (MI / **) y no disponibles (NA) jamás se sustituyen por cero.`
+            : `Integridad de datos censales: el valor cero (0) representa magnitud real nula; el asterisco (*) indica supresión por confidencialidad estadística del INEGI; N/D indica ausencia de dato. Ningún registro confidencial o no disponible se sustituye por cero.`,
     ];
     if (isSurvey && filter.level === 'localidad') {
       methodBullets.push(
@@ -1286,6 +1505,58 @@ export async function generateEditorialPdfReport(
             ? input.temporalDiagnostics.partialCoverage.reason
             : 'Ninguna población histórica se divide entre superficies municipales con delimitación modificada.'
         }`,
+      );
+    }
+    if (input.historicalComparisonBundle) {
+      const hb = input.historicalComparisonBundle;
+      methodBullets.push(
+        `Análisis histórico y temporal (${hb.yearFrom}–${hb.yearTo}, Δt = ${hb.elapsedYears.toFixed(2)} años exactos): ${hb.editionFrom.label} frente a ${hb.editionTo.label}. Se emplea rampa divergente centrada en cero (carmesí = disminución, neutro = estabilidad, petróleo = incremento). ${hb.compatibleCount.toLocaleString('es-MX')} unidades compatibles y ${hb.incompatibleRecords.length.toLocaleString('es-MX')} unidades excluidas automáticamente por creación, segregación, modificación de límites o ausencia de dato oficial. ${hb.indicatorComparability.reason}`,
+      );
+    }
+    if (input.isProjectionsSource && input.projectionYear) {
+      const phaseTxt =
+        input.projectionYear <= 2019
+          ? 'Población reconstruida (Conciliación Demográfica 1950–2019)'
+          : 'Proyección demográfica prospectiva (Proyecciones 2020–2070 — NO constituye dato censal observado del INEGI)';
+      const growthTxt =
+        input.projectionGrowthFromYear && input.projectionGrowthToYear
+          ? ` Periodo de análisis de crecimiento: ${input.projectionGrowthFromYear}–${input.projectionGrowthToYear}.`
+          : '';
+      methodBullets.push(
+        `Proyecciones demográficas municipales CONAPO 1990–2040 (SGCONAPO, 2024): año de referencia ${input.projectionYear} a mitad de año (1 de julio) — ${phaseTxt}.${growthTxt} Valores oficiales publicados por CONAPO para 2,475 municipios (marco municipal 2022). Portal oficial: https://www.gob.mx/conapo/documentos/reconstruccion-y-proyecciones-de-la-poblacion-de-los-municipios-de-mexico-1990-2040.`,
+      );
+    }
+    if (input.isMigracionSource) {
+      methodBullets.push(
+        `Migración e intensidad migratoria (CONAPO 2000–2020 + INEGI Censo 2020 / EIC 2025): corte IIM activo ${input.migracionYear ?? 2020}. Los seis grados oficiales (Nulo, Muy bajo, Bajo, Medio, Alto y Muy alto) y el índice DP2 (polaridad: menor valor = mayor intensidad migratoria) provienen de CONAPO (https://www.gob.mx/conapo/documentos/indices-de-intensidad-migratoria-mexico-estados-unidos-2020). Los flujos de migración interna, internacional, de retorno y causas provienen de los tabulados oficiales de Migración (04_migracion) del Censo 2020 del INEGI, complementados con el corte probabilístico de la Encuesta Intercensal 2025 (IC 90%).`,
+      );
+    }
+    if (input.isDiversidadSource) {
+      methodBullets.push(
+        `Diversidad cultural, pueblos indígenas y afromexicano (INPI 2020 + INEGI Censo 2020 / EIC 2025 + INALI): fuente oficial INPI (https://www.inpi.gob.mx/indicadores2020/) y tabulados de Etnicidad (05_etnicidad) del INEGI. Se separan estrictamente cuatro universos no equivalentes: (1) hablantes de lengua indígena 3+ años (criterio lingüístico censal), (2) población indígena por criterio de hogar (INPI), (3) población indígena por autoadscripción 3+ años (Muestra Censal 2020, IC 90%, conservando «MI» en municipios con muestra insuficiente: 04012, 07125 y 29048 sin asignar cero) y (4) población afromexicana o afrodescendiente. Las tipologías municipales oficiales del INPI (4 indígenas y 5 afromexicanas) se conservan sin recálculo por cuantiles.`,
+      );
+    }
+    if (input.isVitalesSource) {
+      methodBullets.push(
+        `Estadísticas vitales y dinámica poblacional (INEGI ENR, EDR, EMAT y ED 2019–2025 + denominadores CONAPO 1990–2040): año activo ${input.vitalesYear ?? 2024}, criterio temporal ${input.vitalesTimeBasis === 'ocurrencia' ? 'año de ocurrencia' : 'año de registro'}, criterio geográfico de conteo ${input.vitalesGeoBasis ?? 'residencia'}. Las tasas demográficas (por 1,000 hab., por 1,000 nacimientos vivos en TMI y por 100,000 hab. en causas CIE-10) se calculan exclusivamente sobre municipio de residencia habitual para mantener compatibilidad estricta con la población media CONAPO, distinguiéndolo del municipio de ocurrencia y de registro. En municipios con menos de 10,000 habitantes o menos de 20 eventos se advierte inestabilidad estadística por varianza Poisson (RSE = 100 / √eventos). Fuentes oficiales: https://www.inegi.org.mx/programas/natalidad/, https://www.inegi.org.mx/programas/edr/, https://www.inegi.org.mx/programas/nupcialidad/ y https://www.gob.mx/conapo/.`,
+      );
+    }
+    if (input.isInfraSource) {
+      methodBullets.push(
+        `Infraestructura, servicios y actividad económica (INEGI DENUE y Censos Económicos 2024 · DGIS CLUES · SEP CCT · ITER 2020): integra unidades médicas en operación (CLUES), escuelas activas (SEP), establecimientos de comercio, industria y servicios (DENUE) y resultados de los Censos Económicos 2024. Las tasas por población (escuelas por 1,000 hab. y unidades de salud por 10,000 hab.) utilizan población base del ITER 2020. Todas las distancias al establecimiento más cercano y las coberturas poblacionales por áreas de influencia (buffers de 1 a 50 km) corresponden estrictamente a cálculos geodésicos en línea recta (Haversine WGS84) y NO deben interpretarse como distancias viales ni tiempos reales de desplazamiento por carretera. Fuentes oficiales: https://www.inegi.org.mx/app/mapa/denue/, https://www.dgis.salud.gob.mx/contenidos/intercambio/clues_gobmx.html y https://www.inegi.org.mx/programas/ce/2024/.`,
+      );
+    }
+    if (input.isDistribucionSource) {
+      const lm = input.distribucionLayerMeta;
+      const zr = input.distribucionZonalResult;
+      const layerDesc = lm
+        ? `${lm.provider} — ${lm.productLabel} (${lm.year}, ${lm.resolutionLabel}, unidades verificadas: ${lm.unitLabel} [${lm.unitKind}]). ${lm.unitVerificationNote}`
+        : 'WorldPop y Copernicus / EC JRC GHS-POP R2023A en formato Cloud Optimized GeoTIFF (COG).';
+      const zonalDesc = zr
+        ? ` Área de interés activa (${zr.aoiMode}): ${zr.aoiName} — Población estimada modelada: ${Math.round(zr.estimatedPopulation).toLocaleString('es-MX')} hab.; superficie geodésica WGS84: ${zr.areaKm2.toLocaleString('es-MX', { maximumFractionDigits: 2 })} km²; densidad modelada: ${zr.densityPerKm2.toFixed(1)} hab./km²; superficie habitada (umbral >= ${zr.inhabitedThresholdDensity} hab./km²): ${zr.inhabitedAreaPct.toFixed(2)}%; píxeles intersectados: ${zr.totalPixelsTouched.toLocaleString('es-MX')} (${zr.partialBoundaryPixels.toLocaleString('es-MX')} parciales en borde). ${zr.fractionalMethodDocumentation}`
+        : '';
+      methodBullets.push(
+        `Distribución espacial de la población (ESTIMACIÓN POBLACIONAL MODELADA — no equivale a conteo censal directo del INEGI): ${layerDesc}${zonalDesc} Fuentes oficiales: https://hub.worldpop.org/ y https://human-settlement.emergency.copernicus.eu/download.php?ds=pop.`,
       );
     }
     if (options.notes.trim()) {

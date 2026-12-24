@@ -54,6 +54,16 @@ export function buildIndicatorsForDataSource(
   iterTabularDatasets: Partial<Record<CensusTerritorialScope, LoadedTabularDataset>>,
   externalDatasetsByLevel?: Partial<Record<TerritorialLevel, LoadedExternalDataset>>,
   eic2025Indicators?: IndicatorDefinition[],
+  marginacionIndicators?: IndicatorDefinition[],
+  pobrezaIndicators?: IndicatorDefinition[],
+  idhIndicators?: IndicatorDefinition[],
+  historicalIndicators?: IndicatorDefinition[],
+  projectionsIndicators?: IndicatorDefinition[],
+  migracionIndicators?: IndicatorDefinition[],
+  diversidadIndicators?: IndicatorDefinition[],
+  vitalesIndicators?: IndicatorDefinition[],
+  infraestructuraIndicators?: IndicatorDefinition[],
+  distribucionIndicators?: IndicatorDefinition[],
 ): IndicatorDefinition[] {
   if (source.id === 'inegi_iter_2020') {
     const base = [...CENSUS_2020_INDICATORS];
@@ -77,6 +87,86 @@ export function buildIndicatorsForDataSource(
 
   if (source.id === 'inegi_intercensal_2025' && eic2025Indicators && eic2025Indicators.length > 0) {
     return eic2025Indicators;
+  }
+
+  if (
+    (source.id === 'conapo' || source.id === 'coneval') &&
+    marginacionIndicators &&
+    marginacionIndicators.length > 0
+  ) {
+    return marginacionIndicators;
+  }
+
+  if (
+    source.id === 'pobreza_coneval_inegi' &&
+    pobrezaIndicators &&
+    pobrezaIndicators.length > 0
+  ) {
+    return pobrezaIndicators;
+  }
+
+  if (
+    source.id === 'pnud_idh_2010_2020' &&
+    idhIndicators &&
+    idhIndicators.length > 0
+  ) {
+    return idhIndicators;
+  }
+
+  if (
+    source.id === 'inegi_historico_1990_2025' &&
+    historicalIndicators &&
+    historicalIndicators.length > 0
+  ) {
+    return historicalIndicators;
+  }
+
+  if (
+    source.id === 'conapo_proyecciones_1990_2040' &&
+    projectionsIndicators &&
+    projectionsIndicators.length > 0
+  ) {
+    return projectionsIndicators;
+  }
+
+  if (
+    source.id === 'conapo_migracion_2000_2020' &&
+    migracionIndicators &&
+    migracionIndicators.length > 0
+  ) {
+    return migracionIndicators;
+  }
+
+  if (
+    source.id === 'inpi_diversidad_2020' &&
+    diversidadIndicators &&
+    diversidadIndicators.length > 0
+  ) {
+    return diversidadIndicators;
+  }
+
+  if (
+    source.id === 'inegi_vitales_2019_2025' &&
+    vitalesIndicators &&
+    vitalesIndicators.length > 0
+  ) {
+    return vitalesIndicators;
+  }
+
+  if (
+    source.id === 'infraestructura_servicios_economia' &&
+    infraestructuraIndicators &&
+    infraestructuraIndicators.length > 0
+  ) {
+    return infraestructuraIndicators;
+  }
+
+  if (
+    source.id === 'distribucion_espacial_poblacion' &&
+    distribucionIndicators &&
+    distribucionIndicators.length > 0
+  ) {
+    return distribucionIndicators;
   }
 
   const defaultDomain: CensusDomain = source.thematicModules[0]?.id ?? 'demografia';

@@ -33,10 +33,21 @@ function featureBBoxToWsen(fb: FeatureBBox): WsenBBox {
 
 function resolveColorForValue(val: number, breaks: ClassBreak[]): string | null {
   if (breaks.length === 0 || !Number.isFinite(val)) return null;
+  if (breaks[0]?.isOfficialGrade) {
+    const code = Math.round(val);
+    const exact = breaks.find((b) => b.min === code);
+    return exact ? exact.color : null;
+  }
   for (let i = 0; i < breaks.length; i += 1) {
     const b = breaks[i];
     const isLast = i === breaks.length - 1;
-    if (isLast ? val >= b.min && val <= b.max : val >= b.min && val < b.max) {
+    if (
+      b.min === b.max
+        ? val === b.min
+        : isLast
+          ? val >= b.min && val <= b.max
+          : val >= b.min && val < b.max
+    ) {
       return b.color;
     }
   }
@@ -1124,8 +1135,20 @@ function drawEditorialMarginalia(
   ctx.fillText(`Unidad: ${input.effectiveUnit}`, x + pad, cursorY);
   cursorY += 14;
 
+  const isOfficialGrade = Boolean(
+    input.indicator.isOfficialGrade || input.classBreaks[0]?.isOfficialGrade,
+  );
+  const isIdhOfficialCat = input.indicator.format === 'categorical_idh';
   const methodSpec = CLASSIFICATION_METHODS.find((m) => m.id === input.classificationMethod);
-  ctx.fillText(`Método: ${methodSpec?.label ?? input.classificationMethod}`, x + pad, cursorY);
+  ctx.fillText(
+    isOfficialGrade
+      ? isIdhOfficialCat
+        ? 'Clasificación: Oficial PNUD (4 categorías · sin cuantiles)'
+        : 'Clasificación: Oficial (5 grados · sin cuantiles)'
+      : `Método: ${methodSpec?.label ?? input.classificationMethod}`,
+    x + pad,
+    cursorY,
+  );
   cursorY += 18;
 
   // 2. Class breaks swatches
@@ -1228,7 +1251,13 @@ function drawEditorialMarginalia(
   ctx.fillStyle = '#334155';
   ctx.font = '500 9px Inter, system-ui, sans-serif';
   const sourceLine = input.sourceLabel
-    ? `Datos: ${input.sourceLabel}${input.isSurveySource ? ' (Encuesta · IC 90%)' : ' (Conteo censal)'}`
+    ? `Datos: ${input.sourceLabel}${
+        input.isSurveySource
+          ? ' (Encuesta · IC 90%)'
+          : input.indicator.domain === 'marginacion_rezago'
+            ? ' (Índice oficial)'
+            : ' (Conteo censal)'
+      }`
     : 'Datos: INEGI, Censo 2020 (ITER)';
   const metaItems = [
     `Cartografía: ${input.cartographyEditionLabel}`,

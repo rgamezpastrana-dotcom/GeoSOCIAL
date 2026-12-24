@@ -556,10 +556,22 @@ export function resolveChoroplethColor(
     return NO_DATA_FILL_COLOR;
   }
 
+  if (breaks[0]?.isOfficialGrade) {
+    const code = Math.round(value);
+    const exact = breaks.find((b) => b.min === code);
+    return exact ? exact.color : NO_DATA_FILL_COLOR;
+  }
+
   for (let i = 0; i < breaks.length; i += 1) {
     const current = breaks[i];
     const isLast = i === breaks.length - 1;
-    if (isLast ? value >= current.min && value <= current.max : value >= current.min && value < current.max) {
+    if (
+      current.min === current.max
+        ? value === current.min
+        : isLast
+          ? value >= current.min && value <= current.max
+          : value >= current.min && value < current.max
+    ) {
       return current.color;
     }
   }

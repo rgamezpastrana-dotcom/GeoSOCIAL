@@ -178,18 +178,22 @@ export function buildJsonReport(payload: ReportPayload): string {
         universoReferencia: payload.indicator.referenceUniverse,
         denominadorPorcentaje: payload.indicator.denominatorCode,
       },
-      metodoClasificacion: payload.classificationMethod,
+      metodoClasificacion: payload.indicator.isOfficialGrade
+        ? 'clasificacion_oficial_institucional_5_grados'
+        : payload.classificationMethod,
       mapaBase: payload.basemapLabel ?? 'OpenStreetMap',
       atribucionCartografica: payload.basemapAttribution ?? '© OpenStreetMap contributors',
       archivoFuente: payload.datasetFileName ?? 'Sin archivo cargado',
       notaMetodologicaTematica:
         isDensityOrSurfaceIndicator(payload.indicator.code)
           ? `Superficies calculadas mediante método geodésico elipsoidal WGS84 sobre polígonos originales sin simplificar del Marco Geoestadístico INEGI (sin EPSG:3857). En conjuntos municipales la densidad regional se calcula como Σ POBTOT / Σ Superficie y nunca como promedio simple.${isSurvey ? ' La densidad poblacional hereda el coeficiente de variación (CV %) de la estimación de población total (POBTOT).' : ''} Las localidades puntuales sin polígono válido permanecen como N/D.`
-          : payload.indicator.domain === 'salud'
-            ? `La afiliación a servicios de salud en ${sourceFullName} mide derechohabiencia declarada; no constituye una medición directa de calidad ni de disponibilidad efectiva de atención médica. Las instituciones no son mutuamente excluyentes.`
-            : payload.indicator.domain === 'economia'
-              ? `Los indicadores económicos de ${sourceFullName} miden exclusivamente condición de actividad económica y ocupación laboral. No se infieren ni estiman ingresos, salarios, pobreza multidimensional ni PIB.`
-              : undefined,
+          : payload.indicator.domain === 'marginacion_rezago'
+            ? `Clasificación oficial publicada por ${payload.dataSource?.institution ?? 'CONAPO / CONEVAL'}. Los cinco grados (Muy bajo, Bajo, Medio, Alto y Muy alto) se conservan íntegros sin recálculo por cuantiles. Los índices sintéticos IM/IMN e IRS no deben restarse directamente entre ediciones; la evolución temporal se analiza mediante carencias porcentuales comparables (Δ pp) y matrices 5×5 de transición.`
+            : payload.indicator.domain === 'salud'
+              ? `La afiliación a servicios de salud en ${sourceFullName} mide derechohabiencia declarada; no constituye una medición directa de calidad ni de disponibilidad efectiva de atención médica. Las instituciones no son mutuamente excluyentes.`
+              : payload.indicator.domain === 'economia'
+                ? `Los indicadores económicos de ${sourceFullName} miden exclusivamente condición de actividad económica y ocupación laboral. No se infieren ni estiman ingresos, salarios, pobreza multidimensional ni PIB.`
+                : undefined,
     },
     estadisticaDescriptiva: payload.options.includeDescriptiveStats ? payload.statistics : undefined,
     resumenPrecisionEstadistica: isSurvey ? payload.scopePrecisionSummary ?? undefined : undefined,
@@ -344,21 +348,33 @@ export function buildHtmlReport(payload: ReportPayload): string {
 
   const domainMethodologyHtml = isDensityInd
     ? `<p><strong>Metodología de superficie y densidad poblacional:</strong> Las superficies territoriales se calculan mediante método geodésico elipsoidal WGS84 a partir de los polígonos originales sin simplificar del Marco Geoestadístico INEGI (sin emplear geometrías simplificadas ni Web Mercator EPSG:3857). Para conjuntos de municipios o regiones, la densidad regional se obtiene dividiendo la población acumulada entre la superficie territorial total (Σ POBTOT / Σ Superficie) y nunca promediando densidades municipales. Las localidades representadas únicamente mediante puntos geográficos conservan valor N/D.</p>`
-    : payload.indicator.domain === 'salud'
-      ? `<p><strong>Precaución metodológica (Salud):</strong> Las variables de afiliación a servicios de salud registran derechohabiencia declarada y <strong>no deben interpretarse como una medición directa de la calidad ni de la disponibilidad efectiva de atención médica</strong>. Una persona puede declarar afiliación a más de una institución.</p>`
-      : payload.indicator.domain === 'economia'
-        ? `<p><strong>Alcance metodológico (Economía y empleo):</strong> Los cálculos emplean denominadores oficiales de la fuente seleccionada. No contienen ni permiten inferir ingresos, salarios, pobreza o PIB; dichas temáticas corresponden a fuentes institucionales independientes (CONEVAL, Censos Económicos).</p>`
-        : '';
+    : payload.indicator.domain === 'marginacion_rezago'
+      ? `<p><strong>Metodología oficial (Marginación y rezago social):</strong> Se conservan las cinco categorías cartográficas oficiales publicadas por CONAPO y CONEVAL (Muy bajo, Bajo, Medio, Alto y Muy alto) sin recálculo mediante cuantiles. Los puntajes sintéticos (IM/IMN DP2 e IRS por ACP) no deben restarse aritméticamente entre ediciones; la evolución temporal se analiza mediante porcentajes de carencias comparables (Δ pp) y matrices 5×5 de transición.</p>`
+      : payload.indicator.domain === 'salud'
+        ? `<p><strong>Precaución metodológica (Salud):</strong> Las variables de afiliación a servicios de salud registran derechohabiencia declarada y <strong>no deben interpretarse como una medición directa de la calidad ni de la disponibilidad efectiva de atención médica</strong>. Una persona puede declarar afiliación a más de una institución.</p>`
+        : payload.indicator.domain === 'economia'
+          ? `<p><strong>Alcance metodológico (Economía y empleo):</strong> Los cálculos emplean denominadores oficiales de la fuente seleccionada. No contienen ni permiten inferir ingresos, salarios, pobreza o PIB; dichas temáticas corresponden a fuentes institucionales independientes (CONEVAL, Censos Económicos).</p>`
+          : '';
 
   const methodologySection = payload.options.includeMethodologyNotes
     ? `
     <section>
       <h2>Notas metodológicas y procedencia</h2>
-      <p><strong>Fuente estadística oficial:</strong> ${escapeHtml(sourceFullName)} (${isSurvey ? 'Estimación por encuesta probabilística · IC 90%' : 'Conteo censal exhaustivo'}).</p>
+      <p><strong>Fuente estadística oficial:</strong> ${escapeHtml(sourceFullName)} (${
+        isSurvey
+          ? 'Estimación por encuesta probabilística · IC 90%'
+          : payload.indicator.domain === 'marginacion_rezago'
+            ? 'Clasificación e índices oficiales institucionales'
+            : 'Conteo censal exhaustivo'
+      }).</p>
       <p><strong>Archivo fuente procesado:</strong> ${escapeHtml(payload.datasetFileName ?? 'Datos oficiales precargados')}.</p>
       <p><strong>Universo de referencia:</strong> ${escapeHtml(payload.indicator.referenceUniverse)}.</p>
       <p><strong>Denominador para porcentajes:</strong> ${escapeHtml(payload.indicator.denominatorCode ?? (payload.indicator.derivedFormula ? `Fórmula oficial: ${payload.indicator.derivedFormula}` : 'No aplica (variable de total o promedio)'))}.</p>
-      <p><strong>Método de clasificación cartográfica:</strong> ${escapeHtml(methodSpec?.label ?? payload.classificationMethod)}.</p>
+      <p><strong>Método de clasificación cartográfica:</strong> ${escapeHtml(
+        payload.indicator.isOfficialGrade
+          ? 'Clasificación oficial institucional (5 grados publicados; sin recálculo por cuantiles)'
+          : (methodSpec?.label ?? payload.classificationMethod),
+      )}.</p>
       <p><strong>Tratamiento de valores especiales:</strong> ${
         isSurvey
           ? 'Los valores cero reales (0) se conservan; los municipios censados (*) tienen error de muestreo cero; los registros con muestra insuficiente (MI / **) y no disponibles (NA) jamás se convierten a cero. Rangos oficiales INEGI de coeficiente de variación: Alta (<15%), Moderada (15%–30%) y Baja (≥30%).'

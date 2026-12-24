@@ -399,6 +399,26 @@ export function computeScopeWeightedMetric(
 ): number | null {
   const effectiveMode = getEffectiveValueMode(indicator, requestedMode);
 
+  // Human Development & Inequality (PNUD): NEVER sum municipal indices for regional/state values.
+  // Compute strictly population-weighted mean: Σ(index_i × IDH_POB_i) / Σ(IDH_POB_i).
+  if (
+    indicator.domain === 'desarrollo_humano' &&
+    indicator.code !== 'IDH_POB' &&
+    indicator.code !== 'IDH_CAT'
+  ) {
+    let weightedSum = 0;
+    let popSum = 0;
+    for (const rec of records) {
+      const val = rec.values[indicator.code];
+      const pop = rec.values['IDH_POB'];
+      if (typeof val === 'number' && Number.isFinite(val) && typeof pop === 'number' && pop > 0) {
+        weightedSum += val * pop;
+        popSum += pop;
+      }
+    }
+    return popSum > 0 ? weightedSum / popSum : null;
+  }
+
   if (effectiveMode === 'percentage' && indicator.denominatorCode) {
     let numSum = 0;
     let denSum = 0;
@@ -691,6 +711,8 @@ export function computeResolvedTerritorialRanking(
       shareOfTotal,
       denominatorPercentage,
       samplingStatus: record.samplingStatus,
+      officialGradeLabel: record.officialGradeLabel ?? null,
+      imputedNeighborMean: record.imputedNeighborMean,
       precision:
         effectiveMode === 'absolute'
           ? resolveRecordPrecision(record, indicator.code)

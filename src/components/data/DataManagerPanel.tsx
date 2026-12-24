@@ -96,7 +96,15 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
     inegi_intercensal_2025: 'municipio',
     coneval: 'municipio',
     conapo: 'municipio',
-    inegi_censos_economicos: 'municipio',
+    pobreza_coneval_inegi: 'municipio',
+    pnud_idh_2010_2020: 'municipio',
+    inegi_historico_1990_2025: 'municipio',
+    conapo_proyecciones_1990_2040: 'municipio',
+    conapo_migracion_2000_2020: 'municipio',
+    inpi_diversidad_2020: 'municipio',
+    inegi_vitales_2019_2025: 'municipio',
+    infraestructura_servicios_economia: 'municipio',
+    distribucion_espacial_poblacion: 'entidad',
   });
   const [busyKind, setBusyKind] = useState<
     'unified' | 'tabular' | 'cartography' | ExternalInstitutionalSourceId | null
@@ -457,7 +465,14 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
               </p>
             </div>
             <div className="text-[11px] font-mono text-slate-600 whitespace-nowrap shrink-0">
-              {1 + Object.keys(externalDatasets).length}/{dataSourcesCatalog.length} fuentes con datos
+              {
+                dataSourcesCatalog.filter(
+                  (src) =>
+                    src.availabilityStatus === 'available' ||
+                    Boolean(externalDatasets[src.id as ExternalInstitutionalSourceId]),
+                ).length
+              }
+              /{dataSourcesCatalog.length} fuentes con datos
             </div>
           </div>
 
@@ -472,7 +487,8 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
               const loadedLevelEntries = Object.entries(loadedByLevel) as Array<
                 [TerritorialLevel, NonNullable<(typeof loadedByLevel)[TerritorialLevel]>]
               >;
-              const hasData = isDefaultIter || loadedLevelEntries.length > 0;
+              const isHostedAvailable = src.availabilityStatus === 'available';
+              const hasData = isDefaultIter || isHostedAvailable || loadedLevelEntries.length > 0;
               const isBusy = externalId !== null && busyKind === externalId;
 
               return (
@@ -498,8 +514,9 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
                             </span>
                           ) : hasData ? (
                             <span className="rounded bg-sci-green-100 px-1.5 py-0.5 text-[10px] font-semibold text-sci-green-800">
-                              Integrada ({loadedLevelEntries.length} nivel
-                              {loadedLevelEntries.length === 1 ? '' : 'es'})
+                              {loadedLevelEntries.length > 0
+                                ? `Integrada (${loadedLevelEntries.length} nivel${loadedLevelEntries.length === 1 ? '' : 'es'})`
+                                : 'Integrada · Disponible bajo demanda'}
                             </span>
                           ) : (
                             <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
@@ -569,9 +586,17 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
                             ? '200+ variables censales oficiales ITER 2020 y derivados geodésicos (demografía, densidad, educación, economía, salud, vivienda, hogares, servicios y conectividad).'
                             : src.id === 'inegi_intercensal_2025'
                               ? '341 indicadores oficiales EIC 2025 + densidad MG 2025 en 12 módulos (población/edad, fecundidad, migración, educación, indígena/afromexicana, discapacidad, salud, actividad económica, hogares, vivienda, servicios básicos, bienes y conectividad) con EE, IC 90% y CV.'
-                              : src.plannedIndicators
-                                  .map((ind) => `${ind.code} (${ind.shortLabel})`)
-                                  .join(' · ')}
+                              : src.id === 'conapo'
+                                ? 'Índices de Marginación 2010, 2015, 2020 y 2025 (DP2): IM, IMN (0–100), Grado oficial de marginación (5 categorías Dalenius y Hodges sin recálculo), rezago educativo, carencias de servicios, pisos de tierra, hacinamiento (VHAC), distribución poblacional e ingresos.'
+                                : src.id === 'coneval'
+                                  ? 'Índice de Rezago Social 2000, 2005, 2010, 2015 y 2020 (entidades, municipios y 108,149 localidades 2020): IRS, Grado oficial de rezago social (5 categorías), rezago educativo, carencia de salud, vivienda, servicios básicos y equipamiento.'
+                                  : src.id === 'pobreza_coneval_inegi'
+                                    ? '16 indicadores oficiales de pobreza multidimensional, moderada, extrema, vulnerabilidad, 6 carencias sociales y líneas de pobreza por ingresos (LPI y LPEI) en personas y porcentaje: CONEVAL 2010, 2015 y 2020 (entidades y municipios) + INEGI 2022 y 2024 (nacional y entidades federativas, ENIGH).'
+                                    : src.id === 'pnud_idh_2010_2020'
+                                      ? 'Informe de Desarrollo Humano Municipal 2010–2020 (PNUD México): IDH, 4 categorías oficiales PNUD (Bajo, Medio, Alto, Muy alto), subíndices de salud, educación e ingreso (2010, 2015 y 2020), Índice de Desigualdad de Género (IDG 2020), brechas por sexo, escolaridad, ingreso per cápita e ICFM.'
+                                      : src.plannedIndicators
+                                          .map((ind) => `${ind.code} (${ind.shortLabel})`)
+                                          .join(' · ')}
                         </dd>
                       </div>
                       <div className="sm:col-span-2">

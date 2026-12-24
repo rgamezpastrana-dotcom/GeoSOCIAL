@@ -1,0 +1,635 @@
+{
+  "schemaVersion": "1.0.0",
+  "sourceId": "inpi_diversidad_2020",
+  "title": "Indicadores Socioeconómicos de los Pueblos Indígenas y Afromexicano (INPI 2020) y Etnicidad (INEGI 2020–2025)",
+  "institutions": [
+    "Instituto Nacional de los Pueblos Indígenas (INPI)",
+    "Instituto Nacional de Estadística y Geografía (INEGI)"
+  ],
+  "officialUrls": {
+    "inpiIndicadores2020": "https://www.inpi.gob.mx/indicadores2020/",
+    "inegiCenso2020": "https://www.inegi.org.mx/programas/ccpv/2020/",
+    "inegiEic2025": "https://www.inegi.org.mx/programas/eic/2025/",
+    "inaliCatalogo": "http://site.inali.gob.mx/pdf/catalogo_lenguas_indigenas.pdf"
+  },
+  "referenceYear": 2020,
+  "entityCount": 32,
+  "municipalityCount": 2469,
+  "pueblosCount": 72,
+  "insufficientSampleAutoadscripcion": [
+    {
+      "cvegeo": "04012",
+      "name": "Seybaplaya",
+      "entityName": "Campeche"
+    },
+    {
+      "cvegeo": "07125",
+      "name": "Honduras de la Sierra",
+      "entityName": "Chiapas"
+    },
+    {
+      "cvegeo": "29048",
+      "name": "La Magdalena Tlaltelulco",
+      "entityName": "Tlaxcala"
+    }
+  ],
+  "nationalConceptualComparison": {
+    "hablantesLenguaIndigena3ymas": 7364645,
+    "pctHablantesLenguaIndigena": 6.14,
+    "poblacionIndigenaEnHogares": 11979483,
+    "pctPoblacionIndigenaEnHogares": 9.51,
+    "poblacionIndigenaAutoadscrita3ymas": 23229089,
+    "pctPoblacionIndigenaAutoadscrita": 19.41,
+    "poblacionAfromexicana": 2576213,
+    "pctPoblacionAfromexicana": 2.04
+  },
+  "typologyAggregatesIndigena": [
+    {
+      "code": 4,
+      "label": "Municipio indígena (40% y más de PI)",
+      "municipalityCount": 614,
+      "pobTotal": 9137945,
+      "pHogInd": 6825132,
+      "pobAfro": 243274,
+      "pctHli": 58.31,
+      "pctAnalf": 17.47,
+      "graproes": 7.05,
+      "pctPea": 57.23,
+      "pctPisoTierra": 15.77,
+      "pctSinAgua": 11.86,
+      "pctSinDrenaje": 25.04,
+      "pctSinElec": 3.58
+    },
+    {
+      "code": 3,
+      "label": "Presencia indígena (<40% y ≥5,000 PI o ag. <5k)",
+      "municipalityCount": 263,
+      "pobTotal": 69953253,
+      "pHogInd": 4163856,
+      "pobAfro": 1500452,
+      "pctHli": 2.86,
+      "pctAnalf": 2.83,
+      "graproes": 10.46,
+      "pctPea": 63.6,
+      "pctPisoTierra": 2.23,
+      "pctSinAgua": 2.51,
+      "pctSinDrenaje": 1.94,
+      "pctSinElec": 0.42
+    },
+    {
+      "code": 2,
+      "label": "Población indígena dispersa (<40% y <5,000 PI)",
+      "municipalityCount": 1556,
+      "pobTotal": 46846346,
+      "pHogInd": 990495,
+      "pobAfro": 832011,
+      "pctHli": 1.03,
+      "pctAnalf": 5.41,
+      "graproes": 9.1,
+      "pctPea": 60.32,
+      "pctPisoTierra": 3.37,
+      "pctSinAgua": 3.44,
+      "pctSinDrenaje": 4.22,
+      "pctSinElec": 0.81
+    },
+    {
+      "code": 1,
+      "label": "Sin población indígena en hogares",
+      "municipalityCount": 36,
+      "pobTotal": 76480,
+      "pHogInd": 0,
+      "pobAfro": 476,
+      "pctHli": 0.0,
+      "pctAnalf": 6.5,
+      "graproes": 7.53,
+      "pctPea": 46.41,
+      "pctPisoTierra": 3.56,
+      "pctSinAgua": 6.69,
+      "pctSinDrenaje": 13.46,
+      "pctSinElec": 1.83
+    }
+  ],
+  "typologyAggregatesAfromexicana": [
+    {
+      "code": 5,
+      "label": "70% y más población afromexicana",
+      "municipalityCount": 8,
+      "pobTotal": 42151,
+      "pHogInd": 3872,
+      "pobAfro": 35491,
+      "pctHli": 4.46,
+      "pctAnalf": 18.39,
+      "graproes": 6.92,
+      "pctPea": 46.3,
+      "pctPisoTierra": 10.01,
+      "pctSinAgua": 5.94,
+      "pctSinDrenaje": 12.58,
+      "pctSinElec": 2.14
+    },
+    {
+      "code": 4,
+      "label": "30% a menos de 70% afromexicana",
+      "municipalityCount": 15,
+      "pobTotal": 243412,
+      "pHogInd": 41312,
+      "pobAfro": 109859,
+      "pctHli": 9.08,
+      "pctAnalf": 12.9,
+      "graproes": 7.66,
+      "pctPea": 57.03,
+      "pctPisoTierra": 9.37,
+      "pctSinAgua": 15.69,
+      "pctSinDrenaje": 14.61,
+      "pctSinElec": 1.82
+    },
+    {
+      "code": 3,
+      "label": "<30% y 5,000 o más personas afromexicanas",
+      "municipalityCount": 107,
+      "pobTotal": 60717118,
+      "pHogInd": 2399973,
+      "pobAfro": 1415923,
+      "pctHli": 1.86,
+      "pctAnalf": 2.18,
+      "graproes": 10.76,
+      "pctPea": 63.79,
+      "pctPisoTierra": 1.62,
+      "pctSinAgua": 1.53,
+      "pctSinDrenaje": 0.89,
+      "pctSinElec": 0.24
+    },
+    {
+      "code": 2,
+      "label": "<30% y menos de 5,000 personas afromexicanas",
+      "municipalityCount": 2277,
+      "pobTotal": 64944956,
+      "pHogInd": 9515111,
+      "pobAfro": 1014940,
+      "pctHli": 10.15,
+      "pctAnalf": 7.25,
+      "graproes": 8.74,
+      "pctPea": 60.2,
+      "pctPisoTierra": 5.35,
+      "pctSinAgua": 5.31,
+      "pctSinDrenaje": 7.55,
+      "pctSinElec": 1.28
+    },
+    {
+      "code": 1,
+      "label": "Sin población afromexicana registrada",
+      "municipalityCount": 62,
+      "pobTotal": 66387,
+      "pHogInd": 19215,
+      "pobAfro": 0,
+      "pctHli": 24.22,
+      "pctAnalf": 12.1,
+      "graproes": 6.79,
+      "pctPea": 43.55,
+      "pctPisoTierra": 7.8,
+      "pctSinAgua": 4.23,
+      "pctSinDrenaje": 15.66,
+      "pctSinElec": 1.67
+    }
+  ],
+  "pueblosNacional": [
+    {
+      "code": "211",
+      "lengua": "Náhuatl",
+      "pueblo": "Nahua",
+      "pHogInd": 2810906
+    },
+    {
+      "code": "602",
+      "lengua": "Maya",
+      "pueblo": "Mayaʾwiinik/Maya",
+      "pHogInd": 1512316
+    },
+    {
+      "code": "516",
+      "lengua": "Mixteco",
+      "pueblo": "Na savi/Ñuu Saavi/Mixteco",
+      "pHogInd": 839665
+    },
+    {
+      "code": "513",
+      "lengua": "Zapoteco",
+      "pueblo": "Binnizá/Zapoteco",
+      "pHogInd": 832344
+    },
+    {
+      "code": "606",
+      "lengua": "Tseltal",
+      "pueblo": "Tseltal",
+      "pHogInd": 747637
+    },
+    {
+      "code": "607",
+      "lengua": "Tsotsil",
+      "pueblo": "Tsotsil",
+      "pHogInd": 696319
+    },
+    {
+      "code": "501",
+      "lengua": "Otomí",
+      "pueblo": "Otomí",
+      "pHogInd": 639046
+    },
+    {
+      "code": "701",
+      "lengua": "Totonaco",
+      "pueblo": "Totonaco",
+      "pHogInd": 426793
+    },
+    {
+      "code": "509",
+      "lengua": "Mazateco",
+      "pueblo": "Mazateco",
+      "pHogInd": 376317
+    },
+    {
+      "code": "502",
+      "lengua": "Mazahua",
+      "pueblo": "Jñatrjo/Mazahua",
+      "pHogInd": 359030
+    },
+    {
+      "code": "604",
+      "lengua": "Ch'ol",
+      "pueblo": "Ch'ol",
+      "pHogInd": 338413
+    },
+    {
+      "code": "601",
+      "lengua": "Huasteco",
+      "pueblo": "Tének/Huasteco",
+      "pHogInd": 256525
+    },
+    {
+      "code": "507",
+      "lengua": "Chinanteco",
+      "pueblo": "Chinanteco",
+      "pHogInd": 226781
+    },
+    {
+      "code": "801",
+      "lengua": "Tarasco",
+      "pueblo": "Purépecha/Pʾurhépecha/Pʾurhé/Tarasco",
+      "pHogInd": 219368
+    },
+    {
+      "code": "901",
+      "lengua": "Mixe",
+      "pueblo": "Ayuuk/Ayook/Mixe",
+      "pHogInd": 209268
+    },
+    {
+      "code": "508",
+      "lengua": "Tlapaneco",
+      "pueblo": "Meʾphaa/Tlapaneco",
+      "pHogInd": 200980
+    },
+    {
+      "code": "205",
+      "lengua": "Tarahumara",
+      "pueblo": "Rarámuri/Ralamuli/Tarahumara",
+      "pHogInd": 129811
+    },
+    {
+      "code": "907",
+      "lengua": "Zoque",
+      "pueblo": "Zoque",
+      "pHogInd": 115592
+    },
+    {
+      "code": "605",
+      "lengua": "Chontal de Tabasco",
+      "pueblo": "Yoko t'anob/Yoko tʾan/Chontal de Tabasco",
+      "pHogInd": 98311
+    },
+    {
+      "code": "208",
+      "lengua": "Mayo",
+      "pueblo": "Yoreme/Mayo",
+      "pHogInd": 96118
+    },
+    {
+      "code": "613",
+      "lengua": "Tojolabal",
+      "pueblo": "Tojolabal",
+      "pHogInd": 89883
+    },
+    {
+      "code": "515",
+      "lengua": "Amuzgo",
+      "pueblo": "Nn'anncue/Amuzgo",
+      "pHogInd": 79736
+    },
+    {
+      "code": "210",
+      "lengua": "Huichol",
+      "pueblo": "Wixárika/Huichol",
+      "pHogInd": 76936
+    },
+    {
+      "code": "514",
+      "lengua": "Chatino",
+      "pueblo": "Chatino",
+      "pHogInd": 71256
+    },
+    {
+      "code": "204",
+      "lengua": "Tepehuano del sur",
+      "pueblo": "Oʾdam/Tepehuano del sur",
+      "pHogInd": 56372
+    },
+    {
+      "code": "9000",
+      "lengua": "No especificado",
+      "pueblo": "",
+      "pHogInd": 47980
+    },
+    {
+      "code": "906",
+      "lengua": "Popoluca de la Sierra",
+      "pueblo": "Popoluca de la Sierra",
+      "pHogInd": 45207
+    },
+    {
+      "code": "518",
+      "lengua": "Triqui",
+      "pueblo": "Triqui",
+      "pHogInd": 44620
+    },
+    {
+      "code": "209",
+      "lengua": "Cora",
+      "pueblo": "Náayari/Cora",
+      "pHogInd": 42072
+    },
+    {
+      "code": "207",
+      "lengua": "Yaqui",
+      "pueblo": "Yoeme/Yaqui",
+      "pHogInd": 33218
+    },
+    {
+      "code": "512",
+      "lengua": "Popoloca",
+      "pueblo": "Popoloca",
+      "pHogInd": 29836
+    },
+    {
+      "code": "618",
+      "lengua": "Mam",
+      "pueblo": "Winaq qo’/Mam",
+      "pHogInd": 28423
+    },
+    {
+      "code": "1101",
+      "lengua": "Huave",
+      "pueblo": "Ikoots/Huave",
+      "pHogInd": 25128
+    },
+    {
+      "code": "517",
+      "lengua": "Cuicateco",
+      "pueblo": "Cuicateco",
+      "pHogInd": 23175
+    },
+    {
+      "code": "608",
+      "lengua": "Q'anjob'al",
+      "pueblo": "Q'anjob'al",
+      "pHogInd": 18675
+    },
+    {
+      "code": "9030",
+      "lengua": "Popoluca insuficientemente especificado",
+      "pueblo": "",
+      "pHogInd": 17172
+    },
+    {
+      "code": "702",
+      "lengua": "Tepehua",
+      "pueblo": "Tepehua",
+      "pHogInd": 16319
+    },
+    {
+      "code": "505",
+      "lengua": "Pame",
+      "pueblo": "Xiʾui/Pame",
+      "pHogInd": 15770
+    },
+    {
+      "code": "203",
+      "lengua": "Tepehuano del norte",
+      "pueblo": "Oʾdame/Tepehuano del norte",
+      "pHogInd": 14413
+    },
+    {
+      "code": "1001",
+      "lengua": "Chontal de Oaxaca",
+      "pueblo": "Chontal de Oaxaca",
+      "pHogInd": 11145
+    },
+    {
+      "code": "902",
+      "lengua": "Sayulteco",
+      "pueblo": "Sayulteco",
+      "pHogInd": 10639
+    },
+    {
+      "code": "612",
+      "lengua": "Chuj",
+      "pueblo": "Chuj",
+      "pHogInd": 5637
+    },
+    {
+      "code": "8000",
+      "lengua": "Otras lenguas indígenas de América",
+      "pueblo": "",
+      "pHogInd": 4809
+    },
+    {
+      "code": "506",
+      "lengua": "Chichimeco Jonaz",
+      "pueblo": "Uzá/Chichimeco Jonaz",
+      "pHogInd": 4473
+    },
+    {
+      "code": "9010",
+      "lengua": "Chontal insuficientemente especificado",
+      "pueblo": "",
+      "pHogInd": 3979
+    },
+    {
+      "code": "504",
+      "lengua": "Tlahuica",
+      "pueblo": "Tlahuica",
+      "pHogInd": 3822
+    },
+    {
+      "code": "609",
+      "lengua": "Akateko",
+      "pueblo": "Akateko",
+      "pHogInd": 3784
+    },
+    {
+      "code": "206",
+      "lengua": "Guarijío",
+      "pueblo": "Warihó/Macurawe/Guarijío",
+      "pHogInd": 3061
+    },
+    {
+      "code": "614",
+      "lengua": "Q'eqchi'",
+      "pueblo": "Q'eqchi'",
+      "pHogInd": 2963
+    },
+    {
+      "code": "503",
+      "lengua": "Matlatzinca",
+      "pueblo": "Matlatzinca",
+      "pHogInd": 2770
+    },
+    {
+      "code": "511",
+      "lengua": "Chocholteco",
+      "pueblo": "Ngiwa/Chocholteco",
+      "pHogInd": 1915
+    },
+    {
+      "code": "202",
+      "lengua": "Pima",
+      "pueblo": "Oʾob – (oʾob noʾok)/Pima",
+      "pHogInd": 1897
+    },
+    {
+      "code": "615",
+      "lengua": "K'iche'",
+      "pueblo": "K'iche'",
+      "pHogInd": 1222
+    },
+    {
+      "code": "610",
+      "lengua": "Jakalteko",
+      "pueblo": "Jakalteko",
+      "pHogInd": 1070
+    },
+    {
+      "code": "401",
+      "lengua": "Seri",
+      "pueblo": "Concaac/Seri",
+      "pHogInd": 1008
+    },
+    {
+      "code": "904",
+      "lengua": "Texistepequeño",
+      "pueblo": "Texistepequeño",
+      "pHogInd": 976
+    },
+    {
+      "code": "304",
+      "lengua": "Kumiai",
+      "pueblo": "Kumiai",
+      "pHogInd": 966
+    },
+    {
+      "code": "603",
+      "lengua": "Lacandón",
+      "pueblo": "Hach winik/Lacandón",
+      "pHogInd": 921
+    },
+    {
+      "code": "9020",
+      "lengua": "Tepehuano insuficientemente especificado",
+      "pueblo": "",
+      "pHogInd": 806
+    },
+    {
+      "code": "201",
+      "lengua": "Pápago",
+      "pueblo": "Tohono o’odham/Pápago",
+      "pHogInd": 486
+    },
+    {
+      "code": "301",
+      "lengua": "Paipai",
+      "pueblo": "Pa ipai/Paipai",
+      "pHogInd": 470
+    },
+    {
+      "code": "510",
+      "lengua": "Ixcateco",
+      "pueblo": "Ixcateco",
+      "pHogInd": 452
+    },
+    {
+      "code": "611",
+      "lengua": "Qato'k",
+      "pueblo": "Qato'k",
+      "pHogInd": 410
+    },
+    {
+      "code": "616",
+      "lengua": "Kaqchikel",
+      "pueblo": "Kaqchikel",
+      "pHogInd": 402
+    },
+    {
+      "code": "303",
+      "lengua": "Cucapá",
+      "pueblo": "Cucapá",
+      "pHogInd": 349
+    },
+    {
+      "code": "620",
+      "lengua": "Ixil",
+      "pueblo": "Ixil",
+      "pHogInd": 299
+    },
+    {
+      "code": "617",
+      "lengua": "Teko",
+      "pueblo": "Teko",
+      "pHogInd": 246
+    },
+    {
+      "code": "903",
+      "lengua": "Oluteco",
+      "pueblo": "Oluteco",
+      "pHogInd": 207
+    },
+    {
+      "code": "905",
+      "lengua": "Ayapaneco",
+      "pueblo": "Ayapaneco",
+      "pHogInd": 196
+    },
+    {
+      "code": "305",
+      "lengua": "Kiliwa",
+      "pueblo": "Kiliwa",
+      "pHogInd": 181
+    },
+    {
+      "code": "101",
+      "lengua": "Kickapoo",
+      "pueblo": "Kikapú/Kickapoo",
+      "pHogInd": 139
+    },
+    {
+      "code": "619",
+      "lengua": "Awakateko",
+      "pueblo": "Awakateko",
+      "pHogInd": 52
+    }
+  ],
+  "conceptualDistinctionNotes": [
+    "Criterio lingüístico (Hablantes de lengua indígena, 3+ años · Censo 2020): personas de 3 años y más que declaran hablar alguna lengua indígena (7.36 millones, 6.1% de 3+ años). NO equivale a población indígena en hogares ni a autoadscripción.",
+    "Criterio de hogar (Población indígena en hogares · Metodología INPI, Censo 2020): total de personas que habitan en hogares censales donde la persona de referencia, su cónyuge o alguno de sus ascendientes declara hablar lengua indígena (11.98 millones, 9.5% de la población total).",
+    "Criterio de autoadscripción indígena (INPI · Muestra Censal 2020, 3+ años): personas de 3 años y más que se reconocen indígenas conforme a su cultura (23.23 millones, 19.4% de 3+ años). Proviene del Cuestionario Ampliado (estimación muestral con EE, IC 90% y CV% oficial; 786 municipios censados, 1,679 muestreados y 3 con muestra insuficiente preservados sin dato).",
+    "Población afromexicana o afrodescendiente (Censo 2020 · población total): personas que se autorreconocen afrodescendientes, negras o afromexicanas (2.58 millones, 2.0% de la población total).",
+    "Condiciones educativas, económicas y de vivienda: a nivel nacional y por entidad federativa se reportan las tasas directas específicas de población hablante de lengua indígena y población afromexicana (Tabulados de Etnicidad 06, 08, 16 y 18 del Censo 2020); a nivel municipal se presentan los indicadores socioeconómicos y de vivienda del municipio (ITER 2020) cruzados con la tipología oficial municipal del INPI, diferenciando explícitamente contexto municipal frente a tasa específica de subpoblación."
+  ]
+}

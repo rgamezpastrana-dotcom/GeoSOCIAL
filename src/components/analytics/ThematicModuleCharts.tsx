@@ -4,6 +4,16 @@ import type { MetricItem } from '../../services/statistics';
 import type { GeoSocialState } from '../../state/useGeoSocialState';
 import type { CensusDomain } from '../../types';
 import { Eic2025ThematicCharts } from './Eic2025ThematicCharts';
+import { MarginacionRezagoCharts } from './MarginacionRezagoCharts';
+import { PobrezaCarenciasCharts } from './PobrezaCarenciasCharts';
+import { DesarrolloHumanoCharts } from './DesarrolloHumanoCharts';
+import { AnalisisHistoricoCharts } from './AnalisisHistoricoCharts';
+import { ProyeccionesDemograficasCharts } from './ProyeccionesDemograficasCharts';
+import { MigracionConapoCharts } from './MigracionConapoCharts';
+import { DiversidadCulturalCharts } from './DiversidadCulturalCharts';
+import { VitalesAnalyticsCharts } from './VitalesAnalyticsCharts';
+import { InfraestructuraAnalyticsCharts } from './InfraestructuraAnalyticsCharts';
+import { DistribucionEspacialCharts } from './DistribucionEspacialCharts';
 import { PopulationDensityPanel } from './PopulationDensityPanel';
 
 interface ThematicModuleChartsProps {
@@ -89,6 +99,46 @@ export function ThematicModuleCharts({ state }: ThematicModuleChartsProps) {
 
   if (state.activeSourceId === 'inegi_intercensal_2025') {
     return <Eic2025ThematicCharts state={state} />;
+  }
+
+  if (state.isMarginacionSource) {
+    return <MarginacionRezagoCharts state={state} />;
+  }
+
+  if (state.isPobrezaSource) {
+    return <PobrezaCarenciasCharts state={state} />;
+  }
+
+  if (state.isIdhSource) {
+    return <DesarrolloHumanoCharts state={state} />;
+  }
+
+  if (state.isHistoricalSource) {
+    return <AnalisisHistoricoCharts state={state} />;
+  }
+
+  if (state.isProjectionsSource) {
+    return <ProyeccionesDemograficasCharts state={state} />;
+  }
+
+  if (state.isMigracionSource) {
+    return <MigracionConapoCharts state={state} />;
+  }
+
+  if (state.isDiversidadSource) {
+    return <DiversidadCulturalCharts state={state} />;
+  }
+
+  if (state.isVitalesSource) {
+    return <VitalesAnalyticsCharts state={state} />;
+  }
+
+  if (state.isInfraSource) {
+    return <InfraestructuraAnalyticsCharts state={state} />;
+  }
+
+  if (state.isDistribucionSource) {
+    return <DistribucionEspacialCharts state={state} />;
   }
 
   const renderInteractiveBar = (
@@ -827,6 +877,14 @@ export function ThematicModuleCharts({ state }: ThematicModuleChartsProps) {
               true,
             )}
           </section>
+
+          <button
+            type="button"
+            onClick={() => state.setActiveSourceId('inpi_diversidad_2020')}
+            className="w-full rounded-md border border-[#0f4c5c]/30 bg-[#0f4c5c]/5 px-3 py-2 text-left text-[11px] font-medium text-[#0f4c5c] transition-colors hover:bg-[#0f4c5c]/10 cursor-pointer"
+          >
+            Ampliar con INPI 2020 + INEGI Etnicidad (autoadscripción IC 90%, 72 pueblos INALI y brechas) →
+          </button>
         </div>
       )}
 
@@ -893,6 +951,14 @@ export function ThematicModuleCharts({ state }: ThematicModuleChartsProps) {
               categorías ausentes como nacimiento o residencia en otro país.
             </p>
           </section>
+
+          <button
+            type="button"
+            onClick={() => state.setActiveSourceId('conapo_migracion_2000_2020')}
+            className="w-full rounded-md border border-[#0f4c5c]/30 bg-[#0f4c5c]/5 px-3 py-2 text-left text-[11px] font-medium text-[#0f4c5c] transition-colors hover:bg-[#0f4c5c]/10 cursor-pointer"
+          >
+            Ampliar con CONAPO IIM (2000–2020), remesas, retorno y causas INEGI →
+          </button>
         </div>
       )}
 

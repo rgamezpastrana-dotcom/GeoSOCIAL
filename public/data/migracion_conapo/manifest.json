@@ -1,0 +1,121 @@
+{
+  "schemaVersion": "1.0.0",
+  "sourceId": "conapo_migracion_2000_2020",
+  "title": "Índices de Intensidad Migratoria México–Estados Unidos (CONAPO 2000–2020) y Movilidad Territorial (INEGI 2020–2025)",
+  "institutions": [
+    "Consejo Nacional de Población (CONAPO)",
+    "Instituto Nacional de Estadística y Geografía (INEGI)"
+  ],
+  "officialUrls": {
+    "conapoIim2020": "https://www.gob.mx/conapo/documentos/indices-de-intensidad-migratoria-mexico-estados-unidos-2020",
+    "inegiCenso2020": "https://www.inegi.org.mx/programas/ccpv/2020/",
+    "inegiEic2025": "https://www.inegi.org.mx/programas/eic/2025/"
+  },
+  "availableYears": [
+    2000,
+    2010,
+    2020
+  ],
+  "defaultYear": 2020,
+  "entityCount": 32,
+  "municipalityCount": 2469,
+  "gradeDistribution2020": {
+    "Bajo": 686,
+    "Alto": 341,
+    "Muy alto": 137,
+    "Medio": 432,
+    "Muy bajo": 861,
+    "Nulo": 12
+  },
+  "transition2010To2020": {
+    "Bajo": {
+      "Bajo": 298,
+      "Muy bajo": 211,
+      "Medio": 58,
+      "Alto": 8,
+      "Muy alto": 1,
+      "Nulo": 1
+    },
+    "Alto": {
+      "Alto": 140,
+      "Medio": 163,
+      "Bajo": 79,
+      "Muy bajo": 2,
+      "Muy alto": 20
+    },
+    "Muy alto": {
+      "Muy alto": 106,
+      "Alto": 146,
+      "Medio": 48,
+      "Bajo": 9,
+      "Muy bajo": 1
+    },
+    "Medio": {
+      "Bajo": 233,
+      "Medio": 151,
+      "Muy bajo": 43,
+      "Alto": 45,
+      "Muy alto": 10
+    },
+    "Muy bajo": {
+      "Muy bajo": 587,
+      "Bajo": 66,
+      "Alto": 1,
+      "Nulo": 8,
+      "Medio": 10
+    },
+    "Nulo": {
+      "Muy bajo": 10,
+      "Nulo": 1
+    }
+  },
+  "transition2000To2020": {
+    "Bajo": {
+      "Bajo": 277,
+      "Medio": 95,
+      "Muy bajo": 151,
+      "Alto": 26,
+      "Muy alto": 7
+    },
+    "Muy alto": {
+      "Alto": 98,
+      "Muy alto": 70,
+      "Medio": 30,
+      "Bajo": 4
+    },
+    "Medio": {
+      "Medio": 148,
+      "Bajo": 144,
+      "Muy bajo": 12,
+      "Alto": 58,
+      "Muy alto": 15
+    },
+    "Alto": {
+      "Medio": 109,
+      "Alto": 136,
+      "Bajo": 33,
+      "Muy alto": 37
+    },
+    "Muy bajo": {
+      "Muy bajo": 611,
+      "Bajo": 215,
+      "Medio": 41,
+      "Alto": 18,
+      "Nulo": 6,
+      "Muy alto": 6
+    },
+    "Nulo": {
+      "Muy bajo": 76,
+      "Bajo": 11,
+      "Medio": 3,
+      "Alto": 2,
+      "Nulo": 4
+    }
+  },
+  "methodologicalNotes": [
+    "Los Índices y Grados de Intensidad Migratoria México–Estados Unidos (IIM-DP2 y GIM-DP2) provienen íntegramente de CONAPO (método de Distancia P2, serie 2000, 2010 y 2020). En el método DP2, un valor numérico MENOR del índice corresponde a MAYOR intensidad migratoria.",
+    "Los grados oficiales publicados por CONAPO (Nulo, Muy bajo, Bajo, Medio, Alto y Muy alto) se conservan íntegros sin recálculo por cuantiles. En 2020 existen 12 municipios con grado oficial «Nulo» (0% en los 4 indicadores migratorios).",
+    "Los indicadores de saldo neto migratorio interno (2015–2020), migración internacional de retorno, duración promedio y causas de emigración/retorno provienen de los Tabulados Oficiales Básico y Ampliado de Migración del Censo 2020 (INEGI) a nivel nacional y por entidad federativa.",
+    "Los indicadores 2025 (hogares con ingresos del extranjero/remesas, residencia en otra entidad o EUA en 2020 y desplazamiento por inseguridad) provienen de la Encuesta Intercensal 2025 (INEGI) y constituyen estimaciones probabilísticas (IC 90%), no conteos censales exhaustivos."
+  ]
+}

@@ -1,0 +1,667 @@
+{
+  "sourceId": "distribucion_espacial_poblacion",
+  "title": "Distribución espacial de la población — WorldPop y GHS-POP (COG)",
+  "generatedAtIso": "2026-12-24T22:14:27.937Z",
+  "defaultLayerId": "worldpop_r2024b_cn_2020_30ss",
+  "modelingDisclaimer": "Todos los resultados provienen de cuadrículas poblacionales modeladas (WorldPop y Copernicus / EC JRC GHS-POP R2023A). Son estimaciones espaciales modeladas y NO equivalen a conteos censales directos publicados por el INEGI.",
+  "zonalMethodDocumentation": "Estadísticas zonales exactas con ponderación por píxel fraccional mediante recorte geométrico de Sutherland–Hodgman de cada polígono (y sus huecos interiores) contra cada celda raster WGS84. Se verifican previamente las unidades físicas del raster (habitantes/píxel vs. habitantes/km²) y se aplica área geodésica elipsoidal WGS84 por fila de latitud.",
+  "aoiLayers": {
+    "anp": {
+      "path": "aoi_anp.json",
+      "label": "Áreas Naturales Protegidas Federales (CONANP Abril 2025)",
+      "source": "CONANP / CONABIO Geoportal (anpabr2025gw)",
+      "count": 232
+    },
+    "cuencas": {
+      "path": "aoi_cuencas.json",
+      "label": "Cuencas Hidrográficas de México (1:250,000)",
+      "source": "CONAGUA / INEGI / CONABIO Geoportal (cue250k_07gw)",
+      "count": 1474
+    },
+    "subcuencas": {
+      "path": "aoi_subcuencas.json",
+      "label": "Subcuencas Hidrográficas de México",
+      "source": "INEGI / CONAGUA / CONABIO Geoportal (redsub84gw)",
+      "count": 976
+    }
+  },
+  "layers": [
+    {
+      "id": "worldpop_unadj_2000_30ss",
+      "productId": "worldpop_unadj_count",
+      "productLabel": "WorldPop Conteo poblacional (UN-adjusted)",
+      "provider": "WorldPop",
+      "year": 2000,
+      "isProjection": false,
+      "resolutionArcSec": 30,
+      "resolutionLabel": "30\" (~1 km)",
+      "unitKind": "count_per_pixel",
+      "unitLabel": "hab./píxel",
+      "unitVerificationNote": "Verificado en metadatos WorldPop (ppp): cada píxel almacena el número estimado de habitantes residentes por celda (~1 km² en el ecuador, variable con cos(φ)).",
+      "methodology": "Desagregación top-down por Random Forest (Global 2000–2020) ajustada a totales nacionales de Naciones Unidas (UN WPP). Estimación modelada, no conteo censal directo.",
+      "sourceUrl": "https://data.worldpop.org/GIS/Population/Global_2000_2020_1km_UNadj/2000/MEX/mex_ppp_2000_1km_Aggregated_UNadj.tif",
+      "sourcePortalUrl": "https://hub.worldpop.org/",
+      "cogPath": "rasters/worldpop_unadj_2000_30ss.cog.tif",
+      "fileSizeBytes": 11336192,
+      "width": 3799,
+      "height": 2184,
+      "tileSize": 256,
+      "overviewCount": 3,
+      "bbox": [
+        -118.367916,
+        14.524583,
+        -86.709583,
+        32.724583
+      ],
+      "pixelScale": [
+        0.00833333,
+        0.00833333
+      ],
+      "nodata": -9999,
+      "stats": {
+        "validPixels": 2508452,
+        "populatedPixels": 2232111,
+        "rawSum": 98899845.01,
+        "maxPixelValue": 32352.721,
+        "p50Positive": 0.147,
+        "p90Positive": 17.501,
+        "p99Positive": 602.829
+      },
+      "nationalSummary": {
+        "estimatedPopulation": 98685692,
+        "areaKm2": 1962271.74,
+        "densityPerKm2": 50.29,
+        "inhabitedAreaKm2": 742684.53,
+        "inhabitedAreaPct": 37.85
+      }
+    },
+    {
+      "id": "worldpop_unadj_2010_30ss",
+      "productId": "worldpop_unadj_count",
+      "productLabel": "WorldPop Conteo poblacional (UN-adjusted)",
+      "provider": "WorldPop",
+      "year": 2010,
+      "isProjection": false,
+      "resolutionArcSec": 30,
+      "resolutionLabel": "30\" (~1 km)",
+      "unitKind": "count_per_pixel",
+      "unitLabel": "hab./píxel",
+      "unitVerificationNote": "Verificado en metadatos WorldPop (ppp): cada píxel almacena el número estimado de habitantes residentes por celda (~1 km² en el ecuador, variable con cos(φ)).",
+      "methodology": "Desagregación top-down por Random Forest (Global 2000–2020) ajustada a totales nacionales de Naciones Unidas (UN WPP). Estimación modelada, no conteo censal directo.",
+      "sourceUrl": "https://data.worldpop.org/GIS/Population/Global_2000_2020_1km_UNadj/2010/MEX/mex_ppp_2010_1km_Aggregated_UNadj.tif",
+      "sourcePortalUrl": "https://hub.worldpop.org/",
+      "cogPath": "rasters/worldpop_unadj_2010_30ss.cog.tif",
+      "fileSizeBytes": 11334307,
+      "width": 3799,
+      "height": 2184,
+      "tileSize": 256,
+      "overviewCount": 3,
+      "bbox": [
+        -118.367916,
+        14.524583,
+        -86.709583,
+        32.724583
+      ],
+      "pixelScale": [
+        0.00833333,
+        0.00833333
+      ],
+      "nodata": -9999,
+      "stats": {
+        "validPixels": 2508452,
+        "populatedPixels": 2232111,
+        "rawSum": 114092961.02,
+        "maxPixelValue": 31191.838,
+        "p50Positive": 0.16,
+        "p90Positive": 16.702,
+        "p99Positive": 731.996
+      },
+      "nationalSummary": {
+        "estimatedPopulation": 113842912,
+        "areaKm2": 1962271.74,
+        "densityPerKm2": 58.02,
+        "inhabitedAreaKm2": 745077.17,
+        "inhabitedAreaPct": 37.97
+      }
+    },
+    {
+      "id": "worldpop_unadj_2015_30ss",
+      "productId": "worldpop_unadj_count",
+      "productLabel": "WorldPop Conteo poblacional (UN-adjusted)",
+      "provider": "WorldPop",
+      "year": 2015,
+      "isProjection": false,
+      "resolutionArcSec": 30,
+      "resolutionLabel": "30\" (~1 km)",
+      "unitKind": "count_per_pixel",
+      "unitLabel": "hab./píxel",
+      "unitVerificationNote": "Verificado en metadatos WorldPop (ppp): cada píxel almacena el número estimado de habitantes residentes por celda (~1 km² en el ecuador, variable con cos(φ)).",
+      "methodology": "Desagregación top-down por Random Forest (Global 2000–2020) ajustada a totales nacionales de Naciones Unidas (UN WPP). Estimación modelada, no conteo censal directo.",
+      "sourceUrl": "https://data.worldpop.org/GIS/Population/Global_2000_2020_1km_UNadj/2015/MEX/mex_ppp_2015_1km_Aggregated_UNadj.tif",
+      "sourcePortalUrl": "https://hub.worldpop.org/",
+      "cogPath": "rasters/worldpop_unadj_2015_30ss.cog.tif",
+      "fileSizeBytes": 11270866,
+      "width": 3799,
+      "height": 2184,
+      "tileSize": 256,
+      "overviewCount": 3,
+      "bbox": [
+        -118.367916,
+        14.524583,
+        -86.709583,
+        32.724583
+      ],
+      "pixelScale": [
+        0.00833333,
+        0.00833333
+      ],
+      "nodata": -9999,
+      "stats": {
+        "validPixels": 2508452,
+        "populatedPixels": 2232111,
+        "rawSum": 121858251.01,
+        "maxPixelValue": 82740.727,
+        "p50Positive": 0.311,
+        "p90Positive": 15.542,
+        "p99Positive": 806.213
+      },
+      "nationalSummary": {
+        "estimatedPopulation": 121588066,
+        "areaKm2": 1962271.74,
+        "densityPerKm2": 61.96,
+        "inhabitedAreaKm2": 872099.25,
+        "inhabitedAreaPct": 44.44
+      }
+    },
+    {
+      "id": "worldpop_unadj_2020_30ss",
+      "productId": "worldpop_unadj_count",
+      "productLabel": "WorldPop Conteo poblacional (UN-adjusted)",
+      "provider": "WorldPop",
+      "year": 2020,
+      "isProjection": false,
+      "resolutionArcSec": 30,
+      "resolutionLabel": "30\" (~1 km)",
+      "unitKind": "count_per_pixel",
+      "unitLabel": "hab./píxel",
+      "unitVerificationNote": "Verificado en metadatos WorldPop (ppp): cada píxel almacena el número estimado de habitantes residentes por celda (~1 km² en el ecuador, variable con cos(φ)).",
+      "methodology": "Desagregación top-down por Random Forest (Global 2000–2020) ajustada a totales nacionales de Naciones Unidas (UN WPP). Estimación modelada, no conteo censal directo.",
+      "sourceUrl": "https://data.worldpop.org/GIS/Population/Global_2000_2020_1km_UNadj/2020/MEX/mex_ppp_2020_1km_Aggregated_UNadj.tif",
+      "sourcePortalUrl": "https://hub.worldpop.org/",
+      "cogPath": "rasters/worldpop_unadj_2020_30ss.cog.tif",
+      "fileSizeBytes": 11280152,
+      "width": 3799,
+      "height": 2184,
+      "tileSize": 256,
+      "overviewCount": 3,
+      "bbox": [
+        -118.367916,
+        14.524583,
+        -86.709583,
+        32.724583
+      ],
+      "pixelScale": [
+        0.00833333,
+        0.00833333
+      ],
+      "nodata": -9999,
+      "stats": {
+        "validPixels": 2508452,
+        "populatedPixels": 2232111,
+        "rawSum": 128932753.02,
+        "maxPixelValue": 616722.125,
+        "p50Positive": 0.313,
+        "p90Positive": 15.87,
+        "p99Positive": 836.337
+      },
+      "nationalSummary": {
+        "estimatedPopulation": 128651006,
+        "areaKm2": 1962271.74,
+        "densityPerKm2": 65.56,
+        "inhabitedAreaKm2": 874969.34,
+        "inhabitedAreaPct": 44.59
+      }
+    },
+    {
+      "id": "worldpop_density_2010_30ss",
+      "productId": "worldpop_density",
+      "productLabel": "WorldPop Densidad poblacional",
+      "provider": "WorldPop",
+      "year": 2010,
+      "isProjection": false,
+      "resolutionArcSec": 30,
+      "resolutionLabel": "30\" (~1 km)",
+      "unitKind": "density_per_km2",
+      "unitLabel": "hab./km²",
+      "unitVerificationNote": "Verificado en metadatos WorldPop (pd): cada píxel almacena DENSIDAD (habitantes por km²), NO conteo directo. Para estimar población zonal se multiplica cada píxel por su superficie geodésica WGS84 (km²) y su fracción de traslape.",
+      "methodology": "Superficie modelada de densidad poblacional (Global 2000–2020 Population Density) expresada en habitantes por kilómetro cuadrado. Estimación modelada, no conteo censal directo.",
+      "sourceUrl": "https://data.worldpop.org/GIS/Population_Density/Global_2000_2020_1km/2010/MEX/mex_pd_2010_1km.tif",
+      "sourcePortalUrl": "https://hub.worldpop.org/",
+      "cogPath": "rasters/worldpop_density_2010_30ss.cog.tif",
+      "fileSizeBytes": 11333853,
+      "width": 3799,
+      "height": 2184,
+      "tileSize": 256,
+      "overviewCount": 3,
+      "bbox": [
+        -118.367916,
+        14.524583,
+        -86.709583,
+        32.724583
+      ],
+      "pixelScale": [
+        0.00833333,
+        0.00833333
+      ],
+      "nodata": -9999,
+      "stats": {
+        "validPixels": 2508452,
+        "populatedPixels": 2232111,
+        "rawSum": 141214998.7,
+        "maxPixelValue": 37926.785,
+        "p50Positive": 0.204,
+        "p90Positive": 20.75,
+        "p99Positive": 914.886
+      },
+      "nationalSummary": {
+        "estimatedPopulation": 112025488,
+        "areaKm2": 1962271.74,
+        "densityPerKm2": 57.09,
+        "inhabitedAreaKm2": 741500.45,
+        "inhabitedAreaPct": 37.79
+      }
+    },
+    {
+      "id": "worldpop_density_2020_30ss",
+      "productId": "worldpop_density",
+      "productLabel": "WorldPop Densidad poblacional",
+      "provider": "WorldPop",
+      "year": 2020,
+      "isProjection": false,
+      "resolutionArcSec": 30,
+      "resolutionLabel": "30\" (~1 km)",
+      "unitKind": "density_per_km2",
+      "unitLabel": "hab./km²",
+      "unitVerificationNote": "Verificado en metadatos WorldPop (pd): cada píxel almacena DENSIDAD (habitantes por km²), NO conteo directo. Para estimar población zonal se multiplica cada píxel por su superficie geodésica WGS84 (km²) y su fracción de traslape.",
+      "methodology": "Superficie modelada de densidad poblacional (Global 2000–2020 Population Density) expresada en habitantes por kilómetro cuadrado. Estimación modelada, no conteo censal directo.",
+      "sourceUrl": "https://data.worldpop.org/GIS/Population_Density/Global_2000_2020_1km/2020/MEX/mex_pd_2020_1km.tif",
+      "sourcePortalUrl": "https://hub.worldpop.org/",
+      "cogPath": "rasters/worldpop_density_2020_30ss.cog.tif",
+      "fileSizeBytes": 11279089,
+      "width": 3799,
+      "height": 2184,
+      "tileSize": 256,
+      "overviewCount": 3,
+      "bbox": [
+        -118.367916,
+        14.524583,
+        -86.709583,
+        32.724583
+      ],
+      "pixelScale": [
+        0.00833333,
+        0.00833333
+      ],
+      "nodata": -9999,
+      "stats": {
+        "validPixels": 2508452,
+        "populatedPixels": 2232111,
+        "rawSum": 176774913.53,
+        "maxPixelValue": 870423.25,
+        "p50Positive": 0.443,
+        "p90Positive": 21.72,
+        "p99Positive": 1160.327
+      },
+      "nationalSummary": {
+        "estimatedPopulation": 140096574,
+        "areaKm2": 1962271.74,
+        "densityPerKm2": 71.4,
+        "inhabitedAreaKm2": 895827.71,
+        "inhabitedAreaPct": 45.65
+      }
+    },
+    {
+      "id": "worldpop_r2024b_cn_2015_30ss",
+      "productId": "worldpop_r2024b_cn",
+      "productLabel": "WorldPop R2024B Restringido a asentamientos (UN-adj)",
+      "provider": "WorldPop",
+      "year": 2015,
+      "isProjection": false,
+      "resolutionArcSec": 30,
+      "resolutionLabel": "30\" (~1 km)",
+      "unitKind": "count_per_pixel",
+      "unitLabel": "hab./píxel",
+      "unitVerificationNote": "Verificado en metadatos WorldPop R2024B (CN 1km UA): cada píxel contiene habitantes estimados restringidos a celdas con huella edificada/asentamiento.",
+      "methodology": "Serie WorldPop Global 2015–2030 R2024B restringida a asentamientos humanos y ajustada a totales UN WPP. Estimación modelada, no conteo censal directo.",
+      "sourceUrl": "https://data.worldpop.org/GIS/Population/Global_2015_2030/R2024B/2015/MEX/v1/1km_ua/constrained/mex_pop_2015_CN_1km_R2024B_UA_v1.tif",
+      "sourcePortalUrl": "https://hub.worldpop.org/",
+      "cogPath": "rasters/worldpop_r2024b_cn_2015_30ss.cog.tif",
+      "fileSizeBytes": 6849368,
+      "width": 3799,
+      "height": 2182,
+      "tileSize": 256,
+      "overviewCount": 3,
+      "bbox": [
+        -118.366667,
+        14.533334,
+        -86.708334,
+        32.716667
+      ],
+      "pixelScale": [
+        0.00833333,
+        0.00833333
+      ],
+      "nodata": -9999,
+      "stats": {
+        "validPixels": 1044060,
+        "populatedPixels": 1044060,
+        "rawSum": 120463639,
+        "maxPixelValue": 20052.203,
+        "p50Positive": 2.184,
+        "p90Positive": 67.144,
+        "p99Positive": 2608.357
+      },
+      "nationalSummary": {
+        "estimatedPopulation": 120203662,
+        "areaKm2": 1962271.42,
+        "densityPerKm2": 61.26,
+        "inhabitedAreaKm2": 594803.15,
+        "inhabitedAreaPct": 30.31
+      }
+    },
+    {
+      "id": "worldpop_r2024b_cn_2020_30ss",
+      "productId": "worldpop_r2024b_cn",
+      "productLabel": "WorldPop R2024B Restringido a asentamientos (UN-adj)",
+      "provider": "WorldPop",
+      "year": 2020,
+      "isProjection": false,
+      "resolutionArcSec": 30,
+      "resolutionLabel": "30\" (~1 km)",
+      "unitKind": "count_per_pixel",
+      "unitLabel": "hab./píxel",
+      "unitVerificationNote": "Verificado en metadatos WorldPop R2024B (CN 1km UA): cada píxel contiene habitantes estimados restringidos a celdas con huella edificada/asentamiento.",
+      "methodology": "Serie WorldPop Global 2015–2030 R2024B restringida a asentamientos humanos y ajustada a totales UN WPP. Estimación modelada, no conteo censal directo.",
+      "sourceUrl": "https://data.worldpop.org/GIS/Population/Global_2015_2030/R2024B/2020/MEX/v1/1km_ua/constrained/mex_pop_2020_CN_1km_R2024B_UA_v1.tif",
+      "sourcePortalUrl": "https://hub.worldpop.org/",
+      "cogPath": "rasters/worldpop_r2024b_cn_2020_30ss.cog.tif",
+      "fileSizeBytes": 6861477,
+      "width": 3799,
+      "height": 2182,
+      "tileSize": 256,
+      "overviewCount": 3,
+      "bbox": [
+        -118.366667,
+        14.533334,
+        -86.708334,
+        32.716667
+      ],
+      "pixelScale": [
+        0.00833333,
+        0.00833333
+      ],
+      "nodata": -9999,
+      "stats": {
+        "validPixels": 1045707,
+        "populatedPixels": 1045707,
+        "rawSum": 126356929.98,
+        "maxPixelValue": 19531.641,
+        "p50Positive": 1.692,
+        "p90Positive": 77.677,
+        "p99Positive": 2802.236
+      },
+      "nationalSummary": {
+        "estimatedPopulation": 126087421,
+        "areaKm2": 1962271.42,
+        "densityPerKm2": 64.26,
+        "inhabitedAreaKm2": 563633.87,
+        "inhabitedAreaPct": 28.72
+      }
+    },
+    {
+      "id": "worldpop_r2024b_cn_2025_30ss",
+      "productId": "worldpop_r2024b_cn",
+      "productLabel": "WorldPop R2024B Restringido a asentamientos (UN-adj)",
+      "provider": "WorldPop",
+      "year": 2025,
+      "isProjection": true,
+      "resolutionArcSec": 30,
+      "resolutionLabel": "30\" (~1 km)",
+      "unitKind": "count_per_pixel",
+      "unitLabel": "hab./píxel",
+      "unitVerificationNote": "Verificado en metadatos WorldPop R2024B (CN 1km UA): cada píxel contiene habitantes estimados restringidos a celdas con huella edificada/asentamiento.",
+      "methodology": "Serie WorldPop Global 2015–2030 R2024B restringida a asentamientos humanos y ajustada a proyecciones UN WPP. Corresponde a una estimación proyectada modelada, no a un dato censal observado.",
+      "sourceUrl": "https://data.worldpop.org/GIS/Population/Global_2015_2030/R2024B/2025/MEX/v1/1km_ua/constrained/mex_pop_2025_CN_1km_R2024B_UA_v1.tif",
+      "sourcePortalUrl": "https://hub.worldpop.org/",
+      "cogPath": "rasters/worldpop_r2024b_cn_2025_30ss.cog.tif",
+      "fileSizeBytes": 6872066,
+      "width": 3799,
+      "height": 2182,
+      "tileSize": 256,
+      "overviewCount": 3,
+      "bbox": [
+        -118.366667,
+        14.533334,
+        -86.708334,
+        32.716667
+      ],
+      "pixelScale": [
+        0.00833333,
+        0.00833333
+      ],
+      "nodata": -9999,
+      "stats": {
+        "validPixels": 1047103,
+        "populatedPixels": 1047103,
+        "rawSum": 131413615,
+        "maxPixelValue": 17237.418,
+        "p50Positive": 1.416,
+        "p90Positive": 77.225,
+        "p99Positive": 2990.37
+      },
+      "nationalSummary": {
+        "estimatedPopulation": 131135324,
+        "areaKm2": 1962271.42,
+        "densityPerKm2": 66.83,
+        "inhabitedAreaKm2": 542906.37,
+        "inhabitedAreaPct": 27.67
+      }
+    },
+    {
+      "id": "worldpop_r2024b_cn_2030_30ss",
+      "productId": "worldpop_r2024b_cn",
+      "productLabel": "WorldPop R2024B Restringido a asentamientos (UN-adj)",
+      "provider": "WorldPop",
+      "year": 2030,
+      "isProjection": true,
+      "resolutionArcSec": 30,
+      "resolutionLabel": "30\" (~1 km)",
+      "unitKind": "count_per_pixel",
+      "unitLabel": "hab./píxel",
+      "unitVerificationNote": "Verificado en metadatos WorldPop R2024B (CN 1km UA): cada píxel contiene habitantes estimados restringidos a celdas con huella edificada/asentamiento.",
+      "methodology": "Serie WorldPop Global 2015–2030 R2024B restringida a asentamientos humanos y ajustada a proyecciones UN WPP. Corresponde a una estimación proyectada modelada, no a un dato censal observado.",
+      "sourceUrl": "https://data.worldpop.org/GIS/Population/Global_2015_2030/R2024B/2030/MEX/v1/1km_ua/constrained/mex_pop_2030_CN_1km_R2024B_UA_v1.tif",
+      "sourcePortalUrl": "https://hub.worldpop.org/",
+      "cogPath": "rasters/worldpop_r2024b_cn_2030_30ss.cog.tif",
+      "fileSizeBytes": 6891450,
+      "width": 3799,
+      "height": 2182,
+      "tileSize": 256,
+      "overviewCount": 3,
+      "bbox": [
+        -118.366667,
+        14.533334,
+        -86.708334,
+        32.716667
+      ],
+      "pixelScale": [
+        0.00833333,
+        0.00833333
+      ],
+      "nodata": -9999,
+      "stats": {
+        "validPixels": 1048743,
+        "populatedPixels": 1048743,
+        "rawSum": 136444673.99,
+        "maxPixelValue": 21510.582,
+        "p50Positive": 1.134,
+        "p90Positive": 81.105,
+        "p99Positive": 3172.041
+      },
+      "nationalSummary": {
+        "estimatedPopulation": 136150997,
+        "areaKm2": 1962271.42,
+        "densityPerKm2": 69.38,
+        "inhabitedAreaKm2": 522177.85,
+        "inhabitedAreaPct": 26.61
+      }
+    },
+    {
+      "id": "worldpop_cn_2020_15ss",
+      "productId": "worldpop_r2024b_cn",
+      "productLabel": "WorldPop Restringido a asentamientos (BSGM Alta Resolución)",
+      "provider": "WorldPop",
+      "year": 2020,
+      "isProjection": false,
+      "resolutionArcSec": 15,
+      "resolutionLabel": "15\" (~460 m)",
+      "unitKind": "count_per_pixel",
+      "unitLabel": "hab./píxel",
+      "unitVerificationNote": "Verificado en metadatos WorldPop BSGM 100 m (ppp constrained): agregación conservativa por suma exacta (bloques 5×5 de 3\" a 15\") preservando el total de habitantes por píxel.",
+      "methodology": "Derivado por suma conservativa exacta desde WorldPop Global 2020 Constrained BSGM (3\", ~100 m) a malla COG de 15\" (~460 m) para análisis zonal de mayor detalle sin descargar el archivo nacional de 56 MB en cada consulta.",
+      "sourceUrl": "https://data.worldpop.org/GIS/Population/Global_2000_2020_Constrained/2020/BSGM/MEX/mex_ppp_2020_constrained.tif",
+      "sourcePortalUrl": "https://hub.worldpop.org/",
+      "cogPath": "rasters/worldpop_cn_2020_15ss.cog.tif",
+      "fileSizeBytes": 4330045,
+      "width": 7608,
+      "height": 4365,
+      "tileSize": 256,
+      "overviewCount": 3,
+      "bbox": [
+        -118.407916,
+        14.53125,
+        -86.707916,
+        32.71875
+      ],
+      "pixelScale": [
+        0.00416667,
+        0.00416667
+      ],
+      "nodata": -9999,
+      "stats": {
+        "validPixels": 467379,
+        "populatedPixels": 467379,
+        "rawSum": 140480511.96,
+        "maxPixelValue": 30029.504,
+        "p50Positive": 70.513,
+        "p90Positive": 993.843,
+        "p99Positive": 2613.844
+      },
+      "nationalSummary": {
+        "estimatedPopulation": 140480512,
+        "areaKm2": 1962271.42,
+        "densityPerKm2": 71.59,
+        "inhabitedAreaKm2": 563633.87,
+        "inhabitedAreaPct": 28.72
+      }
+    },
+    {
+      "id": "ghspop_r2023a_2025_30ss",
+      "productId": "ghspop_r2023a",
+      "productLabel": "GHS-POP R2023A (Copernicus / EC JRC)",
+      "provider": "GHS-POP (EC JRC / Copernicus)",
+      "year": 2025,
+      "isProjection": true,
+      "resolutionArcSec": 30,
+      "resolutionLabel": "30\" (~1 km)",
+      "unitKind": "count_per_pixel",
+      "unitLabel": "hab./píxel",
+      "unitVerificationNote": "Verificado en metadatos EC JRC GHS-POP R2023A (4326_3ss): cada píxel almacena población residencial estimada por celda. Agregación conservativa por suma exacta 10×10 (3\" a 30\") preservando la población total.",
+      "methodology": "Global Human Settlement Layer (GHS-POP R2023A, época E2025, WGS84 3\") del Centro Común de Investigación (EC JRC / Copernicus, réplica oficial COG UN WFP), agregado por suma conservativa a 30\" (~1 km) para México. Estimación modelada/proyectada basada en volumen edificado GHSL y GPWv4.11.",
+      "sourceUrl": "https://source.coop/wfp/jrc-ghsl-pop (EC JRC GHS_POP_E2025_GLOBE_R2023A_4326_3ss_V1_0)",
+      "sourcePortalUrl": "https://human-settlement.emergency.copernicus.eu/download.php?ds=pop",
+      "cogPath": "rasters/ghspop_r2023a_2025_30ss.cog.tif",
+      "fileSizeBytes": 8055815,
+      "width": 3805,
+      "height": 2190,
+      "tileSize": 256,
+      "overviewCount": 3,
+      "bbox": [
+        -118.4,
+        14.5,
+        -86.691667,
+        32.75
+      ],
+      "pixelScale": [
+        0.00833333,
+        0.00833333
+      ],
+      "nodata": -9999,
+      "stats": {
+        "validPixels": 7603200,
+        "populatedPixels": 1211863,
+        "rawSum": 184247962.04,
+        "maxPixelValue": 50772.602,
+        "p50Positive": 3.685,
+        "p90Positive": 159.031,
+        "p99Positive": 2699.805
+      },
+      "nationalSummary": {
+        "estimatedPopulation": 130054362,
+        "areaKm2": 1962271.75,
+        "densityPerKm2": 66.28,
+        "inhabitedAreaKm2": 405224.33,
+        "inhabitedAreaPct": 20.65
+      }
+    },
+    {
+      "id": "ghspop_r2023a_2025_15ss",
+      "productId": "ghspop_r2023a",
+      "productLabel": "GHS-POP R2023A (Copernicus / EC JRC)",
+      "provider": "GHS-POP (EC JRC / Copernicus)",
+      "year": 2025,
+      "isProjection": true,
+      "resolutionArcSec": 15,
+      "resolutionLabel": "15\" (~460 m)",
+      "unitKind": "count_per_pixel",
+      "unitLabel": "hab./píxel",
+      "unitVerificationNote": "Verificado en metadatos EC JRC GHS-POP R2023A (4326_3ss): agregación conservativa por suma exacta 5×5 (3\" a 15\") preservando el total de habitantes por píxel.",
+      "methodology": "Global Human Settlement Layer (GHS-POP R2023A, época E2025, WGS84 3\") del EC JRC / Copernicus, agregado por suma conservativa exacta a malla COG de 15\" (~460 m) para análisis zonal de mayor detalle espacial.",
+      "sourceUrl": "https://source.coop/wfp/jrc-ghsl-pop (EC JRC GHS_POP_E2025_GLOBE_R2023A_4326_3ss_V1_0)",
+      "sourcePortalUrl": "https://human-settlement.emergency.copernicus.eu/download.php?ds=pop",
+      "cogPath": "rasters/ghspop_r2023a_2025_15ss.cog.tif",
+      "fileSizeBytes": 21253664,
+      "width": 7609,
+      "height": 4380,
+      "tileSize": 256,
+      "overviewCount": 3,
+      "bbox": [
+        -118.4,
+        14.5,
+        -86.695833,
+        32.75
+      ],
+      "pixelScale": [
+        0.00416667,
+        0.00416667
+      ],
+      "nodata": -9999,
+      "stats": {
+        "validPixels": 30408420,
+        "populatedPixels": 3027760,
+        "rawSum": 184247962.06,
+        "maxPixelValue": 15414.936,
+        "p50Positive": 1.958,
+        "p90Positive": 83.647,
+        "p99Positive": 1175.733
+      },
+      "nationalSummary": {
+        "estimatedPopulation": 130054362,
+        "areaKm2": 1962271.75,
+        "densityPerKm2": 66.28,
+        "inhabitedAreaKm2": 405224.33,
+        "inhabitedAreaPct": 20.65
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowDownUp, Search, SlidersHorizontal, Upload } from 'lucide-react';
 import { TERRITORIAL_LEVELS } from '../../config';
+import { computeOfficialGradeDistribution } from '../../services/data';
 import { CLASSIFICATION_METHODS, formatIndicatorValue } from '../../services/statistics';
 import type { GeoSocialState } from '../../state/useGeoSocialState';
 
@@ -26,6 +27,21 @@ export function StatisticsPanel({ state }: StatisticsPanelProps) {
     scopeLabel,
     activeDataSource,
     isSurveySource,
+    isMarginacionSource,
+    activeMarginacionYear,
+    isPobrezaSource,
+    activePobrezaYear,
+    pobrezaRegionalAggregate,
+    isIdhSource,
+    activeIdhYear,
+    idhRegionalSummary,
+    idhCategoryDistribution,
+    isHistoricalSource,
+    historicalYearFrom,
+    historicalYearTo,
+    isProjectionsSource,
+    projectionYear,
+    filteredRecords,
     scopePrecisionSummary,
     setSidebarOpen,
     setActiveView,
@@ -54,6 +70,29 @@ export function StatisticsPanel({ state }: StatisticsPanelProps) {
     [classBreaks],
   );
 
+  const isIdhOfficialCat = activeIndicator.format === 'categorical_idh';
+
+  const officialGradeDist = useMemo(() => {
+    if (!activeIndicator.isOfficialGrade) return [];
+    if (isIdhOfficialCat) return idhCategoryDistribution;
+    const code = activeIndicator.code === 'CONEVAL_GRS' ? 'CONEVAL_GRS' : 'CONAPO_GM';
+    return computeOfficialGradeDistribution(filteredRecords, code);
+  }, [
+    activeIndicator.isOfficialGrade,
+    activeIndicator.code,
+    isIdhOfficialCat,
+    idhCategoryDistribution,
+    filteredRecords,
+  ]);
+
+  const predominantGradeRow = useMemo(() => {
+    if (officialGradeDist.length === 0) return null;
+    return officialGradeDist.reduce(
+      (best, cur) => (cur.units > best.units ? cur : best),
+      officialGradeDist[0],
+    );
+  }, [officialGradeDist]);
+
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-y-auto bg-slate-50">
       {/* Contextual Header */}
@@ -63,7 +102,21 @@ export function StatisticsPanel({ state }: StatisticsPanelProps) {
             <span>Procesamiento estadístico</span>
             <span aria-hidden="true">·</span>
             <span className={isSurveySource ? 'font-semibold text-amber-800' : 'font-semibold text-petrol-900'}>
-              {activeDataSource.acronym} ({isSurveySource ? 'Encuesta · IC 90%' : 'Conteo censal'})
+              {activeDataSource.acronym} (
+              {isSurveySource
+                ? 'Encuesta · IC 90%'
+                : isMarginacionSource
+                  ? `Edición oficial ${activeMarginacionYear}`
+                  : isPobrezaSource
+                    ? `${activePobrezaYear >= 2022 ? 'INEGI · ENIGH' : 'CONEVAL'} ${activePobrezaYear}`
+                    : isIdhSource
+                      ? `PNUD · Corte ${activeIdhYear}`
+                      : isHistoricalSource
+                        ? `Serie histórica · ${historicalYearFrom}–${historicalYearTo}`
+                        : isProjectionsSource
+                          ? `CONAPO ${projectionYear} · ${projectionYear <= 2019 ? 'Reconstruida' : 'Proyectada (no censal)'}`
+                          : 'Conteo censal'}
+              )
             </span>
             <span aria-hidden="true">·</span>
             <span>{levelSpec.label}</span>
@@ -148,72 +201,156 @@ export function StatisticsPanel({ state }: StatisticsPanelProps) {
           <>
             {/* Summary KPI Strip */}
             <section aria-label="Estadísticos descriptivos">
-              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-4">
-                <div className="bg-white p-4">
-                  <div className="text-xs text-slate-500">Unidades con dato</div>
-                  <div className="mt-1 font-mono text-xl font-semibold text-slate-900 tabular-nums">
-                    {statistics.validCount.toLocaleString('es-MX')}
+              {activeIndicator.isOfficialGrade ? (
+                <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-4">
+                  <div className="bg-white p-4">
+                    <div className="text-xs text-slate-500">Unidades evaluadas</div>
+                    <div className="mt-1 font-mono text-xl font-semibold text-slate-900 tabular-nums">
+                      {statistics.validCount.toLocaleString('es-MX')}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+                      {isIdhOfficialCat
+                        ? `4 categorías oficiales · PNUD ${activeIdhYear}`
+                        : `5 grados oficiales · ${activeDataSource.acronym} ${activeMarginacionYear}`}
+                    </div>
                   </div>
-                  <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
-                    De {statistics.totalUnits.toLocaleString('es-MX')} · 0:{' '}
-                    {statistics.zeroCount.toLocaleString('es-MX')} ·{' '}
-                    {isSurveySource
-                      ? `MI: ${(statistics.insufficientSampleCount ?? 0).toLocaleString('es-MX')}`
-                      : `*: ${statistics.confidentialCount.toLocaleString('es-MX')}`}{' '}
-                    · N/D: {statistics.unavailableCount.toLocaleString('es-MX')}
+                  <div className="bg-white p-4">
+                    <div className="text-xs text-slate-500">
+                      {isIdhOfficialCat ? 'Categoría predominante' : 'Grado predominante (moda)'}
+                    </div>
+                    <div className="mt-1 flex items-center gap-2 text-lg font-semibold text-slate-900">
+                      {predominantGradeRow && (
+                        <span
+                          className="h-3.5 w-3.5 shrink-0 rounded-xs"
+                          style={{ backgroundColor: predominantGradeRow.color }}
+                        />
+                      )}
+                      <span>{predominantGradeRow?.label ?? 'N/D'}</span>
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+                      {predominantGradeRow
+                        ? `${predominantGradeRow.units.toLocaleString('es-MX')} u. (${predominantGradeRow.unitsPct.toFixed(1)}%)`
+                        : '—'}
+                    </div>
+                  </div>
+                  <div className="bg-white p-4">
+                    <div className={`text-xs ${isIdhOfficialCat ? 'text-emerald-800' : 'text-rose-800'}`}>
+                      Unidades en Alto + Muy alto
+                    </div>
+                    <div className={`mt-1 font-mono text-xl font-semibold tabular-nums ${isIdhOfficialCat ? 'text-emerald-950' : 'text-rose-950'}`}>
+                      {officialGradeDist
+                        .filter((r) => (isIdhOfficialCat ? r.code >= 3 : r.code >= 4))
+                        .reduce((s, r) => s + r.units, 0)
+                        .toLocaleString('es-MX')}
+                    </div>
+                    <div className={`mt-0.5 text-[11px] tabular-nums ${isIdhOfficialCat ? 'text-emerald-800' : 'text-rose-800'}`}>
+                      {officialGradeDist
+                        .filter((r) => (isIdhOfficialCat ? r.code >= 3 : r.code >= 4))
+                        .reduce((s, r) => s + r.unitsPct, 0)
+                        .toFixed(1)}
+                      % de las unidades
+                    </div>
+                  </div>
+                  <div className="bg-white p-4">
+                    <div className={`text-xs ${isIdhOfficialCat ? 'text-emerald-800' : 'text-rose-800'}`}>
+                      Población en Alto + Muy alto
+                    </div>
+                    <div className={`mt-1 font-mono text-xl font-semibold tabular-nums ${isIdhOfficialCat ? 'text-emerald-950' : 'text-rose-950'}`}>
+                      {officialGradeDist
+                        .filter((r) => (isIdhOfficialCat ? r.code >= 3 : r.code >= 4))
+                        .reduce((s, r) => s + r.populationPct, 0)
+                        .toFixed(1)}
+                      %
+                    </div>
+                    <div className={`mt-0.5 text-[11px] tabular-nums ${isIdhOfficialCat ? 'text-emerald-800' : 'text-rose-800'}`}>
+                      {officialGradeDist
+                        .filter((r) => (isIdhOfficialCat ? r.code >= 3 : r.code >= 4))
+                        .reduce((s, r) => s + r.population, 0)
+                        .toLocaleString('es-MX')}{' '}
+                      hab.
+                    </div>
                   </div>
                 </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-4">
+                  <div className="bg-white p-4">
+                    <div className="text-xs text-slate-500">Unidades con dato</div>
+                    <div className="mt-1 font-mono text-xl font-semibold text-slate-900 tabular-nums">
+                      {statistics.validCount.toLocaleString('es-MX')}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+                      De {statistics.totalUnits.toLocaleString('es-MX')} · 0:{' '}
+                      {statistics.zeroCount.toLocaleString('es-MX')} ·{' '}
+                      {isSurveySource
+                        ? `MI: ${(statistics.insufficientSampleCount ?? 0).toLocaleString('es-MX')}`
+                        : `*: ${statistics.confidentialCount.toLocaleString('es-MX')}`}{' '}
+                      · N/D: {statistics.unavailableCount.toLocaleString('es-MX')}
+                    </div>
+                  </div>
 
-                <div className="bg-white p-4">
-                  <div className="text-xs text-slate-500">
-                    {effectiveFormat === 'integer' ? 'Suma territorial' : 'Valor ponderado'}
+                  <div className="bg-white p-4">
+                    <div className="text-xs text-slate-500">
+                      {effectiveFormat === 'integer'
+                        ? 'Suma territorial'
+                        : isPobrezaSource
+                          ? 'Porcentaje regional (Σ num./Σ den.)'
+                          : isIdhSource
+                            ? 'Promedio ponderado (Σ·Pob/Σ Pob)'
+                            : 'Valor ponderado'}
+                    </div>
+                    <div className="mt-1 font-mono text-xl font-semibold text-slate-900 tabular-nums">
+                      {effectiveFormat === 'integer'
+                        ? formatIndicatorValue(statistics.sum, effectiveFormat)
+                        : formatIndicatorValue(
+                            scopeWeightedMetric ?? statistics.mean,
+                            effectiveFormat,
+                          )}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+                      {isPobrezaSource && pobrezaRegionalAggregate && pobrezaRegionalAggregate.weightedPercentage !== null
+                        ? effectiveFormat === 'integer'
+                          ? `${pobrezaRegionalAggregate.weightedPercentage.toFixed(2)}% regional (Pob. ref.: ${Math.round(pobrezaRegionalAggregate.denominatorSum).toLocaleString('es-MX')})`
+                          : `${Math.round(pobrezaRegionalAggregate.numeratorSum).toLocaleString('es-MX')} pers. / ${Math.round(pobrezaRegionalAggregate.denominatorSum).toLocaleString('es-MX')}`
+                        : isIdhSource && idhRegionalSummary
+                          ? `Sin suma de índices · Pob.: ${Math.round(idhRegionalSummary.populationCovered).toLocaleString('es-MX')}`
+                          : effectiveUnit}
+                    </div>
                   </div>
-                  <div className="mt-1 font-mono text-xl font-semibold text-slate-900 tabular-nums">
-                    {effectiveFormat === 'integer'
-                      ? formatIndicatorValue(statistics.sum, effectiveFormat)
-                      : formatIndicatorValue(
-                          scopeWeightedMetric ?? statistics.mean,
-                          effectiveFormat,
-                        )}
-                  </div>
-                  <div className="mt-0.5 text-[11px] text-slate-500">
-                    {effectiveUnit}
-                  </div>
-                </div>
 
-                <div className="bg-white p-4">
-                  <div className="text-xs text-slate-500">Media territorial</div>
-                  <div className="mt-1 font-mono text-xl font-semibold text-slate-900 tabular-nums">
-                    {formatIndicatorValue(
-                      statistics.mean,
-                      effectiveFormat === 'percentage' ? 'percentage' : 'decimal',
-                    )}
+                  <div className="bg-white p-4">
+                    <div className="text-xs text-slate-500">Media territorial</div>
+                    <div className="mt-1 font-mono text-xl font-semibold text-slate-900 tabular-nums">
+                      {formatIndicatorValue(
+                        statistics.mean,
+                        effectiveFormat === 'percentage' ? 'percentage' : 'decimal',
+                      )}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+                      Mediana:{' '}
+                      {formatIndicatorValue(
+                        statistics.median,
+                        effectiveFormat === 'percentage' ? 'percentage' : 'decimal',
+                      )}
+                    </div>
                   </div>
-                  <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
-                    Mediana:{' '}
-                    {formatIndicatorValue(
-                      statistics.median,
-                      effectiveFormat === 'percentage' ? 'percentage' : 'decimal',
-                    )}
-                  </div>
-                </div>
 
-                <div className="bg-white p-4">
-                  <div className="text-xs text-slate-500">Desviación estándar</div>
-                  <div className="mt-1 font-mono text-xl font-semibold text-slate-900 tabular-nums">
-                    {formatIndicatorValue(
-                      statistics.standardDeviation,
-                      effectiveFormat === 'percentage' ? 'percentage' : 'decimal',
-                    )}
-                  </div>
-                  <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
-                    CV:{' '}
-                    {statistics.coefficientOfVariation !== null
-                      ? `${statistics.coefficientOfVariation.toFixed(1)}%`
-                      : 'N/D'}
+                  <div className="bg-white p-4">
+                    <div className="text-xs text-slate-500">Desviación estándar</div>
+                    <div className="mt-1 font-mono text-xl font-semibold text-slate-900 tabular-nums">
+                      {formatIndicatorValue(
+                        statistics.standardDeviation,
+                        effectiveFormat === 'percentage' ? 'percentage' : 'decimal',
+                      )}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+                      CV:{' '}
+                      {statistics.coefficientOfVariation !== null
+                        ? `${statistics.coefficientOfVariation.toFixed(1)}%`
+                        : 'N/D'}
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
             </section>
 
             {/* Statistical Precision Distribution Strip for Probabilistic Surveys (EIC 2025) */}
@@ -279,10 +416,12 @@ export function StatisticsPanel({ state }: StatisticsPanelProps) {
               <section className="rounded-lg border border-slate-200 bg-white p-5">
                 <div className="flex items-baseline justify-between gap-4">
                   <h2 className="text-sm font-semibold text-slate-900">
-                    Distribución por intervalos ({methodSpec?.label})
+                    {activeIndicator.isOfficialGrade
+                      ? 'Distribución por grados oficiales (sin recálculo por cuantiles)'
+                      : `Distribución por intervalos (${methodSpec?.label})`}
                   </h2>
                   <span className="text-xs text-slate-500 tabular-nums">
-                    {classBreaks.length} clases
+                    {classBreaks.length} {activeIndicator.isOfficialGrade ? 'grados' : 'clases'}
                   </span>
                 </div>
 
@@ -303,7 +442,7 @@ export function StatisticsPanel({ state }: StatisticsPanelProps) {
                           <div
                             className="h-full transition-all"
                             style={{
-                              width: `${Math.max(2, widthPct)}%`,
+                              width: `${Math.max(item.count > 0 ? 2 : 0, widthPct)}%`,
                               backgroundColor: item.color,
                             }}
                           />
@@ -314,28 +453,85 @@ export function StatisticsPanel({ state }: StatisticsPanelProps) {
                 </div>
               </section>
 
-              <section className="rounded-lg border border-slate-200 bg-white p-5">
-                <h2 className="text-sm font-semibold text-slate-900">
-                  Cuartiles y dispersión territorial
-                </h2>
-                <dl className="mt-4 divide-y divide-slate-100 text-xs">
-                  {[
-                    ['Mínimo', formatIndicatorValue(statistics.min, effectiveFormat)],
-                    ['Percentil 10 (P10)', formatIndicatorValue(statistics.p10, effectiveFormat === 'percentage' ? 'percentage' : 'decimal')],
-                    ['Primer cuartil (P25)', formatIndicatorValue(statistics.p25, effectiveFormat === 'percentage' ? 'percentage' : 'decimal')],
-                    ['Mediana (P50)', formatIndicatorValue(statistics.median, effectiveFormat === 'percentage' ? 'percentage' : 'decimal')],
-                    ['Tercer cuartil (P75)', formatIndicatorValue(statistics.p75, effectiveFormat === 'percentage' ? 'percentage' : 'decimal')],
-                    ['Percentil 90 (P90)', formatIndicatorValue(statistics.p90, effectiveFormat === 'percentage' ? 'percentage' : 'decimal')],
-                    ['Rango intercuartílico (RIC)', formatIndicatorValue(statistics.iqr, effectiveFormat === 'percentage' ? 'percentage' : 'decimal')],
-                    ['Máximo', formatIndicatorValue(statistics.max, effectiveFormat)],
-                  ].map(([label, val]) => (
-                    <div key={label} className="flex items-center justify-between py-2">
-                      <dt className="text-slate-600">{label}</dt>
-                      <dd className="font-mono font-medium text-slate-900 tabular-nums">{val}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
+              {activeIndicator.isOfficialGrade ? (
+                <section className="rounded-lg border border-slate-200 bg-white p-5">
+                  <h2 className="text-sm font-semibold text-slate-900">
+                    {isIdhOfficialCat
+                      ? 'Participación territorial y poblacional por categoría oficial PNUD'
+                      : 'Participación territorial y poblacional por grado oficial'}
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Categorías ordinales publicadas por {activeDataSource.institution} (
+                    {isIdhOfficialCat ? activeIdhYear : activeMarginacionYear}); no aplica cálculo de
+                    media aritmética ni cuantiles.
+                  </p>
+                  <div className="mt-3 overflow-x-auto">
+                    <table className="w-full border-collapse text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-slate-500">
+                          <th className="py-2 text-left font-semibold">
+                            {isIdhOfficialCat ? 'Categoría' : 'Grado'}
+                          </th>
+                          <th className="py-2 text-right font-semibold">Unidades</th>
+                          <th className="py-2 text-right font-semibold">% U.</th>
+                          <th className="py-2 text-right font-semibold">Población</th>
+                          <th className="py-2 text-right font-semibold">% Pob.</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
+                        {officialGradeDist.map((row) => (
+                          <tr key={row.code}>
+                            <td className="py-2 font-sans font-medium text-slate-800">
+                              <span className="inline-flex items-center gap-1.5">
+                                <span
+                                  className="h-2.5 w-2.5 rounded-xs"
+                                  style={{ backgroundColor: row.color }}
+                                />
+                                {row.label}
+                              </span>
+                            </td>
+                            <td className="py-2 text-right text-slate-900">
+                              {row.units.toLocaleString('es-MX')}
+                            </td>
+                            <td className="py-2 text-right text-slate-600">
+                              {row.unitsPct.toFixed(1)}%
+                            </td>
+                            <td className="py-2 text-right text-slate-900">
+                              {row.population.toLocaleString('es-MX')}
+                            </td>
+                            <td className="py-2 text-right text-slate-600">
+                              {row.populationPct.toFixed(1)}%
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              ) : (
+                <section className="rounded-lg border border-slate-200 bg-white p-5">
+                  <h2 className="text-sm font-semibold text-slate-900">
+                    Cuartiles y dispersión territorial
+                  </h2>
+                  <dl className="mt-4 divide-y divide-slate-100 text-xs">
+                    {[
+                      ['Mínimo', formatIndicatorValue(statistics.min, effectiveFormat)],
+                      ['Percentil 10 (P10)', formatIndicatorValue(statistics.p10, effectiveFormat === 'percentage' ? 'percentage' : 'decimal')],
+                      ['Primer cuartil (P25)', formatIndicatorValue(statistics.p25, effectiveFormat === 'percentage' ? 'percentage' : 'decimal')],
+                      ['Mediana (P50)', formatIndicatorValue(statistics.median, effectiveFormat === 'percentage' ? 'percentage' : 'decimal')],
+                      ['Tercer cuartil (P75)', formatIndicatorValue(statistics.p75, effectiveFormat === 'percentage' ? 'percentage' : 'decimal')],
+                      ['Percentil 90 (P90)', formatIndicatorValue(statistics.p90, effectiveFormat === 'percentage' ? 'percentage' : 'decimal')],
+                      ['Rango intercuartílico (RIC)', formatIndicatorValue(statistics.iqr, effectiveFormat === 'percentage' ? 'percentage' : 'decimal')],
+                      ['Máximo', formatIndicatorValue(statistics.max, effectiveFormat)],
+                    ].map(([label, val]) => (
+                      <div key={label} className="flex items-center justify-between py-2">
+                        <dt className="text-slate-600">{label}</dt>
+                        <dd className="font-mono font-medium text-slate-900 tabular-nums">{val}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              )}
             </div>
 
             {/* Territorial Ranking Data Table */}

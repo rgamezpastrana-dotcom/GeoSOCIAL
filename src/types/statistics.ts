@@ -18,6 +18,8 @@ export interface ClassBreak {
   color: string;
   count: number;
   label: string;
+  /** True cuando corresponde a categorías oficiales publicadas por CONAPO/CONEVAL (sin cuantiles) */
+  isOfficialGrade?: boolean;
 }
 
 export interface DescriptiveStatistics {
@@ -57,6 +59,8 @@ export interface TerritorialRankingEntry {
   denominatorPercentage: number | null;
   samplingStatus?: SurveySamplingStatus;
   precision?: StatisticalPrecisionDetail | null;
+  officialGradeLabel?: string | null;
+  imputedNeighborMean?: boolean;
 }
 
 export interface ColorRampOption {

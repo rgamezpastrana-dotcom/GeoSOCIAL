@@ -192,6 +192,67 @@ export function formatIndicatorValue(
     return 'N/D';
   }
 
+  if (format === 'categorical_grade') {
+    const GRADE_LABELS: Record<number, string> = {
+      1: 'Muy bajo',
+      2: 'Bajo',
+      3: 'Medio',
+      4: 'Alto',
+      5: 'Muy alto',
+    };
+    return GRADE_LABELS[Math.round(value)] ?? 'N/D';
+  }
+
+  if (format === 'categorical_idh') {
+    const IDH_CATEGORY_LABELS: Record<number, string> = {
+      1: 'Bajo',
+      2: 'Medio',
+      3: 'Alto',
+      4: 'Muy alto',
+    };
+    return IDH_CATEGORY_LABELS[Math.round(value)] ?? 'N/D';
+  }
+
+  if (format === 'categorical_iim') {
+    const IIM_LABELS: Record<number, string> = {
+      0: 'Nulo',
+      1: 'Muy bajo',
+      2: 'Bajo',
+      3: 'Medio',
+      4: 'Alto',
+      5: 'Muy alto',
+    };
+    return IIM_LABELS[Math.round(value)] ?? 'N/D';
+  }
+
+  if (format === 'categorical_inpi_ind') {
+    const INPI_IND_LABELS: Record<number, string> = {
+      1: 'Sin PI en hogares',
+      2: '<40% PI y <5,000 PI',
+      3: '<40% PI y ≥5,000 PI',
+      4: '≥40% PI (Indígena)',
+    };
+    return INPI_IND_LABELS[Math.round(value)] ?? 'N/D';
+  }
+
+  if (format === 'categorical_inpi_afro') {
+    const INPI_AFRO_LABELS: Record<number, string> = {
+      1: 'Sin PAfro',
+      2: '<30% y <5,000 PAfro',
+      3: '<30% y ≥5,000 PAfro',
+      4: '30% a <70% PAfro',
+      5: '≥70% PAfro',
+    };
+    return INPI_AFRO_LABELS[Math.round(value)] ?? 'N/D';
+  }
+
+  if (format === 'index_01') {
+    return value.toLocaleString('es-MX', {
+      minimumFractionDigits: 3,
+      maximumFractionDigits: 3,
+    });
+  }
+
   if (format === 'percentage') {
     return `${value.toLocaleString('es-MX', {
       minimumFractionDigits: 1,

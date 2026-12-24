@@ -1,0 +1,161 @@
+{
+  "sourceId": "pnud_idh_2010_2020",
+  "institution": "Programa de las Naciones Unidas para el Desarrollo (PNUD) en México",
+  "publication": "Informe de Desarrollo Humano Municipal 2010–2020: una década de transformaciones locales en México",
+  "officialUrl": "https://www.undp.org/es/mexico/publicaciones/informe-de-desarrollo-humano-municipal-2010-2020-una-decada-de-transformaciones-locales-en-mexico-0",
+  "padUrl": "https://pad.undp.org.mx/indice-de-desarrollo-humano",
+  "officialCategories": [
+    {
+      "code": 1,
+      "label": "Bajo",
+      "range": "< 0.550",
+      "min": 0.0,
+      "max": 0.5499
+    },
+    {
+      "code": 2,
+      "label": "Medio",
+      "range": "0.550 – 0.699",
+      "min": 0.55,
+      "max": 0.6999
+    },
+    {
+      "code": 3,
+      "label": "Alto",
+      "range": "0.700 – 0.799",
+      "min": 0.7,
+      "max": 0.7999
+    },
+    {
+      "code": 4,
+      "label": "Muy alto",
+      "range": "≥ 0.800",
+      "min": 0.8,
+      "max": 1.0
+    }
+  ],
+  "nationalIdgSeries": {
+    "2010": 0.417,
+    "2015": 0.377,
+    "2020": 0.362
+  },
+  "nationalIdhSeries": {
+    "2010": 0.746,
+    "2015": 0.768,
+    "2020": 0.756
+  },
+  "editions": [
+    {
+      "year": 2010,
+      "institution": "PNUD México",
+      "title": "Informe de Desarrollo Humano Municipal 2010–2020 (Corte 2010)",
+      "levels": [
+        "entidad",
+        "municipio"
+      ],
+      "codes": [
+        "IDH",
+        "IDH_CAT",
+        "IDH_SALUD",
+        "IDH_EDUC",
+        "IDH_INGRESO",
+        "IDH_ICTPC",
+        "IDH_APE",
+        "IDH_AEE",
+        "IDH_POB"
+      ],
+      "hasGenderInequality": false,
+      "hasIcfm": false,
+      "counts": {
+        "entidad": 32,
+        "municipio": 2457,
+        "validIdhMunicipios": 2456,
+        "oaxacaDistrictMapped": 570
+      },
+      "nationalSummary": {
+        "IDH": 0.746,
+        "IDH_SALUD": 0.86,
+        "IDH_EDUC": 0.613,
+        "IDH_INGRESO": 0.752,
+        "IDG": 0.417
+      }
+    },
+    {
+      "year": 2015,
+      "institution": "PNUD México",
+      "title": "Informe de Desarrollo Humano Municipal 2010–2020 (Corte 2015)",
+      "levels": [
+        "entidad",
+        "municipio"
+      ],
+      "codes": [
+        "IDH",
+        "IDH_CAT",
+        "IDH_SALUD",
+        "IDH_EDUC",
+        "IDH_INGRESO",
+        "IDH_ICTPC",
+        "IDH_APE",
+        "IDH_AEE",
+        "IDH_POB"
+      ],
+      "hasGenderInequality": false,
+      "hasIcfm": false,
+      "counts": {
+        "entidad": 32,
+        "municipio": 2457,
+        "validIdhMunicipios": 2450,
+        "oaxacaDistrictMapped": 570
+      },
+      "nationalSummary": {
+        "IDH": 0.768,
+        "IDH_SALUD": 0.848,
+        "IDH_EDUC": 0.652,
+        "IDH_INGRESO": 0.767,
+        "IDG": 0.377
+      }
+    },
+    {
+      "year": 2020,
+      "institution": "PNUD México",
+      "title": "Informe de Desarrollo Humano Municipal 2010–2020 (Corte 2020)",
+      "levels": [
+        "entidad",
+        "municipio"
+      ],
+      "codes": [
+        "IDH",
+        "IDH_CAT",
+        "IDH_SALUD",
+        "IDH_EDUC",
+        "IDH_INGRESO",
+        "IDG",
+        "IDG_EMPOD_M",
+        "IDG_EMPOD_H",
+        "IDG_LAB_M",
+        "IDG_LAB_H",
+        "IDG_SREP_M",
+        "IDH_ICTPC",
+        "IDH_APE",
+        "IDH_AEE",
+        "ICFM",
+        "IDH_POB"
+      ],
+      "hasGenderInequality": true,
+      "hasIcfm": true,
+      "counts": {
+        "entidad": 32,
+        "municipio": 2457,
+        "validIdhMunicipios": 2453,
+        "oaxacaDistrictMapped": 570
+      },
+      "nationalSummary": {
+        "IDH": 0.756,
+        "IDH_SALUD": 0.861,
+        "IDH_EDUC": 0.663,
+        "IDH_INGRESO": 0.747,
+        "IDG": 0.362
+      }
+    }
+  ]
+}

@@ -588,11 +588,14 @@ function renderClassDistributionChart(input: PdfChartsInput): RenderedPdfChart |
   const { classBreaks, validValues, indicator } = input;
   if (classBreaks.length === 0 || validValues.length === 0) return null;
 
+  const isOfficialGrade = Boolean(indicator.isOfficialGrade || classBreaks[0]?.isOfficialGrade);
   const counts = classBreaks.map((brk, idx) => {
     const isLast = idx === classBreaks.length - 1;
     let c = 0;
     for (const v of validValues) {
-      if (isLast ? v >= brk.min && v <= brk.max : v >= brk.min && v < brk.max) {
+      if (isOfficialGrade || brk.isOfficialGrade) {
+        if (Math.round(v) === brk.min) c += 1;
+      } else if (isLast ? v >= brk.min && v <= brk.max : v >= brk.min && v < brk.max) {
         c += 1;
       }
     }
@@ -601,8 +604,15 @@ function renderClassDistributionChart(input: PdfChartsInput): RenderedPdfChart |
 
   const maxCount = Math.max(1, ...counts);
   const { canvas, ctx } = createHiDpiChartCanvas();
-  const title = 'Distribución por clase cartográfica';
-  const subtitle = `Conteo y proporción de unidades según los intervalos temáticos activos (${indicator.code})`;
+  const isIdhOfficialCat = indicator.format === 'categorical_idh';
+  const title = isOfficialGrade
+    ? isIdhOfficialCat
+      ? 'Distribución por categoría oficial PNUD (4 niveles)'
+      : 'Distribución por grado oficial (5 categorías)'
+    : 'Distribución por clase cartográfica';
+  const subtitle = isOfficialGrade
+    ? `Categorías oficiales publicadas sin recálculo por cuantiles (${indicator.code} · n = ${validValues.length.toLocaleString('es-MX')})`
+    : `Conteo y proporción de unidades según los intervalos temáticos activos (${indicator.code})`;
   drawChartFrameHeader(ctx, title, subtitle);
 
   const labelAreaW = 265;
@@ -818,6 +828,12 @@ export function renderEditorialPdfCharts(input: PdfChartsInput): RenderedPdfChar
   const validRanking = input.ranking.filter((r) => r.value !== null && Number.isFinite(r.value));
   const sortedDesc = [...validRanking].sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
   const sortedAsc = [...validRanking].sort((a, b) => (a.value ?? 0) - (b.value ?? 0));
+
+  if (input.indicator.isOfficialGrade || input.classBreaks[0]?.isOfficialGrade) {
+    const gradeDist = renderClassDistributionChart(input);
+    if (gradeDist) charts.push(gradeDist);
+    return charts;
+  }
 
   const densitySeries = renderDensityTimeSeriesChart(input);
   if (densitySeries) charts.push(densitySeries);

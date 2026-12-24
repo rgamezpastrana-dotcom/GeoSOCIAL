@@ -12,9 +12,34 @@ export type CensusDomain =
   | 'hogares'
   | 'vivienda'
   | 'servicios'
-  | 'conectividad';
+  | 'conectividad'
+  | 'marginacion_rezago'
+  | 'pobreza_carencias'
+  | 'desarrollo_humano'
+  | 'analisis_historico'
+  | 'proyecciones_demograficas'
+  | 'estadisticas_vitales'
+  | 'infraestructura_economia'
+  | 'distribucion_espacial';
 
-export type IndicatorValueFormat = 'integer' | 'decimal' | 'percentage' | 'ratio';
+export type IndicatorValueFormat =
+  | 'integer'
+  | 'decimal'
+  | 'index_01'
+  | 'percentage'
+  | 'ratio'
+  | 'categorical_grade'
+  | 'categorical_idh'
+  | 'categorical_iim'
+  | 'categorical_inpi_ind'
+  | 'categorical_inpi_afro';
+
+export interface OfficialGradeCategory {
+  /** Código ordinal oficial: 1 = Muy bajo, 2 = Bajo, 3 = Medio, 4 = Alto, 5 = Muy alto */
+  value: 1 | 2 | 3 | 4 | 5;
+  label: 'Muy bajo' | 'Bajo' | 'Medio' | 'Alto' | 'Muy alto';
+  color: string;
+}
 
 export type IndicatorValueMode = 'absolute' | 'percentage';
 
@@ -95,7 +120,7 @@ export interface ScopePrecisionSummary {
 }
 
 export interface IndicatorDefinition {
-  /** Clave censal oficial (ITER 2020 / EIC 2025 INEGI) o clave derivada documentada */
+  /** Clave censal oficial (ITER 2020 / EIC 2025 INEGI / CONAPO / CONEVAL) o clave derivada documentada */
   code: string;
   /** Nombre completo del indicador */
   label: string;
@@ -119,6 +144,16 @@ export interface IndicatorDefinition {
   derivedFormula?: string;
   isDerived?: boolean;
   isCatalogOfficial?: boolean;
+  /** True únicamente para grados oficiales publicados por CONAPO o CONEVAL (nunca se recalculan con cuantiles) */
+  isOfficialGrade?: boolean;
+  /** Categorías oficiales fijas (Muy bajo, Bajo, Medio, Alto, Muy alto) */
+  officialGradeCategories?: OfficialGradeCategory[];
+  /** True si un valor numérico mayor implica mejor situación socioeconómica (p. ej. CONAPO IM / IMN por DP2) */
+  higherIsBetter?: boolean;
+  /** Institución productora cuando pertenece a módulos institucionales específicos */
+  institutionalSource?: 'conapo' | 'coneval' | 'inegi' | 'pnud' | 'inpi';
+  /** Año de edición del índice institucional */
+  referenceYear?: number;
 }
 
 export interface CensusRecord {
@@ -136,8 +171,18 @@ export interface CensusRecord {
   ambito?: 'URBANO' | 'RURAL' | null;
   /** Naturaleza muestral de la unidad territorial en encuestas probabilísticas (EIC 2025) */
   samplingStatus?: SurveySamplingStatus;
+  /** Etiqueta oficial del grado publicado por CONAPO o CONEVAL (Muy bajo .. Muy alto) */
+  officialGradeLabel?: string | null;
+  /** True en CONAPO 2025 para los 7 municipios imputados con media de vecinos por muestra insuficiente en EIC 2025 */
+  imputedNeighborMean?: boolean;
+  /** Referencia al Distrito oficial de Oaxaca cuando PNUD publica IDH por distrito (30 distritos en 2010-2020) */
+  oaxacaDistrict?: {
+    code: string;
+    name: string;
+    region: string;
+  };
   /**
-   * Numeric values keyed by official INEGI indicator code.
+   * Numeric values keyed by official indicator code.
    * Genuine zero is stored as 0.
    * Confidential ('*'), insufficient sample ('MI'), and unavailable ('N/D' / 'NA') are stored as null (never 0).
    */

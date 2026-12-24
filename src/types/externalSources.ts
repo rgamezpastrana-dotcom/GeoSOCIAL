@@ -15,7 +15,15 @@ export type InstitutionalSourceId =
   | 'inegi_intercensal_2025'
   | 'coneval'
   | 'conapo'
-  | 'inegi_censos_economicos';
+  | 'pobreza_coneval_inegi'
+  | 'pnud_idh_2010_2020'
+  | 'inegi_historico_1990_2025'
+  | 'conapo_proyecciones_1990_2040'
+  | 'conapo_migracion_2000_2020'
+  | 'inpi_diversidad_2020'
+  | 'inegi_vitales_2019_2025'
+  | 'infraestructura_servicios_economia'
+  | 'distribucion_espacial_poblacion';
 
 export type ExternalInstitutionalSourceId = Exclude<InstitutionalSourceId, 'inegi_iter_2020'>;
 
@@ -23,13 +31,16 @@ export type InstitutionalSourceStatus = 'active' | 'prepared_adapter';
 
 export type DataSourceAvailabilityStatus = 'available' | 'pending';
 
-export type OpenDataFormat = 'CSV' | 'JSON' | 'GeoJSON' | 'TopoJSON';
+export type OpenDataFormat = 'CSV' | 'JSON' | 'GeoJSON' | 'TopoJSON' | 'GeoTIFF';
 
 export type StatisticalNature =
   | 'censo'
   | 'encuesta_probabilistica'
   | 'estimacion_compuesta'
-  | 'censo_economico';
+  | 'proyeccion_demografica'
+  | 'registros_administrativos'
+  | 'censo_economico'
+  | 'estimacion_raster_modelada';
 
 export interface SourceThematicModuleSpec {
   id: CensusDomain;

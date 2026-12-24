@@ -40,7 +40,7 @@ const municipalCache = new Map<string, Promise<StateMunicipalHistoricalFile | nu
 
 export function loadHistoricalPopulationSummary(): Promise<HistoricalPopulationSummary | null> {
   if (!summaryPromise) {
-    summaryPromise = fetch('/data/series/poblacion_historica.json')
+    summaryPromise = fetch('./data/series/poblacion_historica.json')
       .then((res) => (res.ok ? (res.json() as Promise<HistoricalPopulationSummary>) : null))
       .catch(() => null);
   }
@@ -55,7 +55,7 @@ export function loadStateMunicipalHistoricalPopulation(
     return Promise.resolve(null);
   }
   if (!municipalCache.has(cleanEnt)) {
-    const req = fetch(`/data/series/municipios/${cleanEnt}.json`)
+    const req = fetch(`./data/series/municipios/${cleanEnt}.json`)
       .then((res) => (res.ok ? (res.json() as Promise<StateMunicipalHistoricalFile>) : null))
       .catch(() => null);
     municipalCache.set(cleanEnt, req);

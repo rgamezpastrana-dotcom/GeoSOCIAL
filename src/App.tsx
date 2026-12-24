@@ -5,6 +5,13 @@ import { HelpModal } from './components/layout/HelpModal';
 import { TerritorialSidebar } from './components/layout/TerritorialSidebar';
 import { TopBar } from './components/layout/TopBar';
 import { WorkspaceModal } from './components/layout/WorkspaceModal';
+import { ComparativeMarginacionPanel } from './components/map/ComparativeMarginacionPanel';
+import { ComparativeHistoricalModal } from './components/map/ComparativeHistoricalModal';
+import { ComparativeProjectionsModal } from './components/map/ComparativeProjectionsModal';
+import { ComparativeMigracionDiversidadModal } from './components/map/ComparativeMigracionDiversidadModal';
+import { ComparativeVitalesModal } from './components/map/ComparativeVitalesModal';
+import { ComparativeInfraestructuraModal } from './components/map/ComparativeInfraestructuraModal';
+import { ComparativeDistribucionModal } from './components/map/ComparativeDistribucionModal';
 import { MapViewport } from './components/map/MapViewport';
 import { ReportBuilderPanel } from './components/reports/ReportBuilderPanel';
 import { useGeoSocialState } from './state/useGeoSocialState';
@@ -64,6 +71,72 @@ export default function App() {
         >
           <ReportBuilderPanel state={state} />
         </WorkspaceModal>
+      )}
+
+      {state.activeModal === 'mapa-comparativo-marginacion' && (
+        <WorkspaceModal
+          title="Mapas comparativos — Marginación y rezago social (CONAPO · CONEVAL)"
+          onClose={() => state.setActiveModal(null)}
+        >
+          <ComparativeMarginacionPanel state={state} />
+        </WorkspaceModal>
+      )}
+
+      {state.activeModal === 'mapa-comparativo-historico' && (
+        <WorkspaceModal
+          title={`Comparador histórico y tabla de evolución (${state.historicalYearFrom}–${state.historicalYearTo}) · INEGI`}
+          onClose={() => state.setActiveModal(null)}
+        >
+          <ComparativeHistoricalModal state={state} />
+        </WorkspaceModal>
+      )}
+
+      {state.activeModal === 'comparador-proyecciones' && (
+        <WorkspaceModal
+          title={`Proyecciones demográficas municipales 1990–2040 · CONAPO (Año activo: ${state.projectionYear})`}
+          onClose={() => state.setActiveModal(null)}
+        >
+          <ComparativeProjectionsModal state={state} />
+        </WorkspaceModal>
+      )}
+
+      {state.activeModal === 'comparador-migracion' && (
+        <ComparativeMigracionDiversidadModal
+          mode="migracion"
+          state={state}
+          onClose={() => state.setActiveModal(null)}
+        />
+      )}
+
+      {state.activeModal === 'comparador-diversidad' && (
+        <ComparativeMigracionDiversidadModal
+          mode="diversidad"
+          state={state}
+          onClose={() => state.setActiveModal(null)}
+        />
+      )}
+
+      {state.activeModal === 'comparador-vitales' && (
+        <WorkspaceModal
+          title={`Estadísticas vitales y dinámica poblacional (${state.vitalesYear}) · INEGI + CONAPO`}
+          onClose={() => state.setActiveModal(null)}
+        >
+          <ComparativeVitalesModal state={state} />
+        </WorkspaceModal>
+      )}
+
+      {state.activeModal === 'comparador-infraestructura' && (
+        <ComparativeInfraestructuraModal
+          state={state}
+          onClose={() => state.setActiveModal(null)}
+        />
+      )}
+
+      {state.activeModal === 'comparador-distribucion' && (
+        <ComparativeDistribucionModal
+          state={state}
+          onClose={() => state.setActiveModal(null)}
+        />
       )}
     </div>
   );

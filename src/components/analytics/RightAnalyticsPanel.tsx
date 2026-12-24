@@ -19,6 +19,12 @@ import {
 } from 'lucide-react';
 import { TERRITORIAL_LEVELS } from '../../config';
 import { extractFeatureKey } from '../../services/cartography';
+import {
+  IIM_OFFICIAL_GRADE_ORDER,
+  INPI_AFRO_TYPOLOGY_ORDER,
+  INPI_INDIGENA_TYPOLOGY_ORDER,
+  computeOfficialGradeDistribution,
+} from '../../services/data';
 import { downloadGeneratedReport } from '../../services/reports';
 import {
   CLASSIFICATION_METHODS,
@@ -99,6 +105,29 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
     captureCurrentMapSnapshot,
     activeDataSource,
     isSurveySource,
+    isMarginacionSource,
+    activeMarginacionYear,
+    isPobrezaSource,
+    activePobrezaYear,
+    isIdhSource,
+    activeIdhYear,
+    idhCategoryDistribution,
+    isHistoricalSource,
+    historicalYearFrom,
+    historicalYearTo,
+    historicalComparisonBundle,
+    isProjectionsSource,
+    projectionYear,
+    projectionGrowthFromYear,
+    projectionGrowthToYear,
+    isMigracionSource,
+    migracionYear,
+    isDiversidadSource,
+    isVitalesSource,
+    vitalesYear,
+    isInfraSource,
+    isDistribucionSource,
+    activeDistribucionLayer,
     activePrecisionDetail,
     scopePrecisionSummary,
     reportOptions,
@@ -176,6 +205,75 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
     () => Math.max(1, ...classBreaks.map((item) => item.count)),
     [classBreaks],
   );
+
+  const isIdhOfficialCat = activeIndicator.format === 'categorical_idh';
+  const isIimOfficialCat = activeIndicator.format === 'categorical_iim';
+  const isInpiIndOfficialCat = activeIndicator.format === 'categorical_inpi_ind';
+  const isInpiAfroOfficialCat = activeIndicator.format === 'categorical_inpi_afro';
+
+  const officialGradeDist = useMemo(() => {
+    if (!activeIndicator.isOfficialGrade) return [];
+    if (isIdhOfficialCat) return idhCategoryDistribution;
+    if (isIimOfficialCat || isInpiIndOfficialCat || isInpiAfroOfficialCat) {
+      const palette = isIimOfficialCat
+        ? IIM_OFFICIAL_GRADE_ORDER
+        : isInpiIndOfficialCat
+          ? INPI_INDIGENA_TYPOLOGY_ORDER
+          : INPI_AFRO_TYPOLOGY_ORDER;
+      const codeKey = activeIndicator.code;
+      const bucketUnits = new Map<number, number>();
+      const bucketPop = new Map<number, number>();
+      for (const p of palette) {
+        bucketUnits.set(p.code, 0);
+        bucketPop.set(p.code, 0);
+      }
+      let totalUnits = 0;
+      let totalPop = 0;
+      for (const rec of filteredRecords) {
+        const val = rec.values[codeKey];
+        if (typeof val !== 'number' || !Number.isFinite(val)) continue;
+        const k = Math.round(val);
+        if (!bucketUnits.has(k)) continue;
+        const pop =
+          typeof rec.values.POBTOT === 'number' && Number.isFinite(rec.values.POBTOT)
+            ? rec.values.POBTOT
+            : 0;
+        bucketUnits.set(k, (bucketUnits.get(k) ?? 0) + 1);
+        bucketPop.set(k, (bucketPop.get(k) ?? 0) + pop);
+        totalUnits += 1;
+        totalPop += pop;
+      }
+      return palette.map((p) => {
+        const units = bucketUnits.get(p.code) ?? 0;
+        const population = bucketPop.get(p.code) ?? 0;
+        return {
+          code: p.code,
+          label: p.label,
+          color: p.color,
+          units,
+          unitsPct: totalUnits > 0 ? (units / totalUnits) * 100 : 0,
+          population,
+          populationPct: totalPop > 0 ? (population / totalPop) * 100 : 0,
+        };
+      });
+    }
+    const code = activeIndicator.code === 'CONEVAL_GRS' ? 'CONEVAL_GRS' : 'CONAPO_GM';
+    return computeOfficialGradeDistribution(filteredRecords, code);
+  }, [
+    activeIndicator.isOfficialGrade,
+    activeIndicator.code,
+    isIdhOfficialCat,
+    isIimOfficialCat,
+    isInpiIndOfficialCat,
+    isInpiAfroOfficialCat,
+    idhCategoryDistribution,
+    filteredRecords,
+  ]);
+
+  const predominantGradeRow = useMemo(() => {
+    if (officialGradeDist.length === 0) return null;
+    return officialGradeDist.reduce((best, cur) => (cur.units > best.units ? cur : best), officialGradeDist[0]);
+  }, [officialGradeDist]);
 
   const topChartEntries = useMemo(
     () =>
@@ -475,7 +573,17 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                 <span className="text-slate-600">
                   {isSurveySource
                     ? `Estimación por encuesta probabilística (IC ${activeDataSource.confidenceLevelPercent ?? 90}%)`
-                    : 'Conteo censal'}
+                    : isMarginacionSource
+                      ? `Índice institucional oficial · Edición ${activeMarginacionYear}`
+                      : isPobrezaSource
+                        ? `Pobreza multidimensional · ${activePobrezaYear >= 2022 ? 'INEGI (ENIGH)' : 'CONEVAL'} ${activePobrezaYear}`
+                        : isIdhSource
+                          ? `Desarrollo humano PNUD · Corte ${activeIdhYear}`
+                          : isHistoricalSource
+                            ? `Serie histórica INEGI · ${historicalYearFrom}–${historicalYearTo}`
+                            : isProjectionsSource
+                              ? `CONAPO ${projectionYear} · ${projectionYear <= 2019 ? 'Población reconstruida' : 'Proyección futura (no es dato censal)'}`
+                              : 'Conteo censal'}
                 </span>
               </div>
             </div>
@@ -494,7 +602,17 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                       <div className="font-mono text-[10px] text-petrol-800">
                         {isSurveySource
                           ? 'Estimación nacional EIC 2025 · ENTIDAD 00'
-                          : 'Referencia nacional ITER · ENTIDAD 00'}
+                          : isMarginacionSource
+                            ? `Referencia nacional ${activeDataSource.acronym} ${activeMarginacionYear} · ENTIDAD 00`
+                            : isPobrezaSource
+                              ? `Referencia nacional ${activePobrezaYear >= 2022 ? 'INEGI' : 'CONEVAL'} ${activePobrezaYear} · ENTIDAD 00`
+                              : isIdhSource
+                                ? `Referencia nacional PNUD IDH ${activeIdhYear} · ENTIDAD 00`
+                                : isHistoricalSource
+                                  ? `Variación nacional INEGI ${historicalYearFrom}–${historicalYearTo} · ENTIDAD 00`
+                                  : isProjectionsSource
+                                    ? `CONAPO ${projectionYear} (${projectionYear <= 2019 ? 'Reconstruida' : 'Proyectada'}) · ENTIDAD 00`
+                                    : 'Referencia nacional ITER · ENTIDAD 00'}
                       </div>
                       <div className="text-xs font-semibold text-slate-900 truncate">
                         {nationalRecord.name}
@@ -512,6 +630,74 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                 </div>
               );
             })()}
+
+            {isHistoricalSource && historicalComparisonBundle && (
+              <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-[11px] text-slate-700 space-y-1.5">
+                <div className="flex items-center justify-between gap-2 tabular-nums">
+                  <span>
+                    <strong className="text-sci-green-800">
+                      {historicalComparisonBundle.compatibleCount.toLocaleString('es-MX')}
+                    </strong>{' '}
+                    compatibles ·{' '}
+                    <strong className="text-amber-800">
+                      {historicalComparisonBundle.incompatibleRecords.length.toLocaleString('es-MX')}
+                    </strong>{' '}
+                    excluidos
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveModal('mapa-comparativo-historico')}
+                    className="font-semibold text-petrol-800 hover:underline cursor-pointer shrink-0"
+                  >
+                    Comparar 2 mapas
+                  </button>
+                </div>
+                {historicalComparisonBundle.indicatorComparability.status !== 'comparable' && (
+                  <p className="text-[10px] leading-snug text-amber-900">
+                    {historicalComparisonBundle.indicatorComparability.reason}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {isProjectionsSource && (
+              <div
+                className={`rounded-md border px-3 py-2 text-[11px] space-y-1 ${
+                  projectionYear > 2019
+                    ? 'border-amber-300 bg-amber-50/70 text-amber-950'
+                    : 'border-petrol-800/25 bg-petrol-50/60 text-petrol-950'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">
+                    {projectionYear <= 2019
+                      ? `Reconstrucción demográfica (${projectionYear})`
+                      : `Proyección futura (${projectionYear}) · No es dato censal`}
+                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setRightPanelTab('graficas')}
+                      className="font-semibold text-petrol-800 hover:underline cursor-pointer"
+                    >
+                      Pirámide y series
+                    </button>
+                    <span className="text-slate-300">·</span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal('comparador-proyecciones')}
+                      className="font-semibold text-petrol-800 hover:underline cursor-pointer"
+                    >
+                      Comparar
+                    </button>
+                  </div>
+                </div>
+                <p className="text-[10px] leading-snug opacity-90">
+                  CONAPO (SGCONAPO 2024) a mitad de año (1 de julio) · Crecimiento calculado sobre{' '}
+                  {projectionGrowthFromYear}–{projectionGrowthToYear}.
+                </p>
+              </div>
+            )}
 
             {/* Official Statistical Precision Card for Probabilistic Surveys (EIC 2025) */}
             {isSurveySource && (activePrecisionDetail || scopePrecisionSummary) && (
@@ -674,7 +860,26 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                 </div>
 
                 <div className="mt-1.5 text-[10px] text-slate-600">
-                  Vinculación: Censo 2020{' '}
+                  Vinculación:{' '}
+                  {isMarginacionSource
+                    ? `${activeDataSource.acronym} ${activeMarginacionYear}`
+                    : isPobrezaSource
+                      ? `${activePobrezaYear >= 2022 ? 'INEGI' : 'CONEVAL'} ${activePobrezaYear}`
+                      : isIdhSource
+                        ? `PNUD IDH ${activeIdhYear}`
+                        : isMigracionSource
+                          ? `CONAPO IIM ${migracionYear}`
+                          : isDiversidadSource
+                            ? 'INPI / INEGI 2020'
+                            : isVitalesSource
+                              ? `INEGI Vitales ${vitalesYear} + CONAPO`
+                              : isInfraSource
+                                ? 'DENUE · CLUES · SEP · CE 2024'
+                                : isDistribucionSource
+                                  ? `${activeDistribucionLayer?.provider ?? 'WorldPop / GHS-POP'} ${activeDistribucionLayer?.year ?? ''} (Estimación modelada)`
+                                  : isSurveySource
+                                    ? 'EIC 2025'
+                                    : 'Censo 2020'}{' '}
                   <strong className="font-semibold text-slate-800">
                     {selectedTerritoryMeta.hasCensus ? 'coincidente' : 'sin dato'}
                   </strong>{' '}
@@ -751,6 +956,255 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                 'Resumen estadístico en espera de datos',
                 'Cargue un archivo tabular oficial del Censo 2020 (ITER CSV o JSON) para calcular suma, media, mediana, cuartiles y dispersión territorial de esta variable.',
               )
+            ) : activeIndicator.isOfficialGrade ? (
+              <>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="rounded-md border border-slate-200 bg-slate-50/50 p-3 min-w-0">
+                    <div className="text-[11px] text-slate-500 truncate">Unidades evaluadas</div>
+                    <div className="mt-1 font-mono text-sm font-semibold text-slate-900 tabular-nums truncate">
+                      {statistics.validCount.toLocaleString('es-MX')}
+                    </div>
+                    <div className="mt-0.5 text-[10px] text-slate-500 truncate">
+                      {isIdhOfficialCat
+                        ? `PNUD México · Corte ${activeIdhYear}`
+                        : isIimOfficialCat
+                          ? `CONAPO IIM · Corte ${migracionYear}`
+                          : isInpiIndOfficialCat || isInpiAfroOfficialCat
+                            ? 'INPI México · Tipología 2020'
+                            : `Edición oficial ${activeMarginacionYear}`}
+                    </div>
+                  </div>
+                  <div className="rounded-md border border-slate-200 bg-slate-50/50 p-3 min-w-0">
+                    <div className="text-[11px] text-slate-500 truncate">
+                      {isIdhOfficialCat || isInpiIndOfficialCat || isInpiAfroOfficialCat
+                        ? 'Categoría predominante'
+                        : 'Grado predominante'}
+                    </div>
+                    <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-slate-900 truncate">
+                      {predominantGradeRow && (
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-xs"
+                          style={{ backgroundColor: predominantGradeRow.color }}
+                        />
+                      )}
+                      <span className="truncate">{predominantGradeRow?.label ?? 'N/D'}</span>
+                    </div>
+                    <div className="mt-0.5 text-[10px] text-slate-500 tabular-nums truncate">
+                      {predominantGradeRow
+                        ? `${predominantGradeRow.units.toLocaleString('es-MX')} u. (${predominantGradeRow.unitsPct.toFixed(1)}%)`
+                        : '—'}
+                    </div>
+                  </div>
+                  <div
+                    className={`rounded-md border p-3 min-w-0 ${
+                      isIdhOfficialCat || isInpiIndOfficialCat || isInpiAfroOfficialCat
+                        ? 'border-emerald-200/80 bg-emerald-50/40'
+                        : 'border-rose-200/80 bg-rose-50/40'
+                    }`}
+                  >
+                    <div
+                      className={`text-[11px] truncate ${
+                        isIdhOfficialCat || isInpiIndOfficialCat || isInpiAfroOfficialCat
+                          ? 'text-emerald-900'
+                          : 'text-rose-900'
+                      }`}
+                    >
+                      {isInpiIndOfficialCat
+                        ? 'Municipios indígenas (≥40%)'
+                        : isInpiAfroOfficialCat
+                          ? 'Presencia afro ≥5%'
+                          : 'Unidades Alto + Muy alto'}
+                    </div>
+                    <div
+                      className={`mt-1 font-mono text-sm font-semibold tabular-nums truncate ${
+                        isIdhOfficialCat || isInpiIndOfficialCat || isInpiAfroOfficialCat
+                          ? 'text-emerald-950'
+                          : 'text-rose-950'
+                      }`}
+                    >
+                      {officialGradeDist
+                        .filter((r) =>
+                          isIdhOfficialCat || isInpiIndOfficialCat
+                            ? r.code >= 3
+                            : isInpiAfroOfficialCat
+                              ? r.code >= 3
+                              : r.code >= 4,
+                        )
+                        .reduce((s, r) => s + r.units, 0)
+                        .toLocaleString('es-MX')}
+                    </div>
+                    <div
+                      className={`mt-0.5 text-[10px] tabular-nums truncate ${
+                        isIdhOfficialCat || isInpiIndOfficialCat || isInpiAfroOfficialCat
+                          ? 'text-emerald-800'
+                          : 'text-rose-800'
+                      }`}
+                    >
+                      {officialGradeDist
+                        .filter((r) =>
+                          isIdhOfficialCat || isInpiIndOfficialCat || isInpiAfroOfficialCat
+                            ? r.code >= 3
+                            : r.code >= 4,
+                        )
+                        .reduce((s, r) => s + r.unitsPct, 0)
+                        .toFixed(1)}
+                      % del ámbito
+                    </div>
+                  </div>
+                  <div
+                    className={`rounded-md border p-3 min-w-0 ${
+                      isIdhOfficialCat || isInpiIndOfficialCat || isInpiAfroOfficialCat
+                        ? 'border-emerald-200/80 bg-emerald-50/40'
+                        : 'border-rose-200/80 bg-rose-50/40'
+                    }`}
+                  >
+                    <div
+                      className={`text-[11px] truncate ${
+                        isIdhOfficialCat || isInpiIndOfficialCat || isInpiAfroOfficialCat
+                          ? 'text-emerald-900'
+                          : 'text-rose-900'
+                      }`}
+                    >
+                      {isInpiIndOfficialCat
+                        ? 'Pob. en mun. indígenas'
+                        : isInpiAfroOfficialCat
+                          ? 'Pob. en pres. afro ≥5%'
+                          : 'Pob. en Alto + Muy alto'}
+                    </div>
+                    <div
+                      className={`mt-1 font-mono text-sm font-semibold tabular-nums truncate ${
+                        isIdhOfficialCat || isInpiIndOfficialCat || isInpiAfroOfficialCat
+                          ? 'text-emerald-950'
+                          : 'text-rose-950'
+                      }`}
+                    >
+                      {officialGradeDist
+                        .filter((r) =>
+                          isIdhOfficialCat || isInpiIndOfficialCat || isInpiAfroOfficialCat
+                            ? r.code >= 3
+                            : r.code >= 4,
+                        )
+                        .reduce((s, r) => s + r.populationPct, 0)
+                        .toFixed(1)}
+                      %
+                    </div>
+                    <div
+                      className={`mt-0.5 text-[10px] tabular-nums truncate ${
+                        isIdhOfficialCat || isInpiIndOfficialCat || isInpiAfroOfficialCat
+                          ? 'text-emerald-800'
+                          : 'text-rose-800'
+                      }`}
+                    >
+                      {officialGradeDist
+                        .filter((r) =>
+                          isIdhOfficialCat || isInpiIndOfficialCat || isInpiAfroOfficialCat
+                            ? r.code >= 3
+                            : r.code >= 4,
+                        )
+                        .reduce((s, r) => s + r.population, 0)
+                        .toLocaleString('es-MX')}{' '}
+                      hab.
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-md border border-slate-200 bg-white p-3.5 space-y-2">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h4 className="text-xs font-semibold text-slate-900">
+                      {isIdhOfficialCat
+                        ? 'Distribución por categoría oficial PNUD (4 niveles)'
+                        : isIimOfficialCat
+                          ? 'Distribución por grado oficial CONAPO IIM (6 niveles)'
+                          : isInpiIndOfficialCat
+                            ? 'Tipología oficial INPI indígena (4 categorías)'
+                            : isInpiAfroOfficialCat
+                              ? 'Tipología oficial INPI afromexicana (5 categorías)'
+                              : 'Distribución por grado oficial (5 categorías)'}
+                    </h4>
+                    <span className="text-[10px] text-slate-500">Sin cuantiles</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {officialGradeDist.map((row) => (
+                      <div key={row.code} className="space-y-0.5">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                            <span
+                              className="h-2.5 w-2.5 rounded-xs shrink-0"
+                              style={{ backgroundColor: row.color }}
+                            />
+                            {row.label}
+                          </span>
+                          <span className="font-mono text-[10.5px] text-slate-700 tabular-nums">
+                            {row.units.toLocaleString('es-MX')} u. ({row.unitsPct.toFixed(1)}%) ·{' '}
+                            {row.populationPct.toFixed(1)}% pob.
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-xs bg-slate-100">
+                          <div
+                            className="h-full"
+                            style={{
+                              width: `${Math.max(row.units > 0 ? 2 : 0, row.unitsPct)}%`,
+                              backgroundColor: row.color,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3.5">
+                  <h4 className="text-xs font-semibold text-slate-900">
+                    Metadatos oficiales · {activeDataSource.acronym} (
+                    {isIdhOfficialCat ? activeIdhYear : activeMarginacionYear})
+                  </h4>
+                  <dl className="mt-2 divide-y divide-slate-200/70 text-[11px]">
+                    <div className="py-1.5">
+                      <dt className="text-slate-500">Clasificación cartográfica</dt>
+                      <dd className="mt-0.5 text-slate-800 leading-snug">
+                        {isIdhOfficialCat
+                          ? 'Categorías oficiales publicadas por el PNUD (4 niveles: Bajo <0.550, Medio 0.550–0.699, Alto 0.700–0.799, Muy alto ≥0.800). No se recalculan por cuantiles.'
+                          : `Categorías oficiales publicadas por ${activeDataSource.institution} (5 grados: Muy bajo a Muy alto). No se recalculan por cuantiles.`}
+                      </dd>
+                    </div>
+                    <div className="py-1.5">
+                      <dt className="text-slate-500">Universo de referencia</dt>
+                      <dd className="mt-0.5 text-slate-800 leading-snug">
+                        {activeIndicator.referenceUniverse}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setRightPanelTab('graficas')}
+                    className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md bg-petrol-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-petrol-700 cursor-pointer"
+                  >
+                    {isIdhOfficialCat
+                      ? 'Ver perfil municipal, dimensiones y evolución 2010–2020'
+                      : 'Ver perfiles, carencias y matrices 5×5'}
+                  </button>
+                  {!isIdhOfficialCat && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveModal('mapa-comparativo-marginacion')}
+                      className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md border border-petrol-800/35 bg-petrol-50/60 px-3 py-1.5 text-xs font-semibold text-petrol-900 hover:bg-petrol-100/70 cursor-pointer"
+                    >
+                      Abrir mapa comparativo (CONAPO / CONEVAL)
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setActiveModal('estadistica-ampliada')}
+                    className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    <Maximize2 className="h-3.5 w-3.5" />
+                    Abrir tablero estadístico ampliado
+                  </button>
+                </div>
+              </>
             ) : (
               <>
                 <div className="grid grid-cols-2 gap-2.5">
@@ -888,7 +1342,13 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                   <h4 className="text-xs font-semibold text-slate-900">
                     {isSurveySource
                       ? `Integridad estadística y metadatos ${activeDataSource.acronym}`
-                      : 'Integridad censal y metadatos ITER 2020'}
+                      : isMarginacionSource
+                        ? `Integridad y metadatos ${activeDataSource.acronym} (${activeMarginacionYear})`
+                        : isPobrezaSource
+                          ? `Integridad y metadatos ${activePobrezaYear >= 2022 ? 'INEGI' : 'CONEVAL'} (${activePobrezaYear})`
+                          : isIdhSource
+                            ? `Integridad y metadatos PNUD México (IDH ${activeIdhYear})`
+                            : 'Integridad censal y metadatos ITER 2020'}
                   </h4>
                   <dl className="mt-2 divide-y divide-slate-200/70 text-[11px]">
                     <div className="flex items-center justify-between py-1.5 gap-2">
@@ -971,10 +1431,19 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                 <section className="rounded-md border border-slate-200 bg-white p-3.5">
                   <div className="flex items-baseline justify-between gap-2">
                     <h3 className="text-xs font-semibold text-slate-900">
-                      Frecuencia por clase ({methodSpec?.label})
+                      {activeIndicator.isOfficialGrade
+                        ? isIdhOfficialCat
+                          ? 'Frecuencia por categoría oficial PNUD (4 niveles)'
+                          : 'Frecuencia por grado oficial (5 categorías)'
+                        : `Frecuencia por clase (${methodSpec?.label})`}
                     </h3>
                     <span className="font-mono text-[11px] text-slate-500 tabular-nums shrink-0">
-                      {classBreaks.length} clases
+                      {classBreaks.length}{' '}
+                      {activeIndicator.isOfficialGrade
+                        ? isIdhOfficialCat
+                          ? 'categorías'
+                          : 'grados'
+                        : 'clases'}
                     </span>
                   </div>
                   <div className="mt-3 space-y-2.5">
@@ -994,7 +1463,7 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                             <div
                               className="h-full"
                               style={{
-                                width: `${Math.max(3, pct)}%`,
+                                width: `${Math.max(brk.count > 0 ? 3 : 0, pct)}%`,
                                 backgroundColor: brk.color,
                               }}
                             />
@@ -1005,7 +1474,8 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                   </div>
                 </section>
 
-                {/* Chart 2: Quartile Boxplot SVG */}
+                {/* Chart 2: Quartile Boxplot SVG (only for continuous numeric indicators) */}
+                {!activeIndicator.isOfficialGrade && (
                 <section className="rounded-md border border-slate-200 bg-white p-3.5">
                   <h3 className="text-xs font-semibold text-slate-900">
                     Dispersión territorial (diagrama de caja)
@@ -1079,6 +1549,7 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                     );
                   })()}
                 </section>
+                )}
 
                 {/* Chart 3: Top territorial units */}
                 <section className="rounded-md border border-slate-200 bg-white p-3.5">

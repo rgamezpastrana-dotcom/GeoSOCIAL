@@ -1,0 +1,1855 @@
+{
+  "sourceId": "inegi_historico_1990_2025",
+  "title": "INEGI. Serie Histórica Censal e Intercensal 1990–2025",
+  "years": [
+    1990,
+    1995,
+    2000,
+    2005,
+    2010,
+    2015,
+    2020,
+    2025
+  ],
+  "defaultYearFrom": 2010,
+  "defaultYearTo": 2020,
+  "editions": [
+    {
+      "year": 1990,
+      "label": "XI Censo General de Población y Vivienda 1990",
+      "shortLabel": "Censo 1990",
+      "type": "censo",
+      "referenceDate": "1990-03-12",
+      "sourceDataset": "ITER 1990 (SCITEL / INEGI)",
+      "officialUrl": "https://www.inegi.org.mx/programas/ccpv/1990/",
+      "municipalityCount": 2403,
+      "notes": "Enumeración censal exhaustiva. No incluye desglose de grandes grupos 0–14/15–64/65+, escolaridad promedio ni piso de tierra separado en ITER."
+    },
+    {
+      "year": 1995,
+      "label": "I Conteo de Población y Vivienda 1995",
+      "shortLabel": "Conteo 1995",
+      "type": "conteo",
+      "referenceDate": "1995-11-05",
+      "sourceDataset": "ITER 1995 (SCITEL / INEGI)",
+      "officialUrl": "https://www.inegi.org.mx/programas/ccpv/1995/",
+      "municipalityCount": 2413,
+      "notes": "Conteo censal de enumeración básica (ITER oficial: 2,413 municipios enumerados; en Chiapas 15 municipios no pudieron enumerarse en noviembre de 1995). No incluye grandes grupos 0–14/15–64/65+, escolaridad promedio ni piso de tierra."
+    },
+    {
+      "year": 2000,
+      "label": "XII Censo General de Población y Vivienda 2000",
+      "shortLabel": "Censo 2000",
+      "type": "censo",
+      "referenceDate": "2000-02-14",
+      "sourceDataset": "ITER 2000 (Datos Abiertos INEGI)",
+      "officialUrl": "https://www.inegi.org.mx/programas/ccpv/2000/",
+      "municipalityCount": 2443,
+      "notes": "Enumeración censal. En ITER 2000 la escolaridad promedio se publicó truncada a enteros y no se desagregó 0–14/65+ ni piso de tierra separado."
+    },
+    {
+      "year": 2005,
+      "label": "II Conteo de Población y Vivienda 2005",
+      "shortLabel": "Conteo 2005",
+      "type": "conteo",
+      "referenceDate": "2005-10-17",
+      "sourceDataset": "ITER 2005 (Datos Abiertos INEGI)",
+      "officialUrl": "https://www.inegi.org.mx/programas/ccpv/2005/",
+      "municipalityCount": 2454,
+      "notes": "Conteo censal completo con estructura 0–14/15–64/65+, escolaridad promedio y características de vivienda comparables con 2010–2025."
+    },
+    {
+      "year": 2010,
+      "label": "Censo de Población y Vivienda 2010",
+      "shortLabel": "Censo 2010",
+      "type": "censo",
+      "referenceDate": "2010-06-12",
+      "sourceDataset": "ITER 2010 (Datos Abiertos INEGI)",
+      "officialUrl": "https://www.inegi.org.mx/programas/ccpv/2010/",
+      "municipalityCount": 2456,
+      "notes": "Censo de Población y Vivienda 2010 — base metodológica de referencia para comparabilidad censal contemporánea."
+    },
+    {
+      "year": 2015,
+      "label": "Encuesta Intercensal 2015",
+      "shortLabel": "Enc. Intercensal 2015",
+      "type": "encuesta",
+      "referenceDate": "2015-03-15",
+      "sourceDataset": "Tabulados Oficiales EIC 2015 (INEGI)",
+      "officialUrl": "https://www.inegi.org.mx/programas/intercensal/2015/",
+      "municipalityCount": 2457,
+      "notes": "Estimación por encuesta probabilística (IC 90%). Universo: población en viviendas particulares habitadas (excluye viviendas colectivas y sin vivienda)."
+    },
+    {
+      "year": 2020,
+      "label": "Censo de Población y Vivienda 2020",
+      "shortLabel": "Censo 2020",
+      "type": "censo",
+      "referenceDate": "2020-03-15",
+      "sourceDataset": "ITER 2020 (Datos Abiertos INEGI)",
+      "officialUrl": "https://www.inegi.org.mx/programas/ccpv/2020/",
+      "municipalityCount": 2469,
+      "notes": "Censo de Población y Vivienda 2020 — enumeración exhaustiva oficial y fuente predeterminada de GeoSOCIAL México."
+    },
+    {
+      "year": 2025,
+      "label": "Encuesta Intercensal 2025",
+      "shortLabel": "Enc. Intercensal 2025",
+      "type": "encuesta",
+      "referenceDate": "2025-10-15",
+      "sourceDataset": "Datos Abiertos Oficiales EIC 2025 (INEGI)",
+      "officialUrl": "https://www.inegi.org.mx/programas/eic/2025/",
+      "municipalityCount": 2478,
+      "notes": "Estimación por encuesta probabilística (IC 90%; 750 municipios censados y 7 con muestra insuficiente). Universo: viviendas particulares habitadas."
+    }
+  ],
+  "indicators": [
+    {
+      "code": "POBTOT",
+      "label": "Población total",
+      "shortLabel": "Población total",
+      "category": "poblacion",
+      "unit": "personas",
+      "isRate": false,
+      "supportsTmac": true,
+      "supportsDensity": true,
+      "availableYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2010,
+        2015,
+        2020,
+        2025
+      ],
+      "methodologicalBreaks": [],
+      "surveyNote": "Las Encuestas Intercensales 2015 y 2025 estiman población residente en viviendas particulares habitadas (excluyen viviendas colectivas y población sin vivienda); interpretar cambios frente a censos considerando el diseño muestral (IC 90%)."
+    },
+    {
+      "code": "POBMAS",
+      "label": "Población masculina",
+      "shortLabel": "Hombres",
+      "category": "edad_sexo",
+      "unit": "personas",
+      "isRate": false,
+      "supportsTmac": true,
+      "supportsDensity": false,
+      "availableYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2010,
+        2015,
+        2020,
+        2025
+      ],
+      "methodologicalBreaks": [],
+      "surveyNote": "En 2015 y 2025 corresponde a estimación por encuesta en viviendas particulares habitadas."
+    },
+    {
+      "code": "POBFEM",
+      "label": "Población femenina",
+      "shortLabel": "Mujeres",
+      "category": "edad_sexo",
+      "unit": "personas",
+      "isRate": false,
+      "supportsTmac": true,
+      "supportsDensity": false,
+      "availableYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2010,
+        2015,
+        2020,
+        2025
+      ],
+      "methodologicalBreaks": [],
+      "surveyNote": "En 2015 y 2025 corresponde a estimación por encuesta en viviendas particulares habitadas."
+    },
+    {
+      "code": "REL_H_M",
+      "label": "Relación hombres-mujeres",
+      "shortLabel": "Relación H/M",
+      "category": "edad_sexo",
+      "unit": "hombres/100 mujeres",
+      "isRate": true,
+      "supportsTmac": false,
+      "supportsDensity": false,
+      "availableYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2010,
+        2015,
+        2020,
+        2025
+      ],
+      "methodologicalBreaks": [],
+      "surveyNote": "Relación calculada sobre estimaciones muestrales en 2015 y 2025."
+    },
+    {
+      "code": "PCT_POB0_14",
+      "label": "Porcentaje de población de 0 a 14 años",
+      "shortLabel": "% Población 0–14 años",
+      "category": "edad_sexo",
+      "unit": "%",
+      "isRate": true,
+      "supportsTmac": false,
+      "supportsDensity": false,
+      "availableYears": [
+        2005,
+        2010,
+        2015,
+        2020,
+        2025
+      ],
+      "methodologicalBreaks": [
+        {
+          "blockedYears": [
+            1990,
+            1995,
+            2000
+          ],
+          "reason": "Los archivos ITER oficiales de 1990, 1995 y 2000 no desagregan de forma homogénea el grupo 0–14 años (omiten edad 5 o 65+); se restringe la comparación al periodo 2005–2025."
+        }
+      ],
+      "surveyNote": "Porcentaje sobre población con edad especificada. En 2015 y 2025 proviene de estimación por encuesta."
+    },
+    {
+      "code": "PCT_POB15_64",
+      "label": "Porcentaje de población de 15 a 64 años",
+      "shortLabel": "% Población 15–64 años",
+      "category": "edad_sexo",
+      "unit": "%",
+      "isRate": true,
+      "supportsTmac": false,
+      "supportsDensity": false,
+      "availableYears": [
+        2005,
+        2010,
+        2015,
+        2020,
+        2025
+      ],
+      "methodologicalBreaks": [
+        {
+          "blockedYears": [
+            1990,
+            1995,
+            2000
+          ],
+          "reason": "Los archivos ITER de 1990–2000 no publican el corte de 65 años y más; serie comparable disponible desde el Conteo 2005."
+        }
+      ],
+      "surveyNote": "En 2015 y 2025 proviene de estimación por encuesta probabilística."
+    },
+    {
+      "code": "PCT_POB65_MAS",
+      "label": "Porcentaje de población de 65 años y más",
+      "shortLabel": "% Población 65+ años",
+      "category": "edad_sexo",
+      "unit": "%",
+      "isRate": true,
+      "supportsTmac": false,
+      "supportsDensity": false,
+      "availableYears": [
+        2005,
+        2010,
+        2015,
+        2020,
+        2025
+      ],
+      "methodologicalBreaks": [
+        {
+          "blockedYears": [
+            1990,
+            1995,
+            2000
+          ],
+          "reason": "El grupo de 65 años y más no figura en las bases ITER 1990, 1995 y 2000; serie comparable oficial desde 2005."
+        }
+      ],
+      "surveyNote": "En 2015 y 2025 proviene de estimación por encuesta probabilística."
+    },
+    {
+      "code": "RAZON_DEP",
+      "label": "Razón de dependencia demográfica",
+      "shortLabel": "Razón de dependencia",
+      "category": "edad_sexo",
+      "unit": "dep./100 hab. 15–64",
+      "isRate": true,
+      "supportsTmac": false,
+      "supportsDensity": false,
+      "availableYears": [
+        2005,
+        2010,
+        2015,
+        2020,
+        2025
+      ],
+      "methodologicalBreaks": [
+        {
+          "blockedYears": [
+            1990,
+            1995,
+            2000
+          ],
+          "reason": "Requiere grandes grupos 0–14, 15–64 y 65+, disponibles en ITER/EIC oficiales a partir de 2005."
+        }
+      ],
+      "surveyNote": "Calculada sobre población en viviendas particulares habitadas en 2015 y 2025."
+    },
+    {
+      "code": "IND_ENVEJ",
+      "label": "Índice de envejecimiento demográfico",
+      "shortLabel": "Índice envejecimiento",
+      "category": "edad_sexo",
+      "unit": "65+ / 100 niños 0–14",
+      "isRate": true,
+      "supportsTmac": false,
+      "supportsDensity": false,
+      "availableYears": [
+        2005,
+        2010,
+        2015,
+        2020,
+        2025
+      ],
+      "methodologicalBreaks": [
+        {
+          "blockedYears": [
+            1990,
+            1995,
+            2000
+          ],
+          "reason": "Requiere grupos 0–14 y 65+, disponibles oficialmente desde el Conteo 2005."
+        }
+      ],
+      "surveyNote": "Calculado sobre estimación por encuesta en 2015 y 2025."
+    },
+    {
+      "code": "PCT_ANALF",
+      "label": "Tasa de analfabetismo (15 años y más)",
+      "shortLabel": "% Analfabetismo 15+",
+      "category": "educacion",
+      "unit": "%",
+      "isRate": true,
+      "supportsTmac": false,
+      "supportsDensity": false,
+      "availableYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2010,
+        2015,
+        2020,
+        2025
+      ],
+      "methodologicalBreaks": [],
+      "cautionYears": {
+        "1990": "En ITER 1990 el denominador excluye población de 15+ con condición de alfabetismo no especificada (ALFABET + ANALFBET)."
+      },
+      "surveyNote": "En 2015 y 2025 proviene de estimación por encuesta probabilística (IC 90%)."
+    },
+    {
+      "code": "GRAPROES",
+      "label": "Grado promedio de escolaridad (15 años y más)",
+      "shortLabel": "Escolaridad promedio",
+      "category": "educacion",
+      "unit": "años",
+      "isRate": true,
+      "supportsTmac": false,
+      "supportsDensity": false,
+      "availableYears": [
+        2005,
+        2010,
+        2015,
+        2020,
+        2025
+      ],
+      "methodologicalBreaks": [
+        {
+          "blockedYears": [
+            1990,
+            1995,
+            2000
+          ],
+          "reason": "No publicado en ITER 1990/1995 y truncado a enteros en ITER 2000 (gradoesco); comparación bloqueada antes de 2005 para evitar sesgos de redondeo."
+        }
+      ],
+      "surveyNote": "En 2015 (actualizado 24/10/2016) y 2025 corresponde a estimación por encuesta."
+    },
+    {
+      "code": "TVIVPARHAB",
+      "label": "Viviendas particulares habitadas",
+      "shortLabel": "Viviendas habitadas",
+      "category": "vivienda_servicios",
+      "unit": "viviendas",
+      "isRate": false,
+      "supportsTmac": true,
+      "supportsDensity": false,
+      "availableYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2010,
+        2015,
+        2020,
+        2025
+      ],
+      "methodologicalBreaks": [],
+      "cautionYears": {
+        "1990": "En 1990–2005 los criterios de inclusión de refugios, locales no construidos para habitación y viviendas sin información de ocupantes difieren ligeramente de 2010–2020."
+      },
+      "surveyNote": "En 2015 y 2025 corresponde al total estimado de viviendas particulares habitadas por encuesta."
+    },
+    {
+      "code": "PROM_OCUP",
+      "label": "Promedio de ocupantes por vivienda",
+      "shortLabel": "Ocupantes / vivienda",
+      "category": "vivienda_servicios",
+      "unit": "ocupantes/viv.",
+      "isRate": true,
+      "supportsTmac": false,
+      "supportsDensity": false,
+      "availableYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2010,
+        2015,
+        2020,
+        2025
+      ],
+      "methodologicalBreaks": [],
+      "surveyNote": "En 2015 y 2025 se deriva de estimaciones muestrales de población y viviendas particulares habitadas."
+    },
+    {
+      "code": "PCT_PISOTI",
+      "label": "Viviendas con piso de tierra",
+      "shortLabel": "% Piso de tierra",
+      "category": "vivienda_servicios",
+      "unit": "%",
+      "isRate": true,
+      "supportsTmac": false,
+      "supportsDensity": false,
+      "availableYears": [
+        2005,
+        2010,
+        2015,
+        2020,
+        2025
+      ],
+      "methodologicalBreaks": [
+        {
+          "blockedYears": [
+            1990,
+            1995,
+            2000
+          ],
+          "reason": "ITER 1990 y 2000 solo publicaron viviendas con piso diferente de tierra sin desglosar no especificado, e ITER 1995 no captó material de pisos; serie comparable oficial desde 2005."
+        }
+      ],
+      "surveyNote": "En 2015 y 2025 corresponde a porcentaje estimado sobre viviendas con características captadas."
+    },
+    {
+      "code": "PCT_AGUA",
+      "label": "Viviendas con disponibilidad de agua entubada",
+      "shortLabel": "% Agua entubada",
+      "category": "vivienda_servicios",
+      "unit": "%",
+      "isRate": true,
+      "supportsTmac": false,
+      "supportsDensity": false,
+      "availableYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2010,
+        2015,
+        2020,
+        2025
+      ],
+      "methodologicalBreaks": [
+        {
+          "splitBetween": [
+            [
+              1990,
+              1995,
+              2000
+            ],
+            [
+              2005,
+              2010,
+              2015,
+              2020,
+              2025
+            ]
+          ],
+          "reason": "Cambio conceptual sustancial del INEGI: en 1990–2000 el indicador incluía agua de llave pública o hidrante; a partir de 2005 mide exclusivamente agua entubada dentro de la vivienda o en el terreno (ámbito de la vivienda). No se permiten comparaciones automáticas cruzando el umbral 2000/2005."
+        }
+      ],
+      "surveyNote": "En 2015 (tabulado complementario 24) y 2025 corresponde a agua entubada en el ámbito de la vivienda estimada por encuesta."
+    },
+    {
+      "code": "PCT_DREN",
+      "label": "Viviendas con disponibilidad de drenaje",
+      "shortLabel": "% Drenaje",
+      "category": "vivienda_servicios",
+      "unit": "%",
+      "isRate": true,
+      "supportsTmac": false,
+      "supportsDensity": false,
+      "availableYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2010,
+        2015,
+        2020,
+        2025
+      ],
+      "methodologicalBreaks": [],
+      "cautionYears": {
+        "1990": "En 1990–2000 el denominador corresponde al total de viviendas particulares habitadas (incluyendo no especificado), mientras que desde 2005 se refiere a viviendas con características captadas."
+      },
+      "surveyNote": "En 2015 (tabulado complementario 26) y 2025 corresponde a estimación por encuesta."
+    },
+    {
+      "code": "PCT_ELEC",
+      "label": "Viviendas con energía eléctrica",
+      "shortLabel": "% Energía eléctrica",
+      "category": "vivienda_servicios",
+      "unit": "%",
+      "isRate": true,
+      "supportsTmac": false,
+      "supportsDensity": false,
+      "availableYears": [
+        1990,
+        1995,
+        2000,
+        2005,
+        2010,
+        2015,
+        2020,
+        2025
+      ],
+      "methodologicalBreaks": [],
+      "cautionYears": {
+        "1990": "En 1990–2000 el denominador incluye viviendas sin información de características."
+      },
+      "surveyNote": "En 2015 y 2025 corresponde a estimación por encuesta probabilística."
+    }
+  ],
+  "territorialEvents": {
+    "01010": [
+      {
+        "type": "creado",
+        "effectiveYear": 1992,
+        "relatedCvegeos": [
+          "01001"
+        ],
+        "detail": "Municipio creado por decreto en 1992 a partir de Aguascalientes (01001)."
+      }
+    ],
+    "01011": [
+      {
+        "type": "creado",
+        "effectiveYear": 1992,
+        "relatedCvegeos": [
+          "01001",
+          "01005",
+          "01006"
+        ],
+        "detail": "Municipio creado por decreto en 1992 a partir de Aguascalientes, Jesús María y Pabellón de Arteaga."
+      }
+    ],
+    "01001": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1992,
+        "relatedCvegeos": [
+          "01010",
+          "01011"
+        ],
+        "detail": "Segregación territorial en 1992 para conformar El Llano (01010) y San Francisco de los Romo (01011)."
+      }
+    ],
+    "01005": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1992,
+        "relatedCvegeos": [
+          "01011"
+        ],
+        "detail": "Segregación territorial parcial en 1992 para conformar San Francisco de los Romo (01011)."
+      }
+    ],
+    "01006": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1992,
+        "relatedCvegeos": [
+          "01011"
+        ],
+        "detail": "Segregación territorial parcial en 1992 para conformar San Francisco de los Romo (01011)."
+      }
+    ],
+    "02005": [
+      {
+        "type": "creado",
+        "effectiveYear": 1995,
+        "relatedCvegeos": [
+          "02004"
+        ],
+        "detail": "Playas de Rosarito creado en 1995 por segregación de Tijuana (02004)."
+      }
+    ],
+    "02004": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1995,
+        "relatedCvegeos": [
+          "02005"
+        ],
+        "detail": "Tijuana perdió territorio en 1995 al crearse Playas de Rosarito (02005)."
+      }
+    ],
+    "02006": [
+      {
+        "type": "creado",
+        "effectiveYear": 2020,
+        "relatedCvegeos": [
+          "02001"
+        ],
+        "detail": "San Quintín creado en febrero de 2020 por segregación de Ensenada (02001)."
+      }
+    ],
+    "02007": [
+      {
+        "type": "creado",
+        "effectiveYear": 2021,
+        "relatedCvegeos": [
+          "02002",
+          "02001"
+        ],
+        "detail": "San Felipe creado en julio de 2021 por segregación de Mexicali (02002) y Ensenada (02001)."
+      }
+    ],
+    "02001": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2020,
+        "relatedCvegeos": [
+          "02006",
+          "02007"
+        ],
+        "detail": "Ensenada sufrió segregación territorial para conformar San Quintín (2020) y San Felipe (2021)."
+      }
+    ],
+    "02002": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2021,
+        "relatedCvegeos": [
+          "02007"
+        ],
+        "detail": "Mexicali sufrió segregación territorial en 2021 para conformar San Felipe (02007)."
+      }
+    ],
+    "04010": [
+      {
+        "type": "creado",
+        "effectiveYear": 1996,
+        "relatedCvegeos": [
+          "04006",
+          "04004"
+        ],
+        "detail": "Calakmul creado en 1996 por segregación de Hopelchén (04006) y Champotón (04004)."
+      }
+    ],
+    "04011": [
+      {
+        "type": "creado",
+        "effectiveYear": 1998,
+        "relatedCvegeos": [
+          "04003"
+        ],
+        "detail": "Candelaria creado en 1998 por segregación de Carmen (04003)."
+      }
+    ],
+    "04012": [
+      {
+        "type": "creado",
+        "effectiveYear": 2019,
+        "relatedCvegeos": [
+          "04004"
+        ],
+        "detail": "Seybaplaya creado en 2019 por segregación de Champotón (04004)."
+      }
+    ],
+    "04013": [
+      {
+        "type": "creado",
+        "effectiveYear": 2019,
+        "relatedCvegeos": [
+          "04001"
+        ],
+        "detail": "Dzitbalché creado en 2019 (vigencia 2021) por segregación de Calkiní (04001)."
+      }
+    ],
+    "04006": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1996,
+        "relatedCvegeos": [
+          "04010"
+        ],
+        "detail": "Hopelchén sufrió segregación territorial en 1996 para conformar Calakmul (04010)."
+      }
+    ],
+    "04003": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1998,
+        "relatedCvegeos": [
+          "04011"
+        ],
+        "detail": "Carmen sufrió segregación territorial en 1998 para conformar Candelaria (04011)."
+      }
+    ],
+    "04004": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1996,
+        "relatedCvegeos": [
+          "04010"
+        ],
+        "detail": "Champotón cedió territorio en 1996 (Calakmul) y en 2019 (Seybaplaya)."
+      },
+      {
+        "type": "segregado",
+        "effectiveYear": 2019,
+        "relatedCvegeos": [
+          "04012"
+        ],
+        "detail": "Champotón sufrió segregación territorial en 2019 para conformar Seybaplaya (04012)."
+      }
+    ],
+    "04001": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2021,
+        "relatedCvegeos": [
+          "04013"
+        ],
+        "detail": "Calkiní sufrió segregación territorial para conformar Dzitbalché (04013)."
+      }
+    ],
+    "07113": [
+      {
+        "type": "creado",
+        "effectiveYear": 1999,
+        "relatedCvegeos": [
+          "07022"
+        ],
+        "detail": "Aldama creado en 1999 por segregación de Chenalhó (07022)."
+      }
+    ],
+    "07114": [
+      {
+        "type": "creado",
+        "effectiveYear": 1999,
+        "relatedCvegeos": [
+          "07059"
+        ],
+        "detail": "Benemérito de las Américas creado en 1999 por segregación de Ocosingo (07059)."
+      }
+    ],
+    "07115": [
+      {
+        "type": "creado",
+        "effectiveYear": 1999,
+        "relatedCvegeos": [
+          "07059"
+        ],
+        "detail": "Maravilla Tenejapa creado en 1999 por segregación de Las Margaritas / Ocosingo."
+      }
+    ],
+    "07116": [
+      {
+        "type": "creado",
+        "effectiveYear": 1999,
+        "relatedCvegeos": [
+          "07059"
+        ],
+        "detail": "Marqués de Comillas creado en 1999 por segregación de Ocosingo (07059)."
+      }
+    ],
+    "07117": [
+      {
+        "type": "creado",
+        "effectiveYear": 1999,
+        "relatedCvegeos": [
+          "07003"
+        ],
+        "detail": "Montecristo de Guerrero creado en 1999 por segregación de Ángel Albino Corzo (07003)."
+      }
+    ],
+    "07118": [
+      {
+        "type": "creado",
+        "effectiveYear": 1999,
+        "relatedCvegeos": [
+          "07049"
+        ],
+        "detail": "San Andrés Duraznal creado en 1999 por segregación de Simojovel (07081)."
+      }
+    ],
+    "07119": [
+      {
+        "type": "creado",
+        "effectiveYear": 1999,
+        "relatedCvegeos": [
+          "07049"
+        ],
+        "detail": "Santiago el Pinar creado en 1999 por segregación de Larráinzar (07049)."
+      }
+    ],
+    "07059": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1999,
+        "relatedCvegeos": [
+          "07114",
+          "07115",
+          "07116"
+        ],
+        "detail": "Ocosingo sufrió segregaciones en 1999 (Benemérito de las Américas, Maravilla Tenejapa, Marqués de Comillas)."
+      }
+    ],
+    "07022": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1999,
+        "relatedCvegeos": [
+          "07113"
+        ],
+        "detail": "Chenalhó segregó Aldama (07113) en 1999."
+      }
+    ],
+    "07049": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1999,
+        "relatedCvegeos": [
+          "07119"
+        ],
+        "detail": "Larráinzar segregó Santiago el Pinar (07119) en 1999."
+      }
+    ],
+    "07081": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1999,
+        "relatedCvegeos": [
+          "07118"
+        ],
+        "detail": "Simojovel segregó San Andrés Duraznal (07118) en 1999."
+      }
+    ],
+    "07003": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1999,
+        "relatedCvegeos": [
+          "07117"
+        ],
+        "detail": "Ángel Albino Corzo segregó Montecristo de Guerrero (07117) en 1999."
+      }
+    ],
+    "07120": [
+      {
+        "type": "creado",
+        "effectiveYear": 2017,
+        "relatedCvegeos": [
+          "07080"
+        ],
+        "detail": "Capitán Luis Ángel Vidal creado en 2017 por segregación de Siltepec (07080)."
+      }
+    ],
+    "07121": [
+      {
+        "type": "creado",
+        "effectiveYear": 2017,
+        "relatedCvegeos": [
+          "07072"
+        ],
+        "detail": "Rincón Chamula San Pedro creado en 2017 por segregación de Pueblo Nuevo Solistahuacán (07072)."
+      }
+    ],
+    "07122": [
+      {
+        "type": "creado",
+        "effectiveYear": 2011,
+        "relatedCvegeos": [
+          "07107"
+        ],
+        "detail": "El Parral creado en 2011 por segregación de Villa Corzo (07107)."
+      }
+    ],
+    "07123": [
+      {
+        "type": "creado",
+        "effectiveYear": 2011,
+        "relatedCvegeos": [
+          "07002"
+        ],
+        "detail": "Emiliano Zapata creado en 2011 por segregación de Acala (07002)."
+      }
+    ],
+    "07124": [
+      {
+        "type": "creado",
+        "effectiveYear": 2011,
+        "relatedCvegeos": [
+          "07092"
+        ],
+        "detail": "Mezcalapa creado en 2011 por segregación de Tecpatán (07092)."
+      }
+    ],
+    "07125": [
+      {
+        "type": "suprimido",
+        "effectiveYear": 2021,
+        "relatedCvegeos": [
+          "07080"
+        ],
+        "detail": "Honduras de la Sierra creado en 2018 (Censo 2020) y reincorporado a Siltepec (07080) en 2021."
+      },
+      {
+        "type": "creado",
+        "effectiveYear": 2020,
+        "relatedCvegeos": [],
+        "detail": "Clave CVEGEO incorporada oficialmente al catálogo municipal en la edición INEGI 2020 (inexistente en ediciones anteriores)."
+      }
+    ],
+    "07080": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2017,
+        "relatedCvegeos": [
+          "07120",
+          "07125"
+        ],
+        "detail": "Siltepec modificó su delimitación en 2017–2021 (Capitán Luis Ángel Vidal y reincorporación de Honduras de la Sierra)."
+      }
+    ],
+    "07072": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2017,
+        "relatedCvegeos": [
+          "07121"
+        ],
+        "detail": "Pueblo Nuevo Solistahuacán segregó Rincón Chamula San Pedro (07121) en 2017."
+      }
+    ],
+    "07107": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2011,
+        "relatedCvegeos": [
+          "07122"
+        ],
+        "detail": "Villa Corzo segregó El Parral (07122) en 2011."
+      }
+    ],
+    "07002": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2011,
+        "relatedCvegeos": [
+          "07123"
+        ],
+        "detail": "Acala segregó Emiliano Zapata (07123) en 2011."
+      }
+    ],
+    "07092": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2011,
+        "relatedCvegeos": [
+          "07124"
+        ],
+        "detail": "Tecpatán segregó Mezcalapa (07124) en 2011."
+      }
+    ],
+    "12076": [
+      {
+        "type": "creado",
+        "effectiveYear": 1993,
+        "relatedCvegeos": [
+          "12028"
+        ],
+        "detail": "Acatepec creado en 1993 por segregación de Zapotitlán Tablas (12072)."
+      }
+    ],
+    "12072": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1993,
+        "relatedCvegeos": [
+          "12076"
+        ],
+        "detail": "Zapotitlán Tablas segregó Acatepec (12076) en 1993."
+      }
+    ],
+    "12077": [
+      {
+        "type": "creado",
+        "effectiveYear": 2002,
+        "relatedCvegeos": [
+          "12028"
+        ],
+        "detail": "Marquelia creado en 2002 por segregación de Azoyú (12013) y Cuajinicuilapa."
+      }
+    ],
+    "12078": [
+      {
+        "type": "creado",
+        "effectiveYear": 2002,
+        "relatedCvegeos": [
+          "12043"
+        ],
+        "detail": "Cochoapa el Grande creado en 2002 por segregación de Metlatónoc (12043)."
+      }
+    ],
+    "12079": [
+      {
+        "type": "creado",
+        "effectiveYear": 2002,
+        "relatedCvegeos": [
+          "12013"
+        ],
+        "detail": "José Joaquín de Herrera creado en 2002 por segregación de Chilapa de Álvarez (12028)."
+      }
+    ],
+    "12080": [
+      {
+        "type": "creado",
+        "effectiveYear": 2002,
+        "relatedCvegeos": [
+          "12013"
+        ],
+        "detail": "Juchitán creado en 2002 por segregación de Azoyú (12013)."
+      }
+    ],
+    "12081": [
+      {
+        "type": "creado",
+        "effectiveYear": 2005,
+        "relatedCvegeos": [
+          "12041"
+        ],
+        "detail": "Iliatenco creado en 2005 por segregación de Malinaltepec (12041) y San Luis Acatlán (12052)."
+      }
+    ],
+    "12013": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2002,
+        "relatedCvegeos": [
+          "12077",
+          "12080"
+        ],
+        "detail": "Azoyú segregó Marquelia (12077) y Juchitán (12080) en 2002."
+      }
+    ],
+    "12043": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2002,
+        "relatedCvegeos": [
+          "12078"
+        ],
+        "detail": "Metlatónoc segregó Cochoapa el Grande (12078) en 2002."
+      }
+    ],
+    "12028": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2002,
+        "relatedCvegeos": [
+          "12079"
+        ],
+        "detail": "Chilapa de Álvarez segregó José Joaquín de Herrera (12079) en 2002."
+      }
+    ],
+    "12041": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2005,
+        "relatedCvegeos": [
+          "12081"
+        ],
+        "detail": "Malinaltepec segregó Iliatenco (12081) en 2005."
+      },
+      {
+        "type": "segregado",
+        "effectiveYear": 2022,
+        "relatedCvegeos": [
+          "12082"
+        ],
+        "detail": "Malinaltepec segregó Santa Cruz del Rincón (12082) en 2022."
+      }
+    ],
+    "12082": [
+      {
+        "type": "creado",
+        "effectiveYear": 2022,
+        "relatedCvegeos": [
+          "12012"
+        ],
+        "detail": "Santa Cruz del Rincón creado en 2022 por segregación de Malinaltepec (12041)."
+      }
+    ],
+    "12083": [
+      {
+        "type": "creado",
+        "effectiveYear": 2022,
+        "relatedCvegeos": [
+          "12012"
+        ],
+        "detail": "Ñuu Savi creado en 2022 por segregación de Ayutla de los Libres (12012)."
+      }
+    ],
+    "12084": [
+      {
+        "type": "creado",
+        "effectiveYear": 2022,
+        "relatedCvegeos": [
+          "12056"
+        ],
+        "detail": "Las Vigas creado en 2022 por segregación de San Marcos (12053)."
+      }
+    ],
+    "12085": [
+      {
+        "type": "creado",
+        "effectiveYear": 2022,
+        "relatedCvegeos": [
+          "12023"
+        ],
+        "detail": "San Nicolás creado en 2022 por segregación de Cuajinicuilapa (12023)."
+      }
+    ],
+    "12012": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2022,
+        "relatedCvegeos": [
+          "12083"
+        ],
+        "detail": "Ayutla de los Libres segregó Ñuu Savi (12083) en 2022."
+      }
+    ],
+    "12053": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2022,
+        "relatedCvegeos": [
+          "12084"
+        ],
+        "detail": "San Marcos segregó Las Vigas (12084) en 2022."
+      }
+    ],
+    "12023": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2022,
+        "relatedCvegeos": [
+          "12085"
+        ],
+        "detail": "Cuajinicuilapa segregó San Nicolás (12085) en 2022."
+      }
+    ],
+    "14125": [
+      {
+        "type": "creado",
+        "effectiveYear": 2007,
+        "relatedCvegeos": [
+          "14008"
+        ],
+        "detail": "San Ignacio Cerro Gordo creado en 2007 por segregación de Arandas (14008)."
+      }
+    ],
+    "14008": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2007,
+        "relatedCvegeos": [
+          "14125"
+        ],
+        "detail": "Arandas segregó San Ignacio Cerro Gordo (14125) en 2007."
+      }
+    ],
+    "15122": [
+      {
+        "type": "creado",
+        "effectiveYear": 1994,
+        "relatedCvegeos": [
+          "15025"
+        ],
+        "detail": "Valle de Chalco Solidaridad creado en 1994 por segregación de Chalco (15025)."
+      }
+    ],
+    "15025": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1994,
+        "relatedCvegeos": [
+          "15122"
+        ],
+        "detail": "Chalco segregó Valle de Chalco Solidaridad (15122) en 1994."
+      }
+    ],
+    "15123": [
+      {
+        "type": "creado",
+        "effectiveYear": 2001,
+        "relatedCvegeos": [
+          "15082"
+        ],
+        "detail": "Luvianos creado en 2001 por segregación de Tejupilco (15082)."
+      }
+    ],
+    "15082": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2001,
+        "relatedCvegeos": [
+          "15123"
+        ],
+        "detail": "Tejupilco segregó Luvianos (15123) en 2001."
+      }
+    ],
+    "15124": [
+      {
+        "type": "creado",
+        "effectiveYear": 2001,
+        "relatedCvegeos": [
+          "15074"
+        ],
+        "detail": "San José del Rincón creado en 2001 por segregación de San Felipe del Progreso (15074)."
+      }
+    ],
+    "15074": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2001,
+        "relatedCvegeos": [
+          "15124"
+        ],
+        "detail": "San Felipe del Progreso segregó San José del Rincón (15124) en 2001."
+      }
+    ],
+    "15125": [
+      {
+        "type": "creado",
+        "effectiveYear": 2003,
+        "relatedCvegeos": [
+          "15044"
+        ],
+        "detail": "Tonanitla creado en 2003 por segregación de Jaltenco (15044)."
+      }
+    ],
+    "15044": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2003,
+        "relatedCvegeos": [
+          "15125"
+        ],
+        "detail": "Jaltenco segregó Tonanitla (15125) en 2003."
+      }
+    ],
+    "17034": [
+      {
+        "type": "creado",
+        "effectiveYear": 2019,
+        "relatedCvegeos": [
+          "17015"
+        ],
+        "detail": "Coatetelco creado en 2019 por segregación de Miacatlán (17015)."
+      }
+    ],
+    "17035": [
+      {
+        "type": "creado",
+        "effectiveYear": 2019,
+        "relatedCvegeos": [
+          "17017"
+        ],
+        "detail": "Xoxocotla creado en 2019 por segregación de Puente de Ixtla (17017)."
+      }
+    ],
+    "17036": [
+      {
+        "type": "creado",
+        "effectiveYear": 2019,
+        "relatedCvegeos": [
+          "17022"
+        ],
+        "detail": "Hueyapan creado en 2019 por segregación de Tetela del Volcán (17022)."
+      }
+    ],
+    "17015": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2019,
+        "relatedCvegeos": [
+          "17034"
+        ],
+        "detail": "Miacatlán segregó Coatetelco (17034) en 2019."
+      }
+    ],
+    "17017": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2019,
+        "relatedCvegeos": [
+          "17035"
+        ],
+        "detail": "Puente de Ixtla segregó Xoxocotla (17035) en 2019."
+      }
+    ],
+    "17022": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2019,
+        "relatedCvegeos": [
+          "17036"
+        ],
+        "detail": "Tetela del Volcán segregó Hueyapan (17036) en 2019."
+      }
+    ],
+    "23008": [
+      {
+        "type": "creado",
+        "effectiveYear": 1993,
+        "relatedCvegeos": [
+          "23001"
+        ],
+        "detail": "Solidaridad creado en 1993 por segregación de Cozumel (23001)."
+      },
+      {
+        "type": "segregado",
+        "effectiveYear": 2008,
+        "relatedCvegeos": [
+          "23009"
+        ],
+        "detail": "Solidaridad segregó Tulum (23009) en 2008."
+      }
+    ],
+    "23001": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1993,
+        "relatedCvegeos": [
+          "23008"
+        ],
+        "detail": "Cozumel segregó Solidaridad (23008) en 1993."
+      }
+    ],
+    "23009": [
+      {
+        "type": "creado",
+        "effectiveYear": 2008,
+        "relatedCvegeos": [
+          "23008"
+        ],
+        "detail": "Tulum creado en 2008 por segregación de Solidaridad (23008)."
+      }
+    ],
+    "23010": [
+      {
+        "type": "creado",
+        "effectiveYear": 2011,
+        "relatedCvegeos": [
+          "23004"
+        ],
+        "detail": "Bacalar creado en 2011 por segregación de Othón P. Blanco (23004)."
+      }
+    ],
+    "23004": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2011,
+        "relatedCvegeos": [
+          "23010"
+        ],
+        "detail": "Othón P. Blanco segregó Bacalar (23010) en 2011."
+      }
+    ],
+    "23011": [
+      {
+        "type": "creado",
+        "effectiveYear": 2015,
+        "relatedCvegeos": [
+          "23005"
+        ],
+        "detail": "Puerto Morelos creado en noviembre de 2015 por segregación de Benito Juárez (23005)."
+      }
+    ],
+    "23005": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2015,
+        "relatedCvegeos": [
+          "23011"
+        ],
+        "detail": "Benito Juárez segregó Puerto Morelos (23011) en noviembre de 2015."
+      }
+    ],
+    "24057": [
+      {
+        "type": "creado",
+        "effectiveYear": 1994,
+        "relatedCvegeos": [
+          "24020"
+        ],
+        "detail": "Matlapa creado en 1994 por segregación de Tamazunchale (24037)."
+      }
+    ],
+    "24037": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1994,
+        "relatedCvegeos": [
+          "24057"
+        ],
+        "detail": "Tamazunchale segregó Matlapa (24057) en 1994."
+      }
+    ],
+    "24058": [
+      {
+        "type": "creado",
+        "effectiveYear": 1994,
+        "relatedCvegeos": [
+          "24014"
+        ],
+        "detail": "El Naranjo creado en 1994 por segregación de Ciudad del Maíz (24010)."
+      }
+    ],
+    "24010": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1994,
+        "relatedCvegeos": [
+          "24058"
+        ],
+        "detail": "Ciudad del Maíz segregó El Naranjo (24058) en 1994."
+      }
+    ],
+    "24059": [
+      {
+        "type": "creado",
+        "effectiveYear": 2024,
+        "relatedCvegeos": [
+          "24028"
+        ],
+        "detail": "Villa de Pozos creado en julio de 2024 por segregación de San Luis Potosí (24028)."
+      }
+    ],
+    "24028": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2024,
+        "relatedCvegeos": [
+          "24059"
+        ],
+        "detail": "San Luis Potosí segregó Villa de Pozos (24059) en julio de 2024."
+      }
+    ],
+    "25019": [
+      {
+        "type": "creado",
+        "effectiveYear": 2024,
+        "relatedCvegeos": [
+          "25006"
+        ],
+        "detail": "Eldorado creado (vigencia 2024) por segregación de Culiacán (25006)."
+      }
+    ],
+    "25006": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2024,
+        "relatedCvegeos": [
+          "25019"
+        ],
+        "detail": "Culiacán segregó Eldorado (25019) con vigencia plena en 2024."
+      }
+    ],
+    "25020": [
+      {
+        "type": "creado",
+        "effectiveYear": 2024,
+        "relatedCvegeos": [
+          "25011",
+          "25001"
+        ],
+        "detail": "Juan José Ríos creado (vigencia 2024) por segregación de Guasave (25011) y Ahome (25001)."
+      }
+    ],
+    "25011": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2024,
+        "relatedCvegeos": [
+          "25020"
+        ],
+        "detail": "Guasave segregó territorio para Juan José Ríos (25020) con vigencia en 2024."
+      }
+    ],
+    "25001": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2024,
+        "relatedCvegeos": [
+          "25020"
+        ],
+        "detail": "Ahome segregó territorio para Juan José Ríos (25020) con vigencia en 2024."
+      }
+    ],
+    "26071": [
+      {
+        "type": "creado",
+        "effectiveYear": 1996,
+        "relatedCvegeos": [
+          "26026"
+        ],
+        "detail": "Benito Juárez creado en 1996 por segregación de Etchojoa (26026)."
+      }
+    ],
+    "26026": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1996,
+        "relatedCvegeos": [
+          "26071"
+        ],
+        "detail": "Etchojoa segregó Benito Juárez (26071) en 1996."
+      }
+    ],
+    "26072": [
+      {
+        "type": "creado",
+        "effectiveYear": 1996,
+        "relatedCvegeos": [
+          "26029"
+        ],
+        "detail": "San Ignacio Río Muerto creado en 1996 por segregación de Guaymas (26029)."
+      }
+    ],
+    "26029": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1996,
+        "relatedCvegeos": [
+          "26072"
+        ],
+        "detail": "Guaymas segregó San Ignacio Río Muerto (26072) en 1996."
+      }
+    ],
+    "30208": [
+      {
+        "type": "creado",
+        "effectiveYear": 1996,
+        "relatedCvegeos": [
+          "30118"
+        ],
+        "detail": "Carlos A. Carrillo creado en 1996 por segregación de Cosamaloapan (30045)."
+      }
+    ],
+    "30045": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1996,
+        "relatedCvegeos": [
+          "30208"
+        ],
+        "detail": "Cosamaloapan segregó Carlos A. Carrillo (30208) en 1996."
+      }
+    ],
+    "30209": [
+      {
+        "type": "creado",
+        "effectiveYear": 1996,
+        "relatedCvegeos": [
+          "30149"
+        ],
+        "detail": "Tatahuicapan de Juárez creado en 1996 por segregación de Mecayapan (30104)."
+      }
+    ],
+    "30104": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1996,
+        "relatedCvegeos": [
+          "30209"
+        ],
+        "detail": "Mecayapan segregó Tatahuicapan de Juárez (30209) en 1996."
+      }
+    ],
+    "30210": [
+      {
+        "type": "creado",
+        "effectiveYear": 1997,
+        "relatedCvegeos": [
+          "30108"
+        ],
+        "detail": "Uxpanapa creado en 1997 por segregación de Minatitlán (30108) y otros municipios."
+      }
+    ],
+    "30108": [
+      {
+        "type": "segregado",
+        "effectiveYear": 1997,
+        "relatedCvegeos": [
+          "30210"
+        ],
+        "detail": "Minatitlán segregó Uxpanapa (30210) en 1997."
+      }
+    ],
+    "30211": [
+      {
+        "type": "creado",
+        "effectiveYear": 2003,
+        "relatedCvegeos": [
+          "30102"
+        ],
+        "detail": "San Rafael creado en 2003 por segregación de Martínez de la Torre (30102)."
+      }
+    ],
+    "30102": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2003,
+        "relatedCvegeos": [
+          "30211"
+        ],
+        "detail": "Martínez de la Torre segregó San Rafael (30211) en 2003."
+      }
+    ],
+    "30212": [
+      {
+        "type": "creado",
+        "effectiveYear": 2003,
+        "relatedCvegeos": [
+          "30045"
+        ],
+        "detail": "Santiago Sochiapan creado en 2003 por segregación de Playa Vicente (30130)."
+      }
+    ],
+    "30130": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2003,
+        "relatedCvegeos": [
+          "30212"
+        ],
+        "detail": "Playa Vicente segregó Santiago Sochiapan (30212) en 2003."
+      }
+    ],
+    "32057": [
+      {
+        "type": "creado",
+        "effectiveYear": 2000,
+        "relatedCvegeos": [
+          "32010"
+        ],
+        "detail": "Trancoso creado en 2000 por segregación de Guadalupe (32017)."
+      }
+    ],
+    "32017": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2000,
+        "relatedCvegeos": [
+          "32057"
+        ],
+        "detail": "Guadalupe segregó Trancoso (32057) en 2000."
+      }
+    ],
+    "32058": [
+      {
+        "type": "creado",
+        "effectiveYear": 2005,
+        "relatedCvegeos": [
+          "32042"
+        ],
+        "detail": "Santa María de la Paz creado en 2005 por segregación de Teúl de González Ortega (32047)."
+      }
+    ],
+    "32047": [
+      {
+        "type": "segregado",
+        "effectiveYear": 2005,
+        "relatedCvegeos": [
+          "32058"
+        ],
+        "detail": "Teúl de González Ortega segregó Santa María de la Paz (32058) en 2005."
+      }
+    ],
+    "03009": [
+      {
+        "type": "creado",
+        "effectiveYear": 1995,
+        "relatedCvegeos": [],
+        "detail": "Clave CVEGEO incorporada oficialmente al catálogo municipal en la edición INEGI 1995 (inexistente en ediciones anteriores)."
+      }
+    ],
+    "29045": [
+      {
+        "type": "creado",
+        "effectiveYear": 1995,
+        "relatedCvegeos": [],
+        "detail": "Clave CVEGEO incorporada oficialmente al catálogo municipal en la edición INEGI 1995 (inexistente en ediciones anteriores)."
+      }
+    ],
+    "29046": [
+      {
+        "type": "creado",
+        "effectiveYear": 1995,
+        "relatedCvegeos": [],
+        "detail": "Clave CVEGEO incorporada oficialmente al catálogo municipal en la edición INEGI 1995 (inexistente en ediciones anteriores)."
+      }
+    ],
+    "29047": [
+      {
+        "type": "creado",
+        "effectiveYear": 1995,
+        "relatedCvegeos": [],
+        "detail": "Clave CVEGEO incorporada oficialmente al catálogo municipal en la edición INEGI 1995 (inexistente en ediciones anteriores)."
+      }
+    ],
+    "29048": [
+      {
+        "type": "creado",
+        "effectiveYear": 1995,
+        "relatedCvegeos": [],
+        "detail": "Clave CVEGEO incorporada oficialmente al catálogo municipal en la edición INEGI 1995 (inexistente en ediciones anteriores)."
+      }
+    ],
+    "29049": [
+      {
+        "type": "creado",
+        "effectiveYear": 1995,
+        "relatedCvegeos": [],
+        "detail": "Clave CVEGEO incorporada oficialmente al catálogo municipal en la edición INEGI 1995 (inexistente en ediciones anteriores)."
+      }
+    ],
+    "29050": [
+      {
+        "type": "creado",
+        "effectiveYear": 1995,
+        "relatedCvegeos": [],
+        "detail": "Clave CVEGEO incorporada oficialmente al catálogo municipal en la edición INEGI 1995 (inexistente en ediciones anteriores)."
+      }
+    ],
+    "29051": [
+      {
+        "type": "creado",
+        "effectiveYear": 1995,
+        "relatedCvegeos": [],
+        "detail": "Clave CVEGEO incorporada oficialmente al catálogo municipal en la edición INEGI 1995 (inexistente en ediciones anteriores)."
+      }
+    ],
+    "29052": [
+      {
+        "type": "creado",
+        "effectiveYear": 1995,
+        "relatedCvegeos": [],
+        "detail": "Clave CVEGEO incorporada oficialmente al catálogo municipal en la edición INEGI 1995 (inexistente en ediciones anteriores)."
+      }
+    ],
+    "29053": [
+      {
+        "type": "creado",
+        "effectiveYear": 1995,
+        "relatedCvegeos": [],
+        "detail": "Clave CVEGEO incorporada oficialmente al catálogo municipal en la edición INEGI 1995 (inexistente en ediciones anteriores)."
+      }
+    ],
+    "29054": [
+      {
+        "type": "creado",
+        "effectiveYear": 1995,
+        "relatedCvegeos": [],
+        "detail": "Clave CVEGEO incorporada oficialmente al catálogo municipal en la edición INEGI 1995 (inexistente en ediciones anteriores)."
+      }
+    ],
+    "29055": [
+      {
+        "type": "creado",
+        "effectiveYear": 1995,
+        "relatedCvegeos": [],
+        "detail": "Clave CVEGEO incorporada oficialmente al catálogo municipal en la edición INEGI 1995 (inexistente en ediciones anteriores)."
+      }
+    ],
+    "29056": [
+      {
+        "type": "creado",
+        "effectiveYear": 1995,
+        "relatedCvegeos": [],
+        "detail": "Clave CVEGEO incorporada oficialmente al catálogo municipal en la edición INEGI 1995 (inexistente en ediciones anteriores)."
+      }
+    ],
+    "29057": [
+      {
+        "type": "creado",
+        "effectiveYear": 1995,
+        "relatedCvegeos": [],
+        "detail": "Clave CVEGEO incorporada oficialmente al catálogo municipal en la edición INEGI 1995 (inexistente en ediciones anteriores)."
+      }
+    ],
+    "29058": [
+      {
+        "type": "creado",
+        "effectiveYear": 1995,
+        "relatedCvegeos": [],
+        "detail": "Clave CVEGEO incorporada oficialmente al catálogo municipal en la edición INEGI 1995 (inexistente en ediciones anteriores)."
+      }
+    ],
+    "29059": [
+      {
+        "type": "creado",
+        "effectiveYear": 1995,
+        "relatedCvegeos": [],
+        "detail": "Clave CVEGEO incorporada oficialmente al catálogo municipal en la edición INEGI 1995 (inexistente en ediciones anteriores)."
+      }
+    ],
+    "29060": [
+      {
+        "type": "creado",
+        "effectiveYear": 1995,
+        "relatedCvegeos": [],
+        "detail": "Clave CVEGEO incorporada oficialmente al catálogo municipal en la edición INEGI 1995 (inexistente en ediciones anteriores)."
+      }
+    ]
+  },
+  "territorialEventCount": 129,
+  "updatedAt": "2026-12-22"
+}

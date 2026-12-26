@@ -1386,11 +1386,17 @@ export function MapViewport({ state }: MapViewportProps) {
       if (iUnit) {
         const f1 = (v: number | null) =>
           typeof v === 'number' && Number.isFinite(v) ? v.toFixed(1) : 'N/D';
+        const fCeInt = (v: number | null) =>
+          typeof v === 'number' && Number.isFinite(v)
+            ? v.toLocaleString('es-MX')
+            : iUnit.ceStatus === 'confidential'
+              ? 'Confidencial (*)'
+              : 'N/D';
         infraDetailHtml = `<div style="margin-top:6px;padding:6px 7px;border-radius:4px;background:#f8fafc;border:1px solid #cbd5e1;font-size:10px;color:#334155;line-height:1.4">
           <div style="display:flex;justify-content:space-between;gap:6px"><span>Hospitales / Clínicas (CLUES):</span><strong style="font-family:IBM Plex Mono,monospace">${iUnit.hosp.toLocaleString('es-MX')} / ${iUnit.clin.toLocaleString('es-MX')}</strong></div>
           <div style="display:flex;justify-content:space-between;gap:6px"><span>Salud / 10,000 hab.:</span><strong style="font-family:IBM Plex Mono,monospace;color:#0f766e">${f1(iUnit.saludX10k)}</strong></div>
           <div style="display:flex;justify-content:space-between;gap:6px"><span>Escuelas (SEP) / 1,000 hab.:</span><strong style="font-family:IBM Plex Mono,monospace;color:#1d4ed8">${iUnit.escTot.toLocaleString('es-MX')} (${f1(iUnit.escX1k)})</strong></div>
-          <div style="display:flex;justify-content:space-between;gap:6px"><span>UE / Personal ocupado (CE 2024):</span><strong style="font-family:IBM Plex Mono,monospace">${iUnit.ceUe.toLocaleString('es-MX')} / ${iUnit.cePo.toLocaleString('es-MX')}</strong></div>
+          <div style="display:flex;justify-content:space-between;gap:6px"><span>UE / Personal ocupado (CE 2024):</span><strong style="font-family:IBM Plex Mono,monospace">${fCeInt(iUnit.ceUe)} / ${fCeInt(iUnit.cePo)}</strong></div>
           <div style="margin-top:3px;padding-top:3px;border-top:1px dashed #cbd5e1;display:flex;justify-content:space-between;gap:6px"><span>Dist. línea recta Hosp. / Esc.:</span><strong style="font-family:IBM Plex Mono,monospace">${f1(iUnit.distHospKm)} km / ${f1(iUnit.distEscKm)} km</strong></div>
           <div style="display:flex;justify-content:space-between;gap:6px"><span>Cob. ≤5 km salud / ≤15 km hosp.:</span><strong style="font-family:IBM Plex Mono,monospace">${f1(iUnit.covSalud?.[2] ?? null)}% / ${f1(iUnit.covHosp?.[2] ?? null)}%</strong></div>
           <div style="margin-top:3px;font-size:9px;color:#64748b;line-height:1.3">Distancias geodésicas en línea recta (no equivalen a rutas ni tiempos viales).</div>
@@ -3019,7 +3025,7 @@ export function MapViewport({ state }: MapViewportProps) {
               </div>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
                 {filter.level === 'municipio' && !filter.cveEnt
-                  ? 'Seleccione una entidad federativa en el panel izquierdo o haga clic sobre un estado para cargar automáticamente sus municipios e indicadores ITER 2020.'
+                  ? `Seleccione una entidad federativa en el panel izquierdo o haga clic sobre un estado para cargar automáticamente sus municipios e indicadores de ${activeDataSource.id === 'inegi_iter_2020' ? 'ITER 2020' : activeDataSource.acronym}.`
                   : filter.level === 'localidad' && (!filter.cveEnt || !filter.cveMun)
                     ? 'Seleccione una entidad federativa y un municipio para cargar automáticamente sus localidades urbanas y rurales oficiales.'
                     : progressiveLoadingLabel

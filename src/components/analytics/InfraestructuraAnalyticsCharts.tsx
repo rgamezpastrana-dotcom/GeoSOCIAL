@@ -45,6 +45,16 @@ function fmtDec(v: number | null | undefined, digits = 1): string {
   });
 }
 
+function fmtPct(v: number | null | undefined, digits = 1): string {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return 'N/D';
+  return `${fmtDec(v, digits)}%`;
+}
+
+function fmtKm(v: number | null | undefined, digits = 1): string {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return 'N/D';
+  return `${fmtDec(v, digits)} km`;
+}
+
 export function InfraestructuraAnalyticsCharts({ state }: InfraestructuraAnalyticsChartsProps) {
   const {
     activeInfraUnit,
@@ -88,23 +98,24 @@ export function InfraestructuraAnalyticsCharts({ state }: InfraestructuraAnalyti
       ? `${u.name}, ${u.entityName}`
       : u.name;
 
-  // Coverage curve data for Salud, Hospitales and Escuelas
+  // Coverage curve data for Salud, Hospitales and Escuelas (preserve null without coercing to 0)
+  const hasBasePopulation = typeof u.pob === 'number' && Number.isFinite(u.pob) && u.pob > 0;
   const covSaludData = [1, 3, 5, 10, 15].map((km, idx) => ({
     radio: `${km} km`,
-    pct: u.covSalud?.[idx] ?? 0,
-    nacPct: nac?.covSalud?.[idx] ?? 0,
+    pct: u.covSalud?.[idx] ?? null,
+    nacPct: nac?.covSalud?.[idx] ?? null,
   }));
 
   const covHospData = [5, 10, 15, 25, 50].map((km, idx) => ({
     radio: `${km} km`,
-    pct: u.covHosp?.[idx] ?? 0,
-    nacPct: nac?.covHosp?.[idx] ?? 0,
+    pct: u.covHosp?.[idx] ?? null,
+    nacPct: nac?.covHosp?.[idx] ?? null,
   }));
 
   const covEscData = [1, 3, 5, 10].map((km, idx) => ({
     radio: `${km} km`,
-    pct: u.covEsc?.[idx] ?? 0,
-    nacPct: nac?.covEsc?.[idx] ?? 0,
+    pct: u.covEsc?.[idx] ?? null,
+    nacPct: nac?.covEsc?.[idx] ?? null,
   }));
 
   const sectorData = [
@@ -112,6 +123,16 @@ export function InfraestructuraAnalyticsCharts({ state }: InfraestructuraAnalyti
     { name: 'Servicios', denue: u.denServ, ce: u.ceUeServ, color: '#0369a1' },
     { name: 'Industria', denue: u.denInd, ce: u.ceUeInd, color: '#6d28d9' },
   ];
+
+  const isCeConf = u.ceStatus === 'confidential';
+  const fmtCeInt = (v: number | null | undefined) =>
+    typeof v === 'number' && Number.isFinite(v) ? fmtInt(v) : isCeConf ? 'Confidencial (*)' : 'N/D';
+  const fmtCeDec = (v: number | null | undefined, digits = 1) =>
+    typeof v === 'number' && Number.isFinite(v)
+      ? `${fmtDec(v, digits)} MDP`
+      : isCeConf
+        ? 'Confidencial (*)'
+        : 'N/D';
 
   const instData = [
     { name: 'SSA / IMSS-B', value: u.saludInst.ssaImssb, color: '#0f766e' },
@@ -145,29 +166,32 @@ export function InfraestructuraAnalyticsCharts({ state }: InfraestructuraAnalyti
     {
       code: 'INF_CE_UE',
       label: 'Unidades econ. (CE 2024)',
-      value: fmtInt(u.ceUe),
-      sub: `${fmtDec(u.ueX1k, 1)} UE / 1,000 hab.`,
+      value: fmtCeInt(u.ceUe),
+      sub:
+        typeof u.ueX1k === 'number' && Number.isFinite(u.ueX1k)
+          ? `${fmtDec(u.ueX1k, 1)} UE / 1,000 hab.`
+          : 'Tasa por hab.: N/D',
       accent: 'text-amber-800',
     },
     {
       code: 'INF_CE_PO',
       label: 'Personal ocupado (CE 2024)',
-      value: fmtInt(u.cePo),
-      sub: `VACB: ${fmtDec(u.ceVacb, 1)} MDP`,
+      value: fmtCeInt(u.cePo),
+      sub: `VACB: ${fmtCeDec(u.ceVacb, 1)}`,
       accent: 'text-slate-900',
     },
     {
       code: 'INF_DIST_HOSP_KM',
       label: 'Dist. hospital (línea recta)',
-      value: u.distHospKm !== null ? `${fmtDec(u.distHospKm, 1)} km` : 'N/D',
-      sub: `Salud: ${fmtDec(u.distSaludKm, 1)} km · Esc.: ${fmtDec(u.distEscKm, 1)} km`,
+      value: fmtKm(u.distHospKm, 1),
+      sub: `Salud: ${fmtKm(u.distSaludKm, 1)} · Esc.: ${fmtKm(u.distEscKm, 1)}`,
       accent: 'text-rose-800',
     },
     {
       code: 'INF_COB_SALUD_5KM',
       label: 'Cobertura salud ≤ 5 km',
-      value: u.covSalud?.[2] !== null ? `${fmtDec(u.covSalud[2], 1)}%` : 'N/D',
-      sub: `Hosp ≤15 km: ${fmtDec(u.covHosp?.[2], 1)}% · Esc ≤3 km: ${fmtDec(u.covEsc?.[1], 1)}%`,
+      value: fmtPct(u.covSalud?.[2], 1),
+      sub: `Hosp ≤15 km: ${fmtPct(u.covHosp?.[2], 1)} · Esc ≤3 km: ${fmtPct(u.covEsc?.[1], 1)}`,
       accent: 'text-petrol-900',
     },
   ];
@@ -295,6 +319,11 @@ export function InfraestructuraAnalyticsCharts({ state }: InfraestructuraAnalyti
                     {infraProbeBuffer.countsByCategory.clinicas} clín. ·{' '}
                     {infraProbeBuffer.countsByCategory.escuelas} esc.
                   </div>
+                </div>
+                <div className="col-span-2 border-t border-slate-200/80 pt-1.5 text-[9.5px] leading-snug text-slate-500">
+                  Aproximación en línea recta sobre centroides de 69,137 localidades ITER 2020 ≥50 hab.
+                  (99.05% de la población nacional; excluye localidades &lt;50 hab., orografía y red vial).
+                  Establecimientos económicos reflejan la muestra estratificada visible en teselas.
                 </div>
               </div>
             )}
@@ -439,11 +468,18 @@ export function InfraestructuraAnalyticsCharts({ state }: InfraestructuraAnalyti
         </p>
 
         <div className="mt-2.5 space-y-3">
+          {!hasBasePopulation && (
+            <div className="rounded border border-slate-200 bg-slate-50 px-2.5 py-2 text-[10px] leading-snug text-slate-600">
+              Municipio creado después del Censo 2020 (sin población base ITER 2020): las tasas
+              poblacionales y coberturas por área de influencia se conservan como <strong>N/D</strong>{' '}
+              sin imputación artificial.
+            </div>
+          )}
           <div>
             <div className="mb-1 flex items-center justify-between text-[10.5px] font-medium text-slate-700">
               <span>Unidades de salud CLUES (1–15 km)</span>
               <span className="font-mono text-teal-800 tabular-nums">
-                Dist. media: {fmtDec(u.distSaludKm, 2)} km
+                Dist. media: {fmtKm(u.distSaludKm, 2)}
               </span>
             </div>
             <div className="h-32 w-full">
@@ -453,7 +489,9 @@ export function InfraestructuraAnalyticsCharts({ state }: InfraestructuraAnalyti
                   <XAxis dataKey="radio" tick={{ fontSize: 10, fill: '#475569' }} />
                   <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: '#475569' }} />
                   <Tooltip
-                    formatter={(val) => `${Number(val ?? 0).toFixed(1)}%`}
+                    formatter={(val) =>
+                      typeof val === 'number' && Number.isFinite(val) ? `${val.toFixed(1)}%` : 'N/D'
+                    }
                     contentStyle={{ fontSize: '11px', borderRadius: '4px' }}
                   />
                   <Bar dataKey="pct" name={u.name} fill="#0f766e" radius={[2, 2, 0, 0]} />
@@ -469,7 +507,7 @@ export function InfraestructuraAnalyticsCharts({ state }: InfraestructuraAnalyti
             <div className="mb-1 flex items-center justify-between text-[10.5px] font-medium text-slate-700">
               <span>Hospitales CLUES (5–50 km)</span>
               <span className="font-mono text-rose-800 tabular-nums">
-                Dist. media: {fmtDec(u.distHospKm, 2)} km
+                Dist. media: {fmtKm(u.distHospKm, 2)}
               </span>
             </div>
             <div className="h-32 w-full">
@@ -479,7 +517,9 @@ export function InfraestructuraAnalyticsCharts({ state }: InfraestructuraAnalyti
                   <XAxis dataKey="radio" tick={{ fontSize: 10, fill: '#475569' }} />
                   <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: '#475569' }} />
                   <Tooltip
-                    formatter={(val) => `${Number(val ?? 0).toFixed(1)}%`}
+                    formatter={(val) =>
+                      typeof val === 'number' && Number.isFinite(val) ? `${val.toFixed(1)}%` : 'N/D'
+                    }
                     contentStyle={{ fontSize: '11px', borderRadius: '4px' }}
                   />
                   <Bar dataKey="pct" name={u.name} fill="#b91c1c" radius={[2, 2, 0, 0]} />
@@ -495,7 +535,7 @@ export function InfraestructuraAnalyticsCharts({ state }: InfraestructuraAnalyti
             <div className="mb-1 flex items-center justify-between text-[10.5px] font-medium text-slate-700">
               <span>Escuelas SEP (1–10 km)</span>
               <span className="font-mono text-blue-800 tabular-nums">
-                Dist. media: {fmtDec(u.distEscKm, 2)} km
+                Dist. media: {fmtKm(u.distEscKm, 2)}
               </span>
             </div>
             <div className="h-28 w-full">
@@ -505,7 +545,9 @@ export function InfraestructuraAnalyticsCharts({ state }: InfraestructuraAnalyti
                   <XAxis dataKey="radio" tick={{ fontSize: 10, fill: '#475569' }} />
                   <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: '#475569' }} />
                   <Tooltip
-                    formatter={(val) => `${Number(val ?? 0).toFixed(1)}%`}
+                    formatter={(val) =>
+                      typeof val === 'number' && Number.isFinite(val) ? `${val.toFixed(1)}%` : 'N/D'
+                    }
                     contentStyle={{ fontSize: '11px', borderRadius: '4px' }}
                   />
                   <Bar dataKey="pct" name={u.name} fill="#1d4ed8" radius={[2, 2, 0, 0]} />
@@ -541,7 +583,13 @@ export function InfraestructuraAnalyticsCharts({ state }: InfraestructuraAnalyti
                 }
               />
               <Tooltip
-                formatter={(val) => Math.round(Number(val ?? 0)).toLocaleString('es-MX')}
+                formatter={(val) =>
+                  typeof val === 'number' && Number.isFinite(val)
+                    ? Math.round(val).toLocaleString('es-MX')
+                    : isCeConf
+                      ? 'Confidencial (*)'
+                      : 'N/D'
+                }
                 contentStyle={{ fontSize: '11px', borderRadius: '4px' }}
               />
               <Bar dataKey="denue" name="DENUE (universo)" fill="#0e4d64" radius={[2, 2, 0, 0]} />
@@ -552,13 +600,22 @@ export function InfraestructuraAnalyticsCharts({ state }: InfraestructuraAnalyti
         <div className="mt-2 grid grid-cols-2 gap-2 border-t border-slate-100 pt-2 text-[10.5px]">
           <div className="flex justify-between gap-2">
             <span className="text-slate-600">Producción bruta (CE 2024):</span>
-            <strong className="font-mono text-slate-900 tabular-nums">{fmtDec(u.cePbt, 1)} MDP</strong>
+            <strong className="font-mono text-slate-900 tabular-nums">{fmtCeDec(u.cePbt, 1)}</strong>
           </div>
           <div className="flex justify-between gap-2">
             <span className="text-slate-600">Valor agregado (VACB):</span>
-            <strong className="font-mono text-slate-900 tabular-nums">{fmtDec(u.ceVacb, 1)} MDP</strong>
+            <strong className="font-mono text-slate-900 tabular-nums">{fmtCeDec(u.ceVacb, 1)}</strong>
           </div>
         </div>
+        {(isCeConf || u.ceStatus === 'unavailable' || (u.ceConfSectors?.length ?? 0) > 0) && (
+          <div className="mt-2 rounded border border-slate-200 bg-slate-50 px-2 py-1.5 text-[10px] leading-snug text-slate-600">
+            {isCeConf
+              ? 'Confidencialidad estadística (Art. 38 Ley SNIEG): INEGI suprime personal ocupado y variables monetarias del total municipal.'
+              : u.ceStatus === 'unavailable'
+                ? 'Sin registros publicados para esta unidad territorial en los Censos Económicos 2024 (ref. 2023).'
+                : `Confidencialidad sectorial (Art. 38 Ley SNIEG) en sectores SCIAN: ${u.ceConfSectors?.join(', ')}.`}
+          </div>
+        )}
       </div>
 
       {/* Health Infrastructure Breakdown (CLUES) */}
@@ -628,13 +685,18 @@ export function InfraestructuraAnalyticsCharts({ state }: InfraestructuraAnalyti
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-[10.5px] text-slate-600">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[10.5px] text-slate-600">
           <span>
             Públicas: <strong className="font-mono text-slate-900 tabular-nums">{fmtInt(u.escPub)}</strong>
           </span>
           <span>
             Privadas: <strong className="font-mono text-slate-900 tabular-nums">{fmtInt(u.escPriv)}</strong>
           </span>
+          {(u.escSostNoEsp ?? 0) > 0 && (
+            <span>
+              No esp.: <strong className="font-mono text-slate-900 tabular-nums">{fmtInt(u.escSostNoEsp)}</strong>
+            </span>
+          )}
           <span>
             Planteles: <strong className="font-mono text-slate-900 tabular-nums">{fmtInt(u.escInmuebles)}</strong>
           </span>
@@ -644,8 +706,25 @@ export function InfraestructuraAnalyticsCharts({ state }: InfraestructuraAnalyti
       {/* Official Sources & Provenance */}
       {infraManifest && (
         <div className="rounded border border-slate-200 bg-slate-50 p-3 text-[10.5px] text-slate-600 space-y-1.5">
-          <div className="font-semibold text-slate-800">Fuentes oficiales y metadatos</div>
-          <div>{infraManifest.referencePeriod}</div>
+          <div className="font-semibold text-slate-800">Fuentes oficiales, periodos y alcances</div>
+          <div className="text-slate-700">{infraManifest.referencePeriod}</div>
+          <ul className="list-disc space-y-1 pl-4 text-[10px] leading-snug text-slate-600">
+            <li>
+              <strong>SEP CCT (corte abierto 2018-02):</strong> los 274,100 centros activos conservan
+              registros sin coordenadas válidas en agregados municipales (175,941 planteles en mapa);
+              48 CCT con sostenimiento no especificado se clasifican por separado sin imputación.
+            </li>
+            <li>
+              <strong>DENUE 11/2026:</strong> totales municipales usan el 100% del universo
+              (5,621,636 establecimientos; excluye SCIAN 11, 55, 61, 62 y 93); el mapa muestra una
+              muestra estratificada de 104,025 unidades en 79 teselas 2° × 2°.
+            </li>
+            <li>
+              <strong>Censos Económicos 2024 (ref. 2023):</strong> valores protegidos por Art. 38
+              Ley SNIEG se muestran como <em>Confidencial (*)</em> y los municipios ausentes como{' '}
+              <em>N/D</em>, sin convertirlos en cero.
+            </li>
+          </ul>
           <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1">
             <a
               href={infraManifest.officialUrls.denue}
@@ -663,6 +742,16 @@ export function InfraestructuraAnalyticsCharts({ state }: InfraestructuraAnalyti
             >
               DGIS CLUES <ExternalLink className="h-3 w-3" />
             </a>
+            {infraManifest.officialUrls.sep && (
+              <a
+                href={infraManifest.officialUrls.sep}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-petrol-800 hover:underline"
+              >
+                SEP CCT <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
             <a
               href={infraManifest.officialUrls.censosEconomicos}
               target="_blank"

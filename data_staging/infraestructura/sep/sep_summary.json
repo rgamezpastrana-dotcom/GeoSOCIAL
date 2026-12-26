@@ -1,0 +1,576 @@
+{
+  "source": "SEP — Catálogo Nacional de Centros de Trabajo (CCT), 32 entidades federativas",
+  "officialUrlPattern": "http://fs.planeacion.sep.gob.mx/cct/cct{01..32}.csv",
+  "referenceMetadata": {
+    "httpLastModified": "Fri, 02 Feb 2018 19:51:22 GMT",
+    "referencePeriodNote": "Corte oficial publicado en el repositorio abierto fs.planeacion.sep.gob.mx/cct/ (última modificación registrada en encabezados HTTP: 2 de febrero de 2018; sin columna explícita de ciclo escolar en el CSV).",
+    "downloadDateUtc": "2026-12-25"
+  },
+  "statesDownloaded": 32,
+  "rawRowsTotal": 545964,
+  "statusBreakdown": {
+    "ACTIVO": 345436,
+    "INACTIVO": 200501,
+    "1": 22,
+    "(VACIO)": 3,
+    "11": 1,
+    "4": 1
+  },
+  "activeSchoolRowsRaw": 274124,
+  "activeSchoolsValidCvegeo": 274100,
+  "activeSchoolsInvalidCvegeoExcluded": 24,
+  "processSepTotalEsc": 274100,
+  "processSepTotalCampusesGeoref": 175941,
+  "cctValidation": {
+    "valid10CharFormat": 274100,
+    "nonStandardFormat": 0,
+    "uniqueCcts": 274100,
+    "duplicateCcts": 0
+  },
+  "inmueblesDistinction": {
+    "distinctInmuebleIdsAllActiveSchools": 201655,
+    "distinctInmuebleIdsGeoref": 175941,
+    "distinctInmuebleIdsWithoutValidCoords": 25714,
+    "georefCampusesDeduplicatedInTiles": 175941
+  },
+  "coordinatesAudit": {
+    "activeSchoolsWithValidCoords": 244007,
+    "activeSchoolsMissingCoords": 20,
+    "activeSchoolsOutOfRangeOrInvalidCoords": 30073,
+    "preservedInMunicipalAggregatesWithoutCoords": 30093
+  },
+  "nationalIndicators": {
+    "escTot": 274100,
+    "escPub": 225146,
+    "escPriv": 48906,
+    "escBasica": 228928,
+    "escMediaSup": 20288,
+    "escSuperior": 6778,
+    "escOtros": 18106,
+    "escInmueblesGeoref": 175941,
+    "escSostNoEsp": 48
+  },
+  "cvegeoCoverage": {
+    "entitiesCovered": 32,
+    "municipalitiesWithActiveSchools": 2458,
+    "mg2020Total": 2469,
+    "mg2020Matched": 2458,
+    "mg2020MissingInSep": [
+      "02006",
+      "04012",
+      "07120",
+      "07121",
+      "07122",
+      "07123",
+      "07124",
+      "07125",
+      "17034",
+      "17035",
+      "17036"
+    ],
+    "mg2025Total": 2478,
+    "mg2025Matched": 2458,
+    "mg2025MissingInSep": [
+      "02006",
+      "02007",
+      "04012",
+      "04013",
+      "07120",
+      "07121",
+      "07122",
+      "07123",
+      "07124",
+      "07125",
+      "12082",
+      "12083",
+      "12084",
+      "12085",
+      "17034",
+      "17035",
+      "17036",
+      "24059",
+      "25019",
+      "25020"
+    ],
+    "sepKeysNotInMg2025": []
+  },
+  "tilesWithSepCampuses": 76,
+  "controlBreakdown": {
+    "PÚBLICO": 225146,
+    "PRIVADO": 48906,
+    "(VACIO)": 48
+  },
+  "nivel1Breakdown": {
+    "MEDIA SUPERIOR": 20288,
+    "CAPACITACIÓN": 6444,
+    "INICIAL": 9392,
+    "BÁSICA": 228928,
+    "SUPERIOR": 6778,
+    "ESPECIAL": 1719,
+    "OTROS": 245,
+    "(VACIO)": 306
+  },
+  "targetMunicipalities": {
+    "30118": {
+      "nombre": "Orizaba",
+      "cvegeo": "30118",
+      "processSepAggregate": {
+        "cvegeo": "30118",
+        "cveEnt": "30",
+        "escTot": 284,
+        "escPub": 140,
+        "escPriv": 144,
+        "escBasica": 195,
+        "escMediaSup": 35,
+        "escSuperior": 24,
+        "escOtros": 30,
+        "escInmuebles": 260
+      },
+      "activosEscuela": 284,
+      "cctsUnicos": 284,
+      "inmueblesTotalesConId": 262,
+      "inmueblesGeorrefConId": 260,
+      "conCoordsValidas": 282,
+      "sinCoordsValidas": 2,
+      "inactivosOClausurados": 91,
+      "noEscuelaActivos": 126,
+      "muestra": [
+        {
+          "cct": "30DBA0031H",
+          "nombre": "FRANCISCO XAVIER CLAVIJERO",
+          "inmueble": "30INMCB59A",
+          "control": "Público",
+          "nivel": "BÁSICA",
+          "subnivel": "PRIMARIA",
+          "lat": 18.86539,
+          "lon": -97.10254
+        },
+        {
+          "cct": "30DBA0044L",
+          "nombre": "DR. BELISARIO DOMINGUEZ",
+          "inmueble": "30INMCB5B8",
+          "control": "Público",
+          "nivel": "BÁSICA",
+          "subnivel": "PRIMARIA",
+          "lat": 18.85315,
+          "lon": -97.11226
+        },
+        {
+          "cct": "30DBT0170X",
+          "nombre": "CENTRO DE CAPACITACION PARA EL TRABAJO INDUSTRIAL NUM. 1",
+          "inmueble": "30INMC926C",
+          "control": "Público",
+          "nivel": "CAPACITACIÓN",
+          "subnivel": "FORMACIÓN PARA EL TRABAJO",
+          "lat": 18.851,
+          "lon": -97.0989
+        },
+        {
+          "cct": "30DCT0001A",
+          "nombre": "CENTRO DE BACHILLERATO TECNOLOGICO INDUSTRIAL Y DE SERVI",
+          "inmueble": "30INMCC913",
+          "control": "Público",
+          "nivel": "MEDIA SUPERIOR",
+          "subnivel": "MEDIA SUPERIOR",
+          "lat": 18.87523,
+          "lon": -97.11061
+        },
+        {
+          "cct": "30DDI0004A",
+          "nombre": "CENTRO DE DESARROLLO INFANTIL SEV NUM. 05 ORIZABA",
+          "inmueble": "30INM3EA27",
+          "control": "Público",
+          "nivel": "INICIAL",
+          "subnivel": "INICIAL",
+          "lat": 18.851,
+          "lon": -97.0989
+        }
+      ]
+    },
+    "30044": {
+      "nombre": "Córdoba",
+      "cvegeo": "30044",
+      "processSepAggregate": {
+        "cvegeo": "30044",
+        "cveEnt": "30",
+        "escTot": 426,
+        "escPub": 264,
+        "escPriv": 162,
+        "escBasica": 332,
+        "escMediaSup": 49,
+        "escSuperior": 14,
+        "escOtros": 31,
+        "escInmuebles": 399
+      },
+      "activosEscuela": 426,
+      "cctsUnicos": 426,
+      "inmueblesTotalesConId": 405,
+      "inmueblesGeorrefConId": 399,
+      "conCoordsValidas": 420,
+      "sinCoordsValidas": 6,
+      "inactivosOClausurados": 111,
+      "noEscuelaActivos": 123,
+      "muestra": [
+        {
+          "cct": "30DBA0025X",
+          "nombre": "PROFR. RAFAEL RAMIREZ",
+          "inmueble": "30INMCA4D7",
+          "control": "Público",
+          "nivel": "BÁSICA",
+          "subnivel": "PRIMARIA",
+          "lat": 18.89448,
+          "lon": -96.95042
+        },
+        {
+          "cct": "30DBT0049V",
+          "nombre": "CENTRO DE CAPACITACION PARA EL TRABAJO INDUSTRIAL NUM. 4",
+          "inmueble": "30INMCA5D6",
+          "control": "Público",
+          "nivel": "CAPACITACIÓN",
+          "subnivel": "FORMACIÓN PARA EL TRABAJO",
+          "lat": 18.8944,
+          "lon": -96.9353
+        },
+        {
+          "cct": "30DCT0207T",
+          "nombre": "CENTRO DE BACHILLERATO TECNOLOGICO INDUSTRIAL Y DE SERVI",
+          "inmueble": "30INMCA50A",
+          "control": "Público",
+          "nivel": "MEDIA SUPERIOR",
+          "subnivel": "MEDIA SUPERIOR",
+          "lat": 18.87457,
+          "lon": -96.9351
+        },
+        {
+          "cct": "30DER0010S",
+          "nombre": "CENTRO DE ATENCION PARA ESTUDIANTES CON DISCAPACIDAD CBT",
+          "inmueble": "30INMCA507",
+          "control": "Público",
+          "nivel": "MEDIA SUPERIOR",
+          "subnivel": "MEDIA SUPERIOR",
+          "lat": 18.8944,
+          "lon": -96.9353
+        },
+        {
+          "cct": "30DES0024U",
+          "nombre": "ENRIQUE HERRERA MORENO",
+          "inmueble": "30INMCA5AB",
+          "control": "Público",
+          "nivel": "BÁSICA",
+          "subnivel": "SECUNDARIA",
+          "lat": 18.90268,
+          "lon": -96.94939
+        }
+      ]
+    },
+    "30087": {
+      "nombre": "Xalapa",
+      "cvegeo": "30087",
+      "processSepAggregate": {
+        "cvegeo": "30087",
+        "cveEnt": "30",
+        "escTot": 970,
+        "escPub": 601,
+        "escPriv": 369,
+        "escBasica": 596,
+        "escMediaSup": 95,
+        "escSuperior": 176,
+        "escOtros": 103,
+        "escInmuebles": 835
+      },
+      "activosEscuela": 970,
+      "cctsUnicos": 970,
+      "inmueblesTotalesConId": 864,
+      "inmueblesGeorrefConId": 835,
+      "conCoordsValidas": 941,
+      "sinCoordsValidas": 29,
+      "inactivosOClausurados": 277,
+      "noEscuelaActivos": 674,
+      "muestra": [
+        {
+          "cct": "30DBA0001N",
+          "nombre": "15 DE MAYO",
+          "inmueble": "30INMC8E4F",
+          "control": "Público",
+          "nivel": "BÁSICA",
+          "subnivel": "PRIMARIA",
+          "lat": 19.49747,
+          "lon": -96.85725
+        },
+        {
+          "cct": "30DBA0006I",
+          "nombre": "LUIS F. IGLESIAS",
+          "inmueble": "30INMCAEDC",
+          "control": "Público",
+          "nivel": "BÁSICA",
+          "subnivel": "PRIMARIA",
+          "lat": 19.54881,
+          "lon": -96.90245
+        },
+        {
+          "cct": "30DBA0011U",
+          "nombre": "HEROES VERACRUZANOS",
+          "inmueble": "30INMCAD99",
+          "control": "Público",
+          "nivel": "BÁSICA",
+          "subnivel": "PRIMARIA",
+          "lat": 19.50857,
+          "lon": -96.8657
+        },
+        {
+          "cct": "30DBA0015Q",
+          "nombre": "EMILIANO ZAPATA",
+          "inmueble": "30INMC8E98",
+          "control": "Público",
+          "nivel": "BÁSICA",
+          "subnivel": "PRIMARIA",
+          "lat": 19.49937,
+          "lon": -96.87517
+        },
+        {
+          "cct": "30DBA0016P",
+          "nombre": "MANUEL AVILA CAMACHO",
+          "inmueble": "30INMC8E27",
+          "control": "Público",
+          "nivel": "BÁSICA",
+          "subnivel": "PRIMARIA",
+          "lat": 19.52277,
+          "lon": -96.8805
+        }
+      ]
+    }
+  },
+  "perStateSummary": {
+    "01": {
+      "file": "cct01.csv",
+      "bytes": 4207675,
+      "rawRows": 5597,
+      "activeSchools": 2464,
+      "georefSchools": 2396
+    },
+    "02": {
+      "file": "cct02.csv",
+      "bytes": 6734217,
+      "rawRows": 8957,
+      "activeSchools": 4645,
+      "georefSchools": 4643
+    },
+    "03": {
+      "file": "cct03.csv",
+      "bytes": 2658128,
+      "rawRows": 3436,
+      "activeSchools": 1391,
+      "georefSchools": 1373
+    },
+    "04": {
+      "file": "cct04.csv",
+      "bytes": 4042722,
+      "rawRows": 5265,
+      "activeSchools": 2452,
+      "georefSchools": 2388
+    },
+    "05": {
+      "file": "cct05.csv",
+      "bytes": 9377501,
+      "rawRows": 12926,
+      "activeSchools": 5407,
+      "georefSchools": 5406
+    },
+    "06": {
+      "file": "cct06.csv",
+      "bytes": 2525797,
+      "rawRows": 3602,
+      "activeSchools": 1611,
+      "georefSchools": 1611
+    },
+    "07": {
+      "file": "cct07.csv",
+      "bytes": 31052604,
+      "rawRows": 40137,
+      "activeSchools": 20576,
+      "georefSchools": 20575
+    },
+    "08": {
+      "file": "cct08.csv",
+      "bytes": 14083157,
+      "rawRows": 20239,
+      "activeSchools": 7429,
+      "georefSchools": 7153
+    },
+    "09": {
+      "file": "cct09.csv",
+      "bytes": 21248281,
+      "rawRows": 25443,
+      "activeSchools": 10404,
+      "georefSchools": 10393
+    },
+    "10": {
+      "file": "cct10.csv",
+      "bytes": 10701437,
+      "rawRows": 14284,
+      "activeSchools": 5931,
+      "georefSchools": 5931
+    },
+    "11": {
+      "file": "cct11.csv",
+      "bytes": 15793036,
+      "rawRows": 22017,
+      "activeSchools": 12546,
+      "georefSchools": 12546
+    },
+    "12": {
+      "file": "cct12.csv",
+      "bytes": 19427685,
+      "rawRows": 25146,
+      "activeSchools": 12997,
+      "georefSchools": 12995
+    },
+    "13": {
+      "file": "cct13.csv",
+      "bytes": 12579696,
+      "rawRows": 15991,
+      "activeSchools": 9089,
+      "georefSchools": 7115
+    },
+    "14": {
+      "file": "cct14.csv",
+      "bytes": 21203074,
+      "rawRows": 29542,
+      "activeSchools": 15035,
+      "georefSchools": 15035
+    },
+    "15": {
+      "file": "cct15.csv",
+      "bytes": 34191044,
+      "rawRows": 48930,
+      "activeSchools": 24676,
+      "georefSchools": 4346
+    },
+    "16": {
+      "file": "cct16.csv",
+      "bytes": 19599095,
+      "rawRows": 26898,
+      "activeSchools": 13745,
+      "georefSchools": 11998
+    },
+    "17": {
+      "file": "cct17.csv",
+      "bytes": 5350851,
+      "rawRows": 7166,
+      "activeSchools": 3935,
+      "georefSchools": 3755
+    },
+    "18": {
+      "file": "cct18.csv",
+      "bytes": 6601001,
+      "rawRows": 9078,
+      "activeSchools": 3760,
+      "georefSchools": 3105
+    },
+    "19": {
+      "file": "cct19.csv",
+      "bytes": 11630184,
+      "rawRows": 15581,
+      "activeSchools": 8174,
+      "georefSchools": 8171
+    },
+    "20": {
+      "file": "cct20.csv",
+      "bytes": 18722967,
+      "rawRows": 25508,
+      "activeSchools": 15276,
+      "georefSchools": 14498
+    },
+    "21": {
+      "file": "cct21.csv",
+      "bytes": 21493708,
+      "rawRows": 29617,
+      "activeSchools": 15683,
+      "georefSchools": 15658
+    },
+    "22": {
+      "file": "cct22.csv",
+      "bytes": 5500911,
+      "rawRows": 7394,
+      "activeSchools": 4379,
+      "georefSchools": 4379
+    },
+    "23": {
+      "file": "cct23.csv",
+      "bytes": 3557726,
+      "rawRows": 5019,
+      "activeSchools": 2609,
+      "georefSchools": 88
+    },
+    "24": {
+      "file": "cct24.csv",
+      "bytes": 14963977,
+      "rawRows": 19363,
+      "activeSchools": 9119,
+      "georefSchools": 7902
+    },
+    "25": {
+      "file": "cct25.csv",
+      "bytes": 11971349,
+      "rawRows": 16433,
+      "activeSchools": 7141,
+      "georefSchools": 7128
+    },
+    "26": {
+      "file": "cct26.csv",
+      "bytes": 9032630,
+      "rawRows": 12230,
+      "activeSchools": 5060,
+      "georefSchools": 5049
+    },
+    "27": {
+      "file": "cct27.csv",
+      "bytes": 8409209,
+      "rawRows": 11214,
+      "activeSchools": 5732,
+      "georefSchools": 5732
+    },
+    "28": {
+      "file": "cct28.csv",
+      "bytes": 9352213,
+      "rawRows": 12553,
+      "activeSchools": 6427,
+      "georefSchools": 6407
+    },
+    "29": {
+      "file": "cct29.csv",
+      "bytes": 3121618,
+      "rawRows": 4184,
+      "activeSchools": 2369,
+      "georefSchools": 2366
+    },
+    "30": {
+      "file": "cct30.csv",
+      "bytes": 33178710,
+      "rawRows": 41027,
+      "activeSchools": 24261,
+      "georefSchools": 24106
+    },
+    "31": {
+      "file": "cct31.csv",
+      "bytes": 6032526,
+      "rawRows": 8555,
+      "activeSchools": 4357,
+      "georefSchools": 4341
+    },
+    "32": {
+      "file": "cct32.csv",
+      "bytes": 8754779,
+      "rawRows": 12632,
+      "activeSchools": 5420,
+      "georefSchools": 5418
+    }
+  },
+  "sostenimientoFix": {
+    "verifiedTotal": 274100,
+    "publico": 225146,
+    "privado": 48906,
+    "noEspecificado": 48,
+    "note": "Los 48 centros escolares activos con SOSTENIMIENTO_C_CONTROL vacío se clasifican por separado como escSostNoEsp y etiqueta \"No especificado\" en teselas, corrigiendo su asignación previa a público."
+  }
+}

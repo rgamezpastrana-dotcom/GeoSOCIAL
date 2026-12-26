@@ -1,0 +1,319 @@
+{
+  "schemaVersion": "1.0",
+  "sourceId": "inegi_vitales_2019_2025",
+  "title": "Estadísticas vitales y dinámica poblacional (INEGI 2019–2025)",
+  "institutions": [
+    "INEGI (Registros Administrativos de Estadísticas Vitales)",
+    "CONAPO (Denominadores poblacionales a mitad de año 2019–2025)"
+  ],
+  "officialUrls": {
+    "natalidad": "https://www.inegi.org.mx/programas/natalidad/",
+    "mortalidad": "https://www.inegi.org.mx/programas/edr/",
+    "matrimonios": "https://www.inegi.org.mx/programas/emat/",
+    "divorcios": "https://www.inegi.org.mx/programas/ed/",
+    "conapoDenominadores": "https://www.gob.mx/conapo/documentos/reconstruccion-y-proyecciones-de-la-poblacion-de-los-municipios-de-mexico-1990-2040"
+  },
+  "availableYears": [
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "defaultYear": 2024,
+  "latestYear": 2025,
+  "entityCount": 32,
+  "municipalityCount": 2478,
+  "ageBands": [
+    "<1",
+    "1–4",
+    "5–14",
+    "15–24",
+    "25–34",
+    "35–44",
+    "45–54",
+    "55–64",
+    "65–74",
+    "75+"
+  ],
+  "causeCatalog": [
+    {
+      "id": "CORAZON",
+      "label": "Enfermedades del corazón",
+      "shortLabel": "Corazón",
+      "icd10": "I00–I09, I11, I13, I20–I51"
+    },
+    {
+      "id": "DIABETES",
+      "label": "Diabetes mellitus",
+      "shortLabel": "Diabetes",
+      "icd10": "E10–E14"
+    },
+    {
+      "id": "TUMORES",
+      "label": "Tumores malignos",
+      "shortLabel": "Tumores malignos",
+      "icd10": "C00–C97"
+    },
+    {
+      "id": "HIGADO",
+      "label": "Enfermedades del hígado",
+      "shortLabel": "Hígado",
+      "icd10": "K70–K76"
+    },
+    {
+      "id": "ACCIDENTES",
+      "label": "Accidentes",
+      "shortLabel": "Accidentes",
+      "icd10": "V01–X59"
+    },
+    {
+      "id": "INFLUENZA_NEUMONIA",
+      "label": "Influenza y neumonía",
+      "shortLabel": "Influenza y neum.",
+      "icd10": "J09–J18"
+    },
+    {
+      "id": "CEREBROVASCULAR",
+      "label": "Enfermedades cerebrovasculares",
+      "shortLabel": "Cerebrovasculares",
+      "icd10": "I60–I69"
+    },
+    {
+      "id": "AGRESIONES",
+      "label": "Agresiones (homicidios)",
+      "shortLabel": "Agresiones",
+      "icd10": "X85–Y09, Y87.1"
+    },
+    {
+      "id": "COVID19",
+      "label": "COVID-19",
+      "shortLabel": "COVID-19",
+      "icd10": "U07.1–U07.2, U09.9, U10.9"
+    },
+    {
+      "id": "EPOC",
+      "label": "Enfermedades pulmonares obstructivas crónicas",
+      "shortLabel": "EPOC",
+      "icd10": "J40–J44, J47"
+    },
+    {
+      "id": "RENAL",
+      "label": "Insuficiencia renal",
+      "shortLabel": "Insuf. renal",
+      "icd10": "N17–N19"
+    },
+    {
+      "id": "PERINATALES",
+      "label": "Afecciones del periodo perinatal",
+      "shortLabel": "Perinatales",
+      "icd10": "P00–P96"
+    },
+    {
+      "id": "AUTOINFLIGIDAS",
+      "label": "Lesiones autoinfligidas (suicidios)",
+      "shortLabel": "Autoinfligidas",
+      "icd10": "X60–X84"
+    }
+  ],
+  "stabilityCriteria": {
+    "stable": "Eventos ≥ 20 y población a mitad de año ≥ 10,000 hab. (Error estándar relativo Poisson RSE ≤ 22.4%).",
+    "moderate": "Entre 10 y 19 eventos o población entre 2,500 y 9,999 hab. (RSE 22.4%–31.6%; interpretar con cautela).",
+    "unstable": "Menos de 10 eventos o población < 2,500 hab. (RSE > 31.6%; alta varianza aleatoria anual, preferir conteos absolutos o agregados multianuales)."
+  },
+  "stabilitySummaryByYear": {
+    "2019": {
+      "S": 1434,
+      "M": 657,
+      "U": 387
+    },
+    "2020": {
+      "S": 1432,
+      "M": 663,
+      "U": 383
+    },
+    "2021": {
+      "S": 1440,
+      "M": 664,
+      "U": 374
+    },
+    "2022": {
+      "S": 1439,
+      "M": 668,
+      "U": 371
+    },
+    "2023": {
+      "S": 1444,
+      "M": 663,
+      "U": 371
+    },
+    "2024": {
+      "S": 1448,
+      "M": 658,
+      "U": 372
+    },
+    "2025": {
+      "S": 1449,
+      "M": 656,
+      "U": 373
+    }
+  },
+  "nationalAnnualSummary": [
+    {
+      "year": 2019,
+      "pob": 127215666,
+      "nacReg": 2092214,
+      "nacSameYr": 1432072,
+      "nacExtemp": 660070,
+      "nacOcurYr": 1954398,
+      "defReg": 747784,
+      "defSameYr": 729057,
+      "defExtemp": 18518,
+      "defOcurYr": 745902,
+      "crecNatural": 1344430,
+      "matReg": 504923,
+      "divReg": 160107,
+      "tbn": 16.45,
+      "tbm": 5.88,
+      "tcn": 10.57,
+      "tmi": 10.97,
+      "tMat": 3.97,
+      "tDiv": 1.26
+    },
+    {
+      "year": 2020,
+      "pob": 128209170,
+      "nacReg": 1629211,
+      "nacSameYr": 1169571,
+      "nacExtemp": 459607,
+      "nacOcurYr": 1850916,
+      "defReg": 1086743,
+      "defSameYr": 1069958,
+      "defExtemp": 16097,
+      "defOcurYr": 1093809,
+      "crecNatural": 542468,
+      "matReg": 335563,
+      "divReg": 92739,
+      "tbn": 12.71,
+      "tbm": 8.48,
+      "tcn": 4.23,
+      "tmi": 11.88,
+      "tMat": 2.62,
+      "tDiv": 0.72
+    },
+    {
+      "year": 2021,
+      "pob": 128982939,
+      "nacReg": 1912178,
+      "nacSameYr": 1171953,
+      "nacExtemp": 740202,
+      "nacOcurYr": 1700606,
+      "defReg": 1122249,
+      "defSameYr": 1098301,
+      "defExtemp": 23642,
+      "defOcurYr": 1118469,
+      "crecNatural": 789929,
+      "matReg": 453085,
+      "divReg": 149675,
+      "tbn": 14.83,
+      "tbm": 8.7,
+      "tcn": 6.12,
+      "tmi": 10.1,
+      "tMat": 3.51,
+      "tDiv": 1.16
+    },
+    {
+      "year": 2022,
+      "pob": 129960600,
+      "nacReg": 1891388,
+      "nacSameYr": 1206413,
+      "nacExtemp": 684961,
+      "nacOcurYr": 1670634,
+      "defReg": 847716,
+      "defSameYr": 825830,
+      "defExtemp": 21554,
+      "defOcurYr": 844372,
+      "crecNatural": 1043672,
+      "matReg": 507052,
+      "divReg": 166766,
+      "tbn": 14.55,
+      "tbm": 6.52,
+      "tcn": 8.03,
+      "tmi": 10.37,
+      "tMat": 3.9,
+      "tDiv": 1.28
+    },
+    {
+      "year": 2023,
+      "pob": 131135337,
+      "nacReg": 1820888,
+      "nacSameYr": 1157443,
+      "nacExtemp": 663434,
+      "nacOcurYr": 1530190,
+      "defReg": 799869,
+      "defSameYr": 779239,
+      "defExtemp": 20343,
+      "defOcurYr": 798391,
+      "crecNatural": 1021019,
+      "matReg": 501529,
+      "divReg": 163587,
+      "tbn": 13.89,
+      "tbm": 6.1,
+      "tcn": 7.79,
+      "tmi": 10.62,
+      "tMat": 3.82,
+      "tDiv": 1.25
+    },
+    {
+      "year": 2024,
+      "pob": 132274416,
+      "nacReg": 1672227,
+      "nacSameYr": 1086087,
+      "nacExtemp": 586132,
+      "nacOcurYr": 1381457,
+      "defReg": 819672,
+      "defSameYr": 797566,
+      "defExtemp": 21774,
+      "defOcurYr": 814431,
+      "crecNatural": 852555,
+      "matReg": 486645,
+      "divReg": 161932,
+      "tbn": 12.64,
+      "tbm": 6.2,
+      "tcn": 6.45,
+      "tmi": 10.42,
+      "tMat": 3.68,
+      "tDiv": 1.22
+    },
+    {
+      "year": 2025,
+      "pob": 133367428,
+      "nacReg": 1678532,
+      "nacSameYr": 1058332,
+      "nacExtemp": 620177,
+      "nacOcurYr": 1058332,
+      "defReg": 792187,
+      "defSameYr": 771178,
+      "defExtemp": 20696,
+      "defOcurYr": 771178,
+      "crecNatural": 886345,
+      "matReg": 491640,
+      "divReg": 155254,
+      "tbn": 12.59,
+      "tbm": 5.94,
+      "tcn": 6.65,
+      "tmi": 9.21,
+      "tMat": 3.69,
+      "tDiv": 1.16
+    }
+  ],
+  "methodologicalNotes": [
+    "Residencia habitual vs. ocurrencia y registro: para el cálculo de tasas demográficas (natalidad, mortalidad, crecimiento natural, nupcialidad y divorcialidad) se emplea estrictamente el municipio de residencia habitual (numerador compatible con la población residente CONAPO a mitad de año). El lugar de ocurrencia o registro refleja concentración hospitalaria o administrativa y no debe dividirse entre la población residente local.",
+    "Año de registro vs. año de ocurrencia: los registros anuales del INEGI incluyen eventos ocurridos en años previos (registro extemporáneo, especialmente relevante en nacimientos). La serie por año de ocurrencia integra registros de las bases 2019–2025; por ello, el año más reciente (2025) aún puede recibir registros extemporáneos en publicaciones posteriores.",
+    "Escalas de tasas: las tasas generales (natalidad, mortalidad, crecimiento natural, nupcialidad, divorcialidad) se expresan por cada 1,000 habitantes; la mortalidad infantil por cada 1,000 nacidos vivos; y las tasas por causa específica de mortalidad (CIE-10) por cada 100,000 habitantes.",
+    "Estabilidad estadística: en municipios con poblaciones pequeñas (< 10,000 hab.) o menos de 20 eventos anuales, el error estándar relativo de Poisson supera 22.4% y las tasas crudas anuales presentan fluctuaciones aleatorias severas.",
+    "Cobertura municipal y denominadores CONAPO: el archivo cubre los 2,478 municipios del Marco Geoestadístico 2024; 2,475 cuentan con denominadores poblacionales oficiales CONAPO (SGCONAPO 2024) y los 3 municipios de creación reciente incorporados en 2024 (24059 Villa de Pozos, 25019 Eldorado y 25020 Juan José Ríos) muestran conteos oficiales del INEGI con tasas marcadas como no disponibles hasta la publicación de denominadores CONAPO compatibles."
+  ]
+}

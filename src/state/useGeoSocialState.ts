@@ -2488,9 +2488,19 @@ export function useGeoSocialState() {
     [effectiveMapLayers.entidades, effectiveMapLayers.municipios],
   );
 
+  const activeSourceDiagnosticLabel = useMemo(() => {
+    if (activeSourceId === 'inegi_iter_2020') return 'ITER 2020 (INEGI)';
+    return activeDataSource.acronym;
+  }, [activeSourceId, activeDataSource.acronym]);
+
   const linkageReport = useMemo(
-    () => evaluateCensusGeometryLinkage(activeSourceTabularDatasets, effectiveMapLayers),
-    [activeSourceTabularDatasets, effectiveMapLayers],
+    () =>
+      evaluateCensusGeometryLinkage(
+        activeSourceTabularDatasets,
+        effectiveMapLayers,
+        activeSourceDiagnosticLabel,
+      ),
+    [activeSourceTabularDatasets, effectiveMapLayers, activeSourceDiagnosticLabel],
   );
 
   const activeMarginacionIndicators = useMemo<IndicatorDefinition[]>(() => {
@@ -2649,6 +2659,7 @@ export function useGeoSocialState() {
         editionMode: cartographicEditionMode,
         activeEditionId: activeCartographicEdition,
         statisticalSourceYear,
+        statisticalSourceLabel: activeSourceDiagnosticLabel,
         tabularDatasets: activeSourceTabularDatasets,
         mapLayers: effectiveMapLayers,
         selectedCveEnt: filter.cveEnt,
@@ -2658,6 +2669,7 @@ export function useGeoSocialState() {
       cartographicEditionMode,
       activeCartographicEdition,
       statisticalSourceYear,
+      activeSourceDiagnosticLabel,
       activeSourceTabularDatasets,
       effectiveMapLayers,
       filter.cveEnt,
@@ -3197,7 +3209,7 @@ export function useGeoSocialState() {
     } else if (temporalIssue) {
       linkageWarning = `${temporalIssue.categoryLabel}: ${temporalIssue.reason}`;
     } else if (isPost2020Municipality && !hasCensus) {
-      linkageWarning = `${INCOMPATIBLE_TERRITORIAL_LABEL} (${selectedCvegeo} · ${cartographyEditionLabel}). Se preserva su geometría oficial sin asignar datos del Censo 2020 ni valor 0.`;
+      linkageWarning = `${INCOMPATIBLE_TERRITORIAL_LABEL} (${selectedCvegeo} · ${cartographyEditionLabel}). Se preserva su geometría oficial sin asignar datos de ${activeDataSource.acronym} (${activeDataSource.referenceYearLabel}) ni valor 0.`;
     } else if (hasCensus && !hasGeometry) {
       linkageWarning = `Sin geometría oficial cargada para la clave geoestadística ${selectedCvegeo}.`;
     } else if (!hasCensus && hasGeometry) {

@@ -654,7 +654,7 @@ export const INSTITUTIONAL_DATA_SOURCES: InstitutionalSourceSpec[] = [
     localityCoverageDisclaimer:
       'Integra registros oficiales georreferenciados a nivel nacional, entidad federativa (32) y municipio (2,469+ municipios) con carga dinámica en teselas espaciales de 2° × 2° según la extensión del mapa (nunca se cargan todos los establecimientos del país simultáneamente). Las distancias en línea recta (Haversine WGS84) y áreas de influencia poblacional sobre ~189 mil localidades del ITER 2020 son aproximaciones geodésicas y NO equivalen a distancias o tiempos reales de desplazamiento por carretera.',
     referenceYear: 2024,
-    referenceYearLabel: '2024 (CE) · 2025–2026 (DENUE · CLUES · SEP)',
+    referenceYearLabel: '2024 (CE ref. 2023) · 2026 (DENUE 11/2026 · CLUES 2026-11) · SEP CCT',
     geographicCoverage:
       'Estados Unidos Mexicanos (Nacional, 32 entidades federativas, municipios oficiales y capas puntuales georreferenciadas en teselas 2° × 2°)',
     supportedTerritorialLevels: ['nacional', 'entidad', 'municipio'],
@@ -680,9 +680,9 @@ export const INSTITUTIONAL_DATA_SOURCES: InstitutionalSourceSpec[] = [
       '%',
     ],
     methodology:
-      'Combina exclusivamente bases descargables oficiales sin requerir API Key: Catálogo CLUES de la DGIS/Secretaría de Salud (unidades médicas en operación georreferenciadas por tipo, nivel de atención e institución), Catálogo Nacional de Centros de Trabajo (CCT) de la SEP (escuelas activas por control público/privado y nivel educativo), Directorio Estadístico Nacional de Unidades Económicas (DENUE) del INEGI por sectores SCIAN (comercio, industria y servicios) y Censos Económicos 2024 del INEGI (unidades económicas, personal ocupado, producción bruta y valor agregado censal bruto). Las distancias al establecimiento más cercano y coberturas por áreas de influencia (1 a 50 km) se calculan por fórmula geodésica Haversine sobre los centroides habitados del ITER 2020 y NO representan tiempos ni distancias viales.',
+      'Combina exclusivamente bases descargables oficiales sin requerir API Key: Catálogo CLUES 2026-11 de la DGIS/Secretaría de Salud (unidades médicas en operación georreferenciadas por tipo, nivel de atención e institución), Catálogo Nacional de Centros de Trabajo (CCT) de la SEP (escuelas activas por control público, privado o no especificado y nivel educativo), Directorio Estadístico Nacional de Unidades Económicas (DENUE 11/2026) del INEGI por sectores SCIAN (comercio, industria y servicios) y Censos Económicos 2024 del INEGI (resultados definitivos con periodo de referencia económica 2023, preservando confidencialidad Art. 38 Ley SNIEG). Las distancias al establecimiento más cercano y coberturas por áreas de influencia (1 a 50 km) se calculan por fórmula geodésica Haversine sobre los centroides habitados del ITER 2020 y NO representan tiempos ni distancias viales.',
     officialPortalUrl: 'https://www.inegi.org.mx/app/mapa/denue/',
-    updatedAt: '2026-12-24',
+    updatedAt: '2026-12-25',
     availabilityStatus: 'available',
     openFormats: ['JSON', 'CSV'],
     hostedManifestPath: './data/infraestructura/manifest.json',

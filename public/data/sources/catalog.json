@@ -164,12 +164,12 @@
       "statisticalNature": "registros_administrativos",
       "referenceYear": 2025,
       "availableYears": [2019, 2020, 2021, 2022, 2023, 2024, 2025],
-      "geographicCoverage": "Estados Unidos Mexicanos (Nacional, 32 entidades federativas y 2,475 municipios · serie anual 2019–2025)",
+      "geographicCoverage": "Estados Unidos Mexicanos (Nacional, 32 entidades federativas y 2,478 municipios [2,475 con denominadores CONAPO] · serie anual 2019–2025)",
       "territorialLevels": ["nacional", "entidad", "municipio"],
       "openFormats": ["JSON", "CSV"],
       "hostedManifestPath": "./data/vitales/manifest.json",
       "officialPortalUrl": "https://www.inegi.org.mx/programas/edr/",
-      "updatedAt": "2026-12-24",
+      "updatedAt": "2026-12-25",
       "availabilityStatus": "available"
     },
     {
@@ -185,7 +185,7 @@
       "officialPortalUrl": "https://www.inegi.org.mx/app/mapa/denue/",
       "officialPortalUrlClues": "https://www.dgis.salud.gob.mx/contenidos/intercambio/clues_gobmx.html",
       "officialPortalUrlCe": "https://www.inegi.org.mx/programas/ce/2024/",
-      "updatedAt": "2026-12-24",
+      "updatedAt": "2026-12-25",
       "availabilityStatus": "available"
     },
     {

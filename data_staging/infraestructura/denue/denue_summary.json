@@ -1,0 +1,734 @@
+{
+  "source": "INEGI — Directorio Estadístico Nacional de Unidades Económicas (DENUE)",
+  "officialBulkBaseUrl": "https://www.inegi.org.mx/contenidos/masiva/denue/",
+  "editionMetadata": {
+    "Identifier": "MEX-INEGI.EEC2.11-DENUE-2026",
+    "Title": "Directorio Estadístico Nacional de Unidades Económicas (DENUE) 11_2026",
+    "Modified": "2026-11-25",
+    "Publisher": "Instituto Nacional de Estadística y Geografía, INEGI",
+    "Temporal": "2026-11-25",
+    "AccrualPeriodicity": "ANUAL"
+  },
+  "fechaAltaRange": {
+    "min": "2010-07",
+    "max": "2026-11"
+  },
+  "partitionsCompleted": 20,
+  "partitionsExpected": 20,
+  "resumableCheckpointsDir": "data_staging/infraestructura/denue/checkpoints",
+  "sectorsIncluded": {
+    "industria": [
+      "21 Minería",
+      "22 Electricidad, agua y gas",
+      "23 Construcción",
+      "31-33 Industrias manufactureras"
+    ],
+    "comercio": [
+      "43 Comercio al por mayor",
+      "46 Comercio al por menor (46111, 46112-46311, 46321-46531, 46591-46911)"
+    ],
+    "servicios": [
+      "48-49 Transportes, correos y almacenamiento",
+      "51 Información en medios masivos",
+      "52 Servicios financieros y de seguros",
+      "53 Servicios inmobiliarios y de alquiler",
+      "54 Servicios profesionales, científicos y técnicos",
+      "56 Servicios de apoyo a los negocios y residuos",
+      "71 Esparcimiento culturales y deportivos",
+      "72 Alojamiento temporal y preparación de alimentos (72_1, 72_2)",
+      "81 Otros servicios excepto actividades gubernamentales (81_1, 81_2)"
+    ]
+  },
+  "sectorsExcluded": [
+    "11 Agricultura, cría y explotación de animales, aprovechamiento forestal, pesca y caza (cobertura parcial rural en DENUE)",
+    "55 Corporativos (no publicado como partición independiente en descarga masiva por sector)",
+    "61 Servicios educativos (cubierto por fuente oficial dedicada SEP CCT en Fase 2 para evitar doble conteo)",
+    "62 Servicios de salud y de asistencia social (cubierto por fuente oficial dedicada DGIS CLUES en Fase 1 para evitar doble conteo)",
+    "93 Actividades legislativas, gubernamentales y de impartición de justicia (administración pública)"
+  ],
+  "universeTotals": {
+    "rawRowsRead": 5621636,
+    "validCvegeoEstablishments": 5621636,
+    "invalidCvegeoExcluded": 0,
+    "comercio": 2740039,
+    "industria": 697257,
+    "servicios": 2184340
+  },
+  "idDuplicateAudit": {
+    "uniqueGlobalIds": 5621636,
+    "duplicateIdsWithinPartitions": 0,
+    "duplicateIdsAcrossPartitions": 0
+  },
+  "coordinatesAudit": {
+    "georefTotal": 5621636,
+    "noCoordsTotal": 0,
+    "georefPct": 100.0,
+    "georefByCategory": {
+      "comercio": 2740039,
+      "industria": 697257,
+      "servicios": 2184340
+    },
+    "noCoordsByCategory": {
+      "comercio": 0,
+      "industria": 0,
+      "servicios": 0
+    },
+    "preservedInMunicipalAggregatesWithoutCoords": 0
+  },
+  "stratifiedMapSample": {
+    "methodology": "Muestra estratificada priorizada por tamaño de personal ocupado (PER_OCU) y municipio (CVEGEO): se conservan TODOS los establecimientos medianos y grandes (51+ personas en comercio y servicios; 31+ personas en industria), más hasta 8 establecimientos representativos por municipio en comercio, 8 en industria y 10 en servicios para municipios pequeños, con tope de 220 puntos por municipio y categoría en zonas metropolitanas extremas. Los totales municipales se calculan SIEMPRE sobre el 100% del universo oficial de los sectores incluidos, nunca extrapolando desde la muestra.",
+    "totalKeptPoints": 104025,
+    "keptShareOfUniversePct": 1.85,
+    "keptByCategory": {
+      "comercio": 31514,
+      "industria": 37510,
+      "servicios": 35001
+    },
+    "municipalitiesWithMapPoints": 2478,
+    "tiles2x2WithDenuePoints": 74
+  },
+  "scian2Counts": {
+    "21": 3380,
+    "22": 11202,
+    "23": 24449,
+    "31": 392814,
+    "32": 119837,
+    "33": 145575,
+    "43": 171979,
+    "46": 2568060,
+    "48": 35778,
+    "49": 10473,
+    "51": 20911,
+    "52": 49297,
+    "53": 82028,
+    "54": 112404,
+    "56": 58119,
+    "71": 68456,
+    "72": 807816,
+    "81": 939058
+  },
+  "cvegeoCoverage": {
+    "entitiesCovered": 32,
+    "municipalitiesInDenue": 2478,
+    "mg2020Total": 2469,
+    "mg2020Matched": 2469,
+    "mg2020MissingInDenue": [],
+    "mg2025Total": 2478,
+    "mg2025Matched": 2478,
+    "mg2025MissingInDenue": [],
+    "denueKeysNotInMg2025": []
+  },
+  "targetMunicipalities": {
+    "30118": {
+      "nombre": "Orizaba",
+      "cvegeo": "30118",
+      "agregadoUniverso": {
+        "cvegeo": "30118",
+        "cveEnt": "30",
+        "denCom": 5196,
+        "denInd": 736,
+        "denServ": 4649,
+        "denTot": 10581,
+        "georefTot": 10581,
+        "noCoordsTot": 0,
+        "georefPct": 100.0,
+        "keptMapPoints": {
+          "comercio": 24,
+          "industria": 32,
+          "servicios": 19,
+          "total": 75
+        }
+      },
+      "puntosVerificadosEnTeselas": 75,
+      "muestraCartografica": {
+        "comercio": [
+          {
+            "id": "6881803",
+            "nombre": "MONTOSA",
+            "scian": "431213 Comercio al por mayor de cerveza",
+            "estrato": "251 y más personas",
+            "lat": 18.84783,
+            "lon": -97.09371
+          },
+          {
+            "id": "6408039",
+            "nombre": "121 LIV. ORIZABA",
+            "scian": "462210 Comercio al por menor en tiendas depa",
+            "estrato": "251 y más personas",
+            "lat": 18.86225,
+            "lon": -97.0963
+          },
+          {
+            "id": "6408559",
+            "nombre": "724 SUPER 17 ORIZABA MATRIZ",
+            "scian": "462112 Comercio al por menor en minisupers",
+            "estrato": "101 a 250 personas",
+            "lat": 18.84799,
+            "lon": -97.09345
+          }
+        ],
+        "industria": [
+          {
+            "id": "6407156",
+            "nombre": "ARROCERA SCHETTINO",
+            "scian": "311211 Beneficio del arroz",
+            "estrato": "251 y más personas",
+            "lat": 18.84621,
+            "lon": -97.08887
+          },
+          {
+            "id": "9250075",
+            "nombre": "CAFIVER",
+            "scian": "311922 Elaboración de café tostado y molido ",
+            "estrato": "251 y más personas",
+            "lat": 18.86468,
+            "lon": -97.0758
+          },
+          {
+            "id": "6238472",
+            "nombre": "HEINEKEN PLANTA VERACRUZ",
+            "scian": "312120 Elaboración de cerveza",
+            "estrato": "251 y más personas",
+            "lat": 18.84238,
+            "lon": -97.10861
+          }
+        ],
+        "servicios": [
+          {
+            "id": "9298301",
+            "nombre": "FERROSUR",
+            "scian": "482110 Transporte por ferrocarril",
+            "estrato": "251 y más personas",
+            "lat": 18.84051,
+            "lon": -97.10704
+          },
+          {
+            "id": "12351011",
+            "nombre": "INSTITUTO DE LA POLICIA AUXILIAR Y PROTECCION PATRIMONIA",
+            "scian": "561610 Servicios de investigación y de prote",
+            "estrato": "251 y más personas",
+            "lat": 18.86012,
+            "lon": -97.10241
+          },
+          {
+            "id": "6163516",
+            "nombre": "AUTOTRANSPORTES CHYC",
+            "scian": "485111 Transporte colectivo urbano y suburba",
+            "estrato": "101 a 250 personas",
+            "lat": 18.84413,
+            "lon": -97.10315
+          }
+        ]
+      }
+    },
+    "30044": {
+      "nombre": "Córdoba",
+      "cvegeo": "30044",
+      "agregadoUniverso": {
+        "cvegeo": "30044",
+        "cveEnt": "30",
+        "denCom": 6262,
+        "denInd": 1153,
+        "denServ": 6075,
+        "denTot": 13490,
+        "georefTot": 13490,
+        "noCoordsTot": 0,
+        "georefPct": 100.0,
+        "keptMapPoints": {
+          "comercio": 39,
+          "industria": 48,
+          "servicios": 31,
+          "total": 118
+        }
+      },
+      "puntosVerificadosEnTeselas": 118,
+      "muestraCartografica": {
+        "comercio": [
+          {
+            "id": "6406756",
+            "nombre": "CEVISUR",
+            "scian": "431110 Comercio al por mayor de abarrotes",
+            "estrato": "251 y más personas",
+            "lat": 18.87885,
+            "lon": -96.92588
+          },
+          {
+            "id": "6226896",
+            "nombre": "MONTOSA",
+            "scian": "431213 Comercio al por mayor de cerveza",
+            "estrato": "251 y más personas",
+            "lat": 18.90203,
+            "lon": -96.97746
+          },
+          {
+            "id": "6406908",
+            "nombre": "11 LIVERPOOL CORDOBA CRYSTAL",
+            "scian": "462210 Comercio al por menor en tiendas depa",
+            "estrato": "251 y más personas",
+            "lat": 18.88853,
+            "lon": -96.94659
+          }
+        ],
+        "industria": [
+          {
+            "id": "6515398",
+            "nombre": "HIDROSISTEMA DE CORDOBA",
+            "scian": "221312 Captación, tratamiento y suministro d",
+            "estrato": "251 y más personas",
+            "lat": 18.89277,
+            "lon": -96.94754
+          },
+          {
+            "id": "9249963",
+            "nombre": "BEPUSA CEDIS CORDOBA",
+            "scian": "312111 Elaboración de refrescos y otras bebi",
+            "estrato": "251 y más personas",
+            "lat": 18.87625,
+            "lon": -96.91702
+          },
+          {
+            "id": "6409239",
+            "nombre": "CAFE TOSTADO DE EXPORTACION",
+            "scian": "311923 Elaboración de café instantáneo",
+            "estrato": "251 y más personas",
+            "lat": 18.87602,
+            "lon": -96.91937
+          }
+        ],
+        "servicios": [
+          {
+            "id": "6163833",
+            "nombre": "CARUS ABELLA",
+            "scian": "484129 Otro autotransporte foráneo de carga ",
+            "estrato": "251 y más personas",
+            "lat": 18.8795,
+            "lon": -96.96183
+          },
+          {
+            "id": "6693801",
+            "nombre": "MENSAJERÍA COORPORATIVA DEL GOLFO SOCIEDAD ANÓNIMA DE CA",
+            "scian": "492110 Servicios de mensajería y paquetería ",
+            "estrato": "251 y más personas",
+            "lat": 18.90067,
+            "lon": -96.94743
+          },
+          {
+            "id": "6163498",
+            "nombre": "AUTOBUSES EL PALMAR DE VERACRUZ",
+            "scian": "485111 Transporte colectivo urbano y suburba",
+            "estrato": "101 a 250 personas",
+            "lat": 18.87867,
+            "lon": -96.91948
+          }
+        ]
+      }
+    },
+    "30087": {
+      "nombre": "Xalapa",
+      "cvegeo": "30087",
+      "agregadoUniverso": {
+        "cvegeo": "30087",
+        "cveEnt": "30",
+        "denCom": 11814,
+        "denInd": 2786,
+        "denServ": 12482,
+        "denTot": 27082,
+        "georefTot": 27082,
+        "noCoordsTot": 0,
+        "georefPct": 100.0,
+        "keptMapPoints": {
+          "comercio": 61,
+          "industria": 70,
+          "servicios": 47,
+          "total": 178
+        }
+      },
+      "puntosVerificadosEnTeselas": 178,
+      "muestraCartografica": {
+        "comercio": [
+          {
+            "id": "6407108",
+            "nombre": "CERVEZAS Y REFRESCOS DE JALAPA",
+            "scian": "431213 Comercio al por mayor de cerveza",
+            "estrato": "251 y más personas",
+            "lat": 19.54323,
+            "lon": -96.90885
+          },
+          {
+            "id": "12308777",
+            "nombre": "INSUMOS COMERCIALES DEL GOLFO",
+            "scian": "431110 Comercio al por mayor de abarrotes",
+            "estrato": "251 y más personas",
+            "lat": 19.5257,
+            "lon": -96.89554
+          },
+          {
+            "id": "6407007",
+            "nombre": "17 LIVERPOOL POZA RICA",
+            "scian": "462210 Comercio al por menor en tiendas depa",
+            "estrato": "251 y más personas",
+            "lat": 19.53868,
+            "lon": -96.90767
+          }
+        ],
+        "industria": [
+          {
+            "id": "4477180",
+            "nombre": "COMISION DEL AGUA DEL ESTADO DE VERACRUZ",
+            "scian": "221312 Captación, tratamiento y suministro d",
+            "estrato": "251 y más personas",
+            "lat": 19.54316,
+            "lon": -96.9092
+          },
+          {
+            "id": "9014743",
+            "nombre": "COMISION MUNICIPAL DE AGUA POTABLE Y SANEAMIENTO",
+            "scian": "221312 Captación, tratamiento y suministro d",
+            "estrato": "251 y más personas",
+            "lat": 19.54677,
+            "lon": -96.91641
+          },
+          {
+            "id": "4276435",
+            "nombre": "OFICINAS DIVISIONALES",
+            "scian": "221122 Distribución de energía eléctrica",
+            "estrato": "251 y más personas",
+            "lat": 19.52509,
+            "lon": -96.92985
+          }
+        ],
+        "servicios": [
+          {
+            "id": "6163540",
+            "nombre": "SOCIEDAD COOPERATIVA AUTOTRANSPORTES DE CAMIONEROS DEL S",
+            "scian": "485111 Transporte colectivo urbano y suburba",
+            "estrato": "251 y más personas",
+            "lat": 19.53001,
+            "lon": -96.91103
+          },
+          {
+            "id": "6163541",
+            "nombre": "TERMINAL DE LA SOCIEDAD COOPERATIVA DE AUTOTRANSPORTES B",
+            "scian": "485111 Transporte colectivo urbano y suburba",
+            "estrato": "251 y más personas",
+            "lat": 19.5351,
+            "lon": -96.92036
+          },
+          {
+            "id": "6873265",
+            "nombre": "REFACIL OFICINAS XALAPA",
+            "scian": "522460 Sociedades financieras de objeto múlt",
+            "estrato": "251 y más personas",
+            "lat": 19.52022,
+            "lon": -96.91718
+          }
+        ]
+      }
+    }
+  },
+  "partitions": [
+    {
+      "fname": "denue_00_43_csv.zip",
+      "cat": "comercio",
+      "zipBytes": 19548228,
+      "rawRows": 171979,
+      "validCvegeoRows": 171979,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 171979,
+      "noCoordsRows": 0,
+      "scian2": {
+        "43": 171979
+      },
+      "verified": true
+    },
+    {
+      "fname": "denue_00_46111_csv.zip",
+      "cat": "comercio",
+      "zipBytes": 64855696,
+      "rawRows": 683607,
+      "validCvegeoRows": 683607,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 683607,
+      "noCoordsRows": 0,
+      "scian2": {
+        "46": 683607
+      },
+      "verified": true
+    },
+    {
+      "fname": "denue_00_46112-46311_csv.zip",
+      "cat": "comercio",
+      "zipBytes": 56780631,
+      "rawRows": 595111,
+      "validCvegeoRows": 595111,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 595111,
+      "noCoordsRows": 0,
+      "scian2": {
+        "46": 595111
+      },
+      "verified": true
+    },
+    {
+      "fname": "denue_00_46321-46531_csv.zip",
+      "cat": "comercio",
+      "zipBytes": 62149106,
+      "rawRows": 649265,
+      "validCvegeoRows": 649265,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 649265,
+      "noCoordsRows": 0,
+      "scian2": {
+        "46": 649265
+      },
+      "verified": true
+    },
+    {
+      "fname": "denue_00_46591-46911_csv.zip",
+      "cat": "comercio",
+      "zipBytes": 64187287,
+      "rawRows": 640077,
+      "validCvegeoRows": 640077,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 640077,
+      "noCoordsRows": 0,
+      "scian2": {
+        "46": 640077
+      },
+      "verified": true
+    },
+    {
+      "fname": "denue_00_21_csv.zip",
+      "cat": "industria",
+      "zipBytes": 328360,
+      "rawRows": 3380,
+      "validCvegeoRows": 3380,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 3380,
+      "noCoordsRows": 0,
+      "scian2": {
+        "21": 3380
+      },
+      "verified": true
+    },
+    {
+      "fname": "denue_00_22_csv.zip",
+      "cat": "industria",
+      "zipBytes": 1232244,
+      "rawRows": 11202,
+      "validCvegeoRows": 11202,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 11202,
+      "noCoordsRows": 0,
+      "scian2": {
+        "22": 11202
+      },
+      "verified": true
+    },
+    {
+      "fname": "denue_00_23_csv.zip",
+      "cat": "industria",
+      "zipBytes": 2890877,
+      "rawRows": 24449,
+      "validCvegeoRows": 24449,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 24449,
+      "noCoordsRows": 0,
+      "scian2": {
+        "23": 24449
+      },
+      "verified": true
+    },
+    {
+      "fname": "denue_00_31-33_csv.zip",
+      "cat": "industria",
+      "zipBytes": 61903954,
+      "rawRows": 658226,
+      "validCvegeoRows": 658226,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 658226,
+      "noCoordsRows": 0,
+      "scian2": {
+        "31": 392814,
+        "32": 119837,
+        "33": 145575
+      },
+      "verified": true
+    },
+    {
+      "fname": "denue_00_48-49_csv.zip",
+      "cat": "servicios",
+      "zipBytes": 5196542,
+      "rawRows": 46251,
+      "validCvegeoRows": 46251,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 46251,
+      "noCoordsRows": 0,
+      "scian2": {
+        "48": 35778,
+        "49": 10473
+      },
+      "verified": true
+    },
+    {
+      "fname": "denue_00_51_csv.zip",
+      "cat": "servicios",
+      "zipBytes": 2394639,
+      "rawRows": 20911,
+      "validCvegeoRows": 20911,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 20911,
+      "noCoordsRows": 0,
+      "scian2": {
+        "51": 20911
+      },
+      "verified": true
+    },
+    {
+      "fname": "denue_00_52_csv.zip",
+      "cat": "servicios",
+      "zipBytes": 5156203,
+      "rawRows": 49297,
+      "validCvegeoRows": 49297,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 49297,
+      "noCoordsRows": 0,
+      "scian2": {
+        "52": 49297
+      },
+      "verified": true
+    },
+    {
+      "fname": "denue_00_53_csv.zip",
+      "cat": "servicios",
+      "zipBytes": 8848072,
+      "rawRows": 82028,
+      "validCvegeoRows": 82028,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 82028,
+      "noCoordsRows": 0,
+      "scian2": {
+        "53": 82028
+      },
+      "verified": true
+    },
+    {
+      "fname": "denue_00_54_csv.zip",
+      "cat": "servicios",
+      "zipBytes": 12074245,
+      "rawRows": 112404,
+      "validCvegeoRows": 112404,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 112404,
+      "noCoordsRows": 0,
+      "scian2": {
+        "54": 112404
+      },
+      "verified": true
+    },
+    {
+      "fname": "denue_00_56_csv.zip",
+      "cat": "servicios",
+      "zipBytes": 6445501,
+      "rawRows": 58119,
+      "validCvegeoRows": 58119,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 58119,
+      "noCoordsRows": 0,
+      "scian2": {
+        "56": 58119
+      },
+      "verified": true
+    },
+    {
+      "fname": "denue_00_71_csv.zip",
+      "cat": "servicios",
+      "zipBytes": 7332261,
+      "rawRows": 68456,
+      "validCvegeoRows": 68456,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 68456,
+      "noCoordsRows": 0,
+      "scian2": {
+        "71": 68456
+      },
+      "verified": true
+    },
+    {
+      "fname": "denue_00_72_1_csv.zip",
+      "cat": "servicios",
+      "zipBytes": 52563503,
+      "rawRows": 520000,
+      "validCvegeoRows": 520000,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 520000,
+      "noCoordsRows": 0,
+      "scian2": {
+        "72": 520000
+      },
+      "verified": true
+    },
+    {
+      "fname": "denue_00_72_2_csv.zip",
+      "cat": "servicios",
+      "zipBytes": 28111962,
+      "rawRows": 287816,
+      "validCvegeoRows": 287816,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 287816,
+      "noCoordsRows": 0,
+      "scian2": {
+        "72": 287816
+      },
+      "verified": true
+    },
+    {
+      "fname": "denue_00_81_1_csv.zip",
+      "cat": "servicios",
+      "zipBytes": 53445566,
+      "rawRows": 520000,
+      "validCvegeoRows": 520000,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 520000,
+      "noCoordsRows": 0,
+      "scian2": {
+        "81": 520000
+      },
+      "verified": true
+    },
+    {
+      "fname": "denue_00_81_2_csv.zip",
+      "cat": "servicios",
+      "zipBytes": 42221919,
+      "rawRows": 419058,
+      "validCvegeoRows": 419058,
+      "invalidCvegeoRows": 0,
+      "duplicateIdsWithinPartition": 0,
+      "georefRows": 419058,
+      "noCoordsRows": 0,
+      "scian2": {
+        "81": 419058
+      },
+      "verified": true
+    }
+  ]
+}

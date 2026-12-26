@@ -1,0 +1,2544 @@
+{
+  "phase": "Fase 4 - Censos Económicos 2024 (INEGI)",
+  "schemaVersion": "ce2024-staging-v1",
+  "officialMetadata": {
+    "identifier": "MEX-INEGI.EEC2.01-CE-2024",
+    "title": "Censos Económicos 2024. Información quinquenal, resultados definitivos.",
+    "modified": "2025-09-29",
+    "publisher": "Instituto Nacional de Estadística y Geografía, INEGI",
+    "temporal": "2023",
+    "spatial": "Estados Unidos Mexicanos",
+    "accrualPeriodicity": "Quinquenalmente"
+  },
+  "economicReferenceYear": 2023,
+  "censusExecutionYear": 2024,
+  "scianVersion": "SCIAN 2023",
+  "monetaryUnit": "millones de pesos (MDP)",
+  "dictionaryVariables": {
+    "E03": {
+      "COLUMNA": "E03",
+      "DESCRIPCION": "Clave de la entidad federativa",
+      "TIPO_DATO": "VARCHAR2",
+      "LONGITUD": "2",
+      "CODIGO_VALIDO": "Vacío, 01 a 32"
+    },
+    "E04": {
+      "COLUMNA": "E04",
+      "DESCRIPCION": "Clave del municipio",
+      "TIPO_DATO": "VARCHAR2",
+      "LONGITUD": "3",
+      "CODIGO_VALIDO": "Vacío, 001 a 570"
+    },
+    "SECTOR": {
+      "COLUMNA": "SECTOR",
+      "DESCRIPCION": "Sector",
+      "TIPO_DATO": "VARCHAR2",
+      "LONGITUD": "5",
+      "CODIGO_VALIDO": "Vacío, 11 a 81"
+    },
+    "ID_ESTRATO": {
+      "COLUMNA": "ID_ESTRATO",
+      "DESCRIPCION": "Clave del estrato",
+      "TIPO_DATO": "NUMBER",
+      "LONGITUD": "2",
+      "CODIGO_VALIDO": "Vacío, 1 a 4 y 99"
+    },
+    "UE": {
+      "COLUMNA": "UE",
+      "DESCRIPCION": "Clave de la unidad económica",
+      "TIPO_DATO": "NUMBER",
+      "LONGITUD": "7",
+      "CODIGO_VALIDO": "1 a 9999999"
+    },
+    "A111A": {
+      "COLUMNA": "A111A",
+      "DESCRIPCION": "Producción bruta total (millones de pesos): Es el valor de todos los bienes y servicios producidos o comercializados por la unidad económica como resultado del ejercicio de sus actividades, comprendiendo el valor de los productos elaborados; el margen bruto de comercialización; las obras ejecutadas; los ingresos por la prestación de servicios, así como el alquiler de maquinaria y equipo, y otros bienes muebles e inmuebles; el valor de los activos fijos producidos para uso propio, entre otros. Incluye: la variación de existencias de productos en proceso. Los bienes y servicios se valoran a precios productor.",
+      "TIPO_DATO": "NUMBER",
+      "LONGITUD": "16,8",
+      "CODIGO_VALIDO": "0-9999999.99999999"
+    },
+    "A131A": {
+      "COLUMNA": "A131A",
+      "DESCRIPCION": "Valor agregado censal bruto (millones de pesos): Es el valor de la producción que se añade durante el proceso de trabajo por la actividad creadora y de transformación del personal ocupado, el capital y la organización (factores de la producción), ejercida sobre los materiales que se consumen en la realización de la actividad económica. Aritméticamente, el Valor Agregado Censal Bruto (VACB) resulta de restar a la Producción Bruta Total el Consumo Intermedio. Se le llama bruto porque no se le ha deducido el consumo de capital fijo.",
+      "TIPO_DATO": "NUMBER",
+      "LONGITUD": "16,8",
+      "CODIGO_VALIDO": "0-9999999.99999999"
+    },
+    "A800A": {
+      "COLUMNA": "A800A",
+      "DESCRIPCION": "Total de ingresos (millones de pesos): Es el monto total que la unidad económica obtuvo por la venta de bienes, servicios, intereses, otros ingresos financieros y las donaciones recibidas sin contrapartida.",
+      "TIPO_DATO": "NUMBER",
+      "LONGITUD": "16,4",
+      "CODIGO_VALIDO": "0-999999999999.9999"
+    },
+    "H001A": {
+      "COLUMNA": "H001A",
+      "DESCRIPCION": "Personal ocupado total: Comprende a todas las personas que trabajaron durante el periodo de referencia dependiendo contractualmente o no de la unidad económica, sujetas a su dirección y control.",
+      "TIPO_DATO": "NUMBER",
+      "LONGITUD": "9",
+      "CODIGO_VALIDO": "0-999999999"
+    },
+    "J000A": {
+      "COLUMNA": "J000A",
+      "DESCRIPCION": "Total de remuneraciones (millones de pesos): Son todos los pagos y aportaciones normales y extraordinarias, en dinero y especie, antes de cualquier deducción, para retribuir el trabajo del personal dependiente de la razón social, en forma de salarios y sueldos, prestaciones sociales y utilidades repartidas al personal, ya sea que este pago se calcule sobre la base de una jornada de trabajo o por la cantidad de trabajo desarrollado (destajo), o mediante un salario base que se complementa con comisiones por ventas u otras actividades. Incluye: las contribuciones patronales a regímenes de seguridad social, el pago realizado al personal con licencia y permiso temporal. Excluye: los pagos por liquidaciones o indemnizaciones, pagos a terceros por el suministro de personal ocupado; pagos exclusivamente de comisiones para aquel personal que no recibió un sueldo o salario fijo; pagos de honorarios por servicios profesionales contratados de manera infrecuente.",
+      "TIPO_DATO": "NUMBER",
+      "LONGITUD": "16,4",
+      "CODIGO_VALIDO": "0-999999999999.9999"
+    }
+  },
+  "estratoCatalog": [
+    {
+      "ID_ESTRATO": "",
+      "DESC_ESTRATO": "Suma de Estratos"
+    },
+    {
+      "ID_ESTRATO": "1",
+      "DESC_ESTRATO": "0 A 10"
+    },
+    {
+      "ID_ESTRATO": "2",
+      "DESC_ESTRATO": "11 a 50"
+    },
+    {
+      "ID_ESTRATO": "3",
+      "DESC_ESTRATO": "51 a 250"
+    },
+    {
+      "ID_ESTRATO": "4",
+      "DESC_ESTRATO": "251 y más"
+    },
+    {
+      "ID_ESTRATO": "99",
+      "DESC_ESTRATO": "Agrupados por Confidencialidad"
+    }
+  ],
+  "processing": {
+    "partitionsExpected": 33,
+    "partitionsProcessed": 33,
+    "firstPassSeconds": 55.48,
+    "resumeTestSeconds": 0.42,
+    "resumeTestReusedCheckpoints": 33,
+    "rowCounts": {
+      "totalRawRows": 1923971,
+      "skippedEstratoRows": 996865,
+      "skippedSubDetailRows": 892232,
+      "skippedOutOfScopeRows": 0,
+      "duplicateKeySectorRows": 0,
+      "acceptedTotalRows": 2505,
+      "acceptedSectorRows": 32369
+    }
+  },
+  "territorialCoverage": {
+    "nationalAndEntitiesCount": 33,
+    "municipalitiesInCeData": 2472,
+    "otherKeys": [],
+    "municipalitiesInOfficialCatalog": 2478,
+    "inCatalogNotInCeData": [
+      "07006",
+      "07010",
+      "07011",
+      "07036",
+      "07120",
+      "07125"
+    ],
+    "inCeDataNotInCatalog": [],
+    "mgCurrentCount": 2478,
+    "inCeDataNotInMgCurrent": [],
+    "inMgCurrentNotInCeData": [
+      "07006",
+      "07010",
+      "07011",
+      "07036",
+      "07120",
+      "07125"
+    ],
+    "mg2020Count": 0,
+    "inCeDataNotInMg2020": [],
+    "iter2020Count": 0,
+    "post2020Municipalities": {
+      "02006": {
+        "inCatalog": true,
+        "inCeData": true,
+        "inMgCurrent": true,
+        "nameMg": "San Quintín",
+        "ue": 3512,
+        "po": 14683,
+        "pbt": 7686.077,
+        "vacb": 5345.035,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "value",
+          "ing": "value"
+        }
+      },
+      "02007": {
+        "inCatalog": true,
+        "inCeData": true,
+        "inMgCurrent": true,
+        "nameMg": "San Felipe",
+        "ue": 1056,
+        "po": 5635,
+        "pbt": 2552.5,
+        "vacb": 1756.409,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "value",
+          "ing": "value"
+        }
+      },
+      "04012": {
+        "inCatalog": true,
+        "inCeData": true,
+        "inMgCurrent": true,
+        "nameMg": "Seybaplaya",
+        "ue": 904,
+        "po": 2832,
+        "pbt": 806.118,
+        "vacb": 509.503,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "value",
+          "ing": "value"
+        }
+      },
+      "04013": {
+        "inCatalog": true,
+        "inCeData": true,
+        "inMgCurrent": true,
+        "nameMg": "Dzitbalché",
+        "ue": 1158,
+        "po": 3882,
+        "pbt": 902.713,
+        "vacb": 652.389,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "value",
+          "ing": "value"
+        }
+      },
+      "07125": {
+        "inCatalog": true,
+        "inCeData": false,
+        "inMgCurrent": true,
+        "nameMg": "Honduras de la Sierra",
+        "ue": null,
+        "po": null,
+        "pbt": null,
+        "vacb": null,
+        "status": null
+      },
+      "12082": {
+        "inCatalog": true,
+        "inCeData": true,
+        "inMgCurrent": true,
+        "nameMg": "Las Vigas",
+        "ue": 516,
+        "po": 1157,
+        "pbt": 384.739,
+        "vacb": 321.867,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "value",
+          "ing": "value"
+        }
+      },
+      "12083": {
+        "inCatalog": true,
+        "inCeData": true,
+        "inMgCurrent": true,
+        "nameMg": "Ñuu Savi",
+        "ue": 9,
+        "po": 9,
+        "pbt": 0.994,
+        "vacb": 0.867,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "zero",
+          "ing": "value"
+        }
+      },
+      "12084": {
+        "inCatalog": true,
+        "inCeData": true,
+        "inMgCurrent": true,
+        "nameMg": "Santa Cruz del Rincón",
+        "ue": 124,
+        "po": 224,
+        "pbt": 21.214,
+        "vacb": 12.249,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "value",
+          "ing": "value"
+        }
+      },
+      "12085": {
+        "inCatalog": true,
+        "inCeData": true,
+        "inMgCurrent": true,
+        "nameMg": "San Nicolás",
+        "ue": 254,
+        "po": 650,
+        "pbt": 67.496,
+        "vacb": 41.155,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "value",
+          "ing": "value"
+        }
+      },
+      "17034": {
+        "inCatalog": true,
+        "inCeData": true,
+        "inMgCurrent": true,
+        "nameMg": "Coatetelco",
+        "ue": 643,
+        "po": 1435,
+        "pbt": 164.587,
+        "vacb": 97.121,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "value",
+          "ing": "value"
+        }
+      },
+      "17035": {
+        "inCatalog": true,
+        "inCeData": true,
+        "inMgCurrent": true,
+        "nameMg": "Xoxocotla",
+        "ue": 1430,
+        "po": 3348,
+        "pbt": 1284.703,
+        "vacb": 703.295,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "value",
+          "ing": "value"
+        }
+      },
+      "17036": {
+        "inCatalog": true,
+        "inCeData": true,
+        "inMgCurrent": true,
+        "nameMg": "Hueyapan",
+        "ue": 536,
+        "po": 1074,
+        "pbt": 114.295,
+        "vacb": 66.669,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "value",
+          "ing": "value"
+        }
+      },
+      "24059": {
+        "inCatalog": true,
+        "inCeData": true,
+        "inMgCurrent": true,
+        "nameMg": "Villa de Pozos",
+        "ue": 4413,
+        "po": 31947,
+        "pbt": 42729.704,
+        "vacb": 15540.08,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "value",
+          "ing": "value"
+        }
+      }
+    }
+  },
+  "statisticalIntegrity": {
+    "statusCountsTotal": {
+      "ue": {
+        "value": 2505
+      },
+      "po": {
+        "value": 2502,
+        "confidential": 3
+      },
+      "pbt": {
+        "value": 2502,
+        "confidential": 3
+      },
+      "vacb": {
+        "value": 2502,
+        "confidential": 3
+      },
+      "rem": {
+        "value": 2468,
+        "confidential": 3,
+        "zero": 34
+      },
+      "ing": {
+        "value": 2502,
+        "confidential": 3
+      }
+    },
+    "statusCountsSector": {
+      "ue": {
+        "value": 32369
+      },
+      "po": {
+        "value": 21049,
+        "confidential": 11320
+      },
+      "pbt": {
+        "value": 21049,
+        "confidential": 11320
+      },
+      "vacb": {
+        "value": 21049,
+        "confidential": 11320
+      },
+      "rem": {
+        "value": 20173,
+        "confidential": 11320,
+        "zero": 876
+      },
+      "ing": {
+        "value": 21049,
+        "confidential": 11320
+      }
+    },
+    "unitsWithConfidentialTotalCount": 3,
+    "unitsWithConfidentialTotal": [
+      {
+        "cvegeo": "07070",
+        "ue": 1,
+        "status": {
+          "ue": "value",
+          "po": "confidential",
+          "pbt": "confidential",
+          "vacb": "confidential",
+          "rem": "confidential",
+          "ing": "confidential"
+        }
+      },
+      {
+        "cvegeo": "07080",
+        "ue": 3,
+        "status": {
+          "ue": "value",
+          "po": "confidential",
+          "pbt": "confidential",
+          "vacb": "confidential",
+          "rem": "confidential",
+          "ing": "confidential"
+        }
+      },
+      {
+        "cvegeo": "07113",
+        "ue": 1,
+        "status": {
+          "ue": "value",
+          "po": "confidential",
+          "pbt": "confidential",
+          "vacb": "confidential",
+          "rem": "confidential",
+          "ing": "confidential"
+        }
+      }
+    ],
+    "unitsWithZeroTotalCount": 34,
+    "unitsWithZeroTotalSample": [
+      {
+        "cvegeo": "12083",
+        "ue": 9,
+        "po": 9,
+        "pbt": 0.994,
+        "vacb": 0.867,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "zero",
+          "ing": "value"
+        }
+      },
+      {
+        "cvegeo": "20047",
+        "ue": 7,
+        "po": 14,
+        "pbt": 0.926,
+        "vacb": 0.372,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "zero",
+          "ing": "value"
+        }
+      },
+      {
+        "cvegeo": "20048",
+        "ue": 10,
+        "po": 27,
+        "pbt": 0.906,
+        "vacb": 0.833,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "zero",
+          "ing": "value"
+        }
+      },
+      {
+        "cvegeo": "20100",
+        "ue": 14,
+        "po": 23,
+        "pbt": 5.177,
+        "vacb": 4.389,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "zero",
+          "ing": "value"
+        }
+      },
+      {
+        "cvegeo": "20106",
+        "ue": 5,
+        "po": 15,
+        "pbt": 0.487,
+        "vacb": 0.242,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "zero",
+          "ing": "value"
+        }
+      },
+      {
+        "cvegeo": "20127",
+        "ue": 39,
+        "po": 63,
+        "pbt": 1.328,
+        "vacb": 0.767,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "zero",
+          "ing": "value"
+        }
+      },
+      {
+        "cvegeo": "20140",
+        "ue": 25,
+        "po": 62,
+        "pbt": 7.004,
+        "vacb": 3.595,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "zero",
+          "ing": "value"
+        }
+      },
+      {
+        "cvegeo": "20151",
+        "ue": 41,
+        "po": 53,
+        "pbt": 1.241,
+        "vacb": 0.93,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "zero",
+          "ing": "value"
+        }
+      },
+      {
+        "cvegeo": "20161",
+        "ue": 16,
+        "po": 24,
+        "pbt": 4.071,
+        "vacb": 3.377,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "zero",
+          "ing": "value"
+        }
+      },
+      {
+        "cvegeo": "20172",
+        "ue": 21,
+        "po": 42,
+        "pbt": 7.059,
+        "vacb": 6.06,
+        "status": {
+          "ue": "value",
+          "po": "value",
+          "pbt": "value",
+          "vacb": "value",
+          "rem": "zero",
+          "ing": "value"
+        }
+      }
+    ],
+    "municipalitiesWithConfidentialSectorsCount": 2441,
+    "statesWithConfidentialSectors": [
+      "02",
+      "03",
+      "06",
+      "07",
+      "13",
+      "16",
+      "17",
+      "18",
+      "20",
+      "21",
+      "24",
+      "26",
+      "27",
+      "28"
+    ],
+    "officialNationalVsSums": {
+      "ue": {
+        "officialNational": 5468180,
+        "sum32States": 5468180,
+        "nullStates": 0,
+        "diffOfficialMinusStates": 0,
+        "sumAllMunicipalities": 5468180,
+        "nullMunicipalities": 0,
+        "diffOfficialMinusMuns": 0
+      },
+      "po": {
+        "officialNational": 27965433,
+        "sum32States": 27965433,
+        "nullStates": 0,
+        "diffOfficialMinusStates": 0,
+        "sumAllMunicipalities": 27965400,
+        "nullMunicipalities": 3,
+        "diffOfficialMinusMuns": 33
+      },
+      "pbt": {
+        "officialNational": 30147410.011,
+        "sum32States": 30147410.011,
+        "nullStates": 0,
+        "diffOfficialMinusStates": 0.0,
+        "sumAllMunicipalities": 30147317.198,
+        "nullMunicipalities": 3,
+        "diffOfficialMinusMuns": 92.813
+      },
+      "vacb": {
+        "officialNational": 15667989.992,
+        "sum32States": 15667989.992,
+        "nullStates": 0,
+        "diffOfficialMinusStates": 0.0,
+        "sumAllMunicipalities": 15667916.931,
+        "nullMunicipalities": 3,
+        "diffOfficialMinusMuns": 73.061
+      },
+      "rem": {
+        "officialNational": 3474422.828,
+        "sum32States": 3474422.828,
+        "nullStates": 0,
+        "diffOfficialMinusStates": 0.0,
+        "sumAllMunicipalities": 3474420.949,
+        "nullMunicipalities": 3,
+        "diffOfficialMinusMuns": 1.879
+      },
+      "ing": {
+        "officialNational": 45290970.615,
+        "sum32States": 45290970.615,
+        "nullStates": 0,
+        "diffOfficialMinusStates": 0.0,
+        "sumAllMunicipalities": 45290837.583,
+        "nullMunicipalities": 3,
+        "diffOfficialMinusMuns": 133.032
+      }
+    },
+    "statesWithOfficialVsMunicipalSumDiffsCount": 1,
+    "statesWithOfficialVsMunicipalSumDiffs": {
+      "07": {
+        "munCount": 118,
+        "ue": {
+          "officialState": 208717,
+          "sumMuns": 208717,
+          "nullMuns": 0,
+          "diff": 0
+        },
+        "po": {
+          "officialState": 590177,
+          "sumMuns": 590144,
+          "nullMuns": 3,
+          "diff": 33
+        },
+        "pbt": {
+          "officialState": 337806.107,
+          "sumMuns": 337713.294,
+          "nullMuns": 3,
+          "diff": 92.813
+        },
+        "vacb": {
+          "officialState": 221821.346,
+          "sumMuns": 221748.283,
+          "nullMuns": 3,
+          "diff": 73.063
+        }
+      }
+    }
+  },
+  "spotChecks": {
+    "00": {
+      "label": "Nacional",
+      "ue": 5468180,
+      "po": 27965433,
+      "pbtMdp": 30147410.011,
+      "vacbMdp": 15667989.992,
+      "remMdp": 3474422.828,
+      "ingMdp": 45290970.615,
+      "status": {
+        "ue": "value",
+        "po": "value",
+        "pbt": "value",
+        "vacb": "value",
+        "rem": "value",
+        "ing": "value"
+      },
+      "ueAgro": 24984,
+      "poAgro": 242812,
+      "ueInd": 657785,
+      "poInd": 8300020,
+      "ueCom": 2585753,
+      "poCom": 8644616,
+      "ueServ": 2199658,
+      "poServ": 10777985,
+      "ueSaludPriv": 245034,
+      "ueEducPriv": 53534,
+      "sumMacroUe": 5468180,
+      "confidentialSectors": [],
+      "confidentialSectorsByMacro": {
+        "agro": [],
+        "com": [],
+        "ind": [],
+        "serv": []
+      },
+      "partialPoDueToConfidentiality": {
+        "agro": false,
+        "com": false,
+        "ind": false,
+        "serv": false
+      },
+      "derived": {
+        "poPorUe": 5.11,
+        "pbtPorUeMdp": 5.5132,
+        "vacbPorUeMdp": 2.8653,
+        "vacbPorPoMiles": 560.26,
+        "remPorPoMiles": 124.24
+      },
+      "sectorCount": 19,
+      "sectors": {
+        "11": {
+          "ue": 24984,
+          "po": 242812,
+          "pbt": 74141.546,
+          "vacb": 44577.115,
+          "rem": 12460.52,
+          "ing": 75120.476,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "21": {
+          "ue": 2960,
+          "po": 166978,
+          "pbt": 1294561.736,
+          "vacb": 1103666.655,
+          "rem": 46025.56,
+          "ing": 1354261.602,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "22": {
+          "ue": 3139,
+          "po": 231195,
+          "pbt": 1006602.796,
+          "vacb": 354867.961,
+          "rem": 40076.808,
+          "ing": 1638835.556,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "23": {
+          "ue": 17438,
+          "po": 711553,
+          "pbt": 973332.76,
+          "vacb": 322190.567,
+          "rem": 98447.458,
+          "ing": 940066.309,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "31-33": {
+          "ue": 634248,
+          "po": 7190294,
+          "pbt": 14031778.719,
+          "vacb": 5390947.292,
+          "rem": 1296972.558,
+          "ing": 15054369.639,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "43": {
+          "ue": 159741,
+          "po": 1804075,
+          "pbt": 2195089.055,
+          "vacb": 1595782.093,
+          "rem": 251159.239,
+          "ing": 7667381.062,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "46": {
+          "ue": 2426012,
+          "po": 6840541,
+          "pbt": 2788341.846,
+          "vacb": 2099084.571,
+          "rem": 487560.041,
+          "ing": 8794136.62,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "48-49": {
+          "ue": 24861,
+          "po": 1273482,
+          "pbt": 1124268.363,
+          "vacb": 571858.648,
+          "rem": 208045.702,
+          "ing": 1146267.953,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "51": {
+          "ue": 7999,
+          "po": 307724,
+          "pbt": 707857.842,
+          "vacb": 269811.145,
+          "rem": 77738.32,
+          "ing": 744589.287,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "52": {
+          "ue": 27260,
+          "po": 647493,
+          "pbt": 2035246.449,
+          "vacb": 1479364.8,
+          "rem": 257699.029,
+          "ing": 3810911.322,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "53": {
+          "ue": 78541,
+          "po": 332650,
+          "pbt": 251879.082,
+          "vacb": 132283.822,
+          "rem": 24869.429,
+          "ing": 257644.095,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "54": {
+          "ue": 106064,
+          "po": 680712,
+          "pbt": 308709.544,
+          "vacb": 192426.559,
+          "rem": 58288.034,
+          "ing": 309087.982,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "55": {
+          "ue": 339,
+          "po": 124595,
+          "pbt": 659659.086,
+          "vacb": 574207.615,
+          "rem": 80321.519,
+          "ing": 771221.56,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "56": {
+          "ue": 54858,
+          "po": 796375,
+          "pbt": 434356.001,
+          "vacb": 271066.134,
+          "rem": 92765.582,
+          "ing": 443424.229,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "61": {
+          "ue": 53534,
+          "po": 776869,
+          "pbt": 267128.115,
+          "vacb": 193144.475,
+          "rem": 109373.202,
+          "ing": 277848.391,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "62": {
+          "ue": 245034,
+          "po": 871560,
+          "pbt": 312844.126,
+          "vacb": 182868.432,
+          "rem": 65209.92,
+          "ing": 315053.153,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "71": {
+          "ue": 55889,
+          "po": 269706,
+          "pbt": 148040.5,
+          "vacb": 89383.359,
+          "rem": 26635.444,
+          "ing": 150254.17,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "72": {
+          "ue": 749918,
+          "po": 3016803,
+          "pbt": 1128539.328,
+          "vacb": 571064.96,
+          "rem": 177669.253,
+          "ing": 1134057.236,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "81": {
+          "ue": 795361,
+          "po": 1680016,
+          "pbt": 405033.117,
+          "vacb": 229393.789,
+          "rem": 63105.21,
+          "ing": 406439.973,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        }
+      }
+    },
+    "30": {
+      "label": "Veracruz",
+      "ue": 314344,
+      "po": 1111079,
+      "pbtMdp": 1086493.357,
+      "vacbMdp": 523322.193,
+      "remMdp": 100023.985,
+      "ingMdp": 1704089.426,
+      "status": {
+        "ue": "value",
+        "po": "value",
+        "pbt": "value",
+        "vacb": "value",
+        "rem": "value",
+        "ing": "value"
+      },
+      "ueAgro": 2357,
+      "poAgro": 22593,
+      "ueInd": 32968,
+      "poInd": 209361,
+      "ueCom": 148514,
+      "poCom": 438877,
+      "ueServ": 130505,
+      "poServ": 440248,
+      "ueSaludPriv": 13234,
+      "ueEducPriv": 3043,
+      "sumMacroUe": 314344,
+      "confidentialSectors": [],
+      "confidentialSectorsByMacro": {
+        "agro": [],
+        "com": [],
+        "ind": [],
+        "serv": []
+      },
+      "partialPoDueToConfidentiality": {
+        "agro": false,
+        "com": false,
+        "ind": false,
+        "serv": false
+      },
+      "derived": {
+        "poPorUe": 3.53,
+        "pbtPorUeMdp": 3.4564,
+        "vacbPorUeMdp": 1.6648,
+        "vacbPorPoMiles": 471.0,
+        "remPorPoMiles": 90.02
+      },
+      "sectorCount": 19,
+      "sectors": {
+        "11": {
+          "ue": 2357,
+          "po": 22593,
+          "pbt": 2347.024,
+          "vacb": 1427.262,
+          "rem": 477.644,
+          "ing": 2367.975,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "21": {
+          "ue": 56,
+          "po": 4775,
+          "pbt": 81425.035,
+          "vacb": 74095.488,
+          "rem": 2127.531,
+          "ing": 86607.11,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "22": {
+          "ue": 223,
+          "po": 13138,
+          "pbt": 71707.151,
+          "vacb": 26940.979,
+          "rem": 3273.935,
+          "ing": 88339.205,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "23": {
+          "ue": 716,
+          "po": 26482,
+          "pbt": 22307.798,
+          "vacb": 7318.233,
+          "rem": 2641.109,
+          "ing": 22535.135,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "31-33": {
+          "ue": 31973,
+          "po": 164966,
+          "pbt": 540699.131,
+          "vacb": 182942.493,
+          "rem": 28370.308,
+          "ing": 633927.991,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "43": {
+          "ue": 7752,
+          "po": 66574,
+          "pbt": 79606.695,
+          "vacb": 59375.778,
+          "rem": 8662.938,
+          "ing": 290186.529,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "46": {
+          "ue": 140762,
+          "po": 372303,
+          "pbt": 121223.401,
+          "vacb": 89748.807,
+          "rem": 25046.13,
+          "ing": 408012.446,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "48-49": {
+          "ue": 1227,
+          "po": 48020,
+          "pbt": 56049.658,
+          "vacb": 22144.241,
+          "rem": 8175.003,
+          "ing": 58441.289,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "51": {
+          "ue": 437,
+          "po": 4591,
+          "pbt": 3891.439,
+          "vacb": 1922.576,
+          "rem": 571.824,
+          "ing": 3895.056,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "52": {
+          "ue": 1726,
+          "po": 10482,
+          "pbt": 7752.355,
+          "vacb": 3045.694,
+          "rem": 1358.726,
+          "ing": 9309.209,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "53": {
+          "ue": 3634,
+          "po": 10998,
+          "pbt": 5284.971,
+          "vacb": 2721.823,
+          "rem": 648.727,
+          "ing": 5336.946,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "54": {
+          "ue": 5031,
+          "po": 18925,
+          "pbt": 5047.475,
+          "vacb": 3271.288,
+          "rem": 1183.539,
+          "ing": 5056.895,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "55": {
+          "ue": 6,
+          "po": 604,
+          "pbt": 1281.978,
+          "vacb": 701.823,
+          "rem": 4.175,
+          "ing": 1823.833,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "56": {
+          "ue": 2856,
+          "po": 20459,
+          "pbt": 9062.143,
+          "vacb": 5798.19,
+          "rem": 2172.558,
+          "ing": 9250.428,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "61": {
+          "ue": 3043,
+          "po": 33149,
+          "pbt": 7584.746,
+          "vacb": 5170.525,
+          "rem": 3053.494,
+          "ing": 7667.321,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "62": {
+          "ue": 13234,
+          "po": 38294,
+          "pbt": 8798.013,
+          "vacb": 5217.376,
+          "rem": 2108.751,
+          "ing": 8831.689,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "71": {
+          "ue": 3178,
+          "po": 9687,
+          "pbt": 2791.46,
+          "vacb": 1545.924,
+          "rem": 426.218,
+          "ing": 2803.931,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "72": {
+          "ue": 50371,
+          "po": 153829,
+          "pbt": 42479.371,
+          "vacb": 20304.698,
+          "rem": 6903.574,
+          "ing": 42514.356,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "81": {
+          "ue": 45762,
+          "po": 91210,
+          "pbt": 17153.513,
+          "vacb": 9628.995,
+          "rem": 2817.801,
+          "ing": 17182.082,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        }
+      }
+    },
+    "30118": {
+      "label": "Orizaba",
+      "ue": 10513,
+      "po": 41803,
+      "pbtMdp": 38906.501,
+      "vacbMdp": 17025.906,
+      "remMdp": 4019.01,
+      "ingMdp": 52275.586,
+      "status": {
+        "ue": "value",
+        "po": "value",
+        "pbt": "value",
+        "vacb": "value",
+        "rem": "value",
+        "ing": "value"
+      },
+      "ueAgro": 1,
+      "poAgro": null,
+      "ueInd": 704,
+      "poInd": 8115,
+      "ueCom": 4989,
+      "poCom": 15515,
+      "ueServ": 4819,
+      "poServ": 17830,
+      "ueSaludPriv": 528,
+      "ueEducPriv": 167,
+      "sumMacroUe": 10513,
+      "confidentialSectors": [
+        "11",
+        "21",
+        "22",
+        "51"
+      ],
+      "confidentialSectorsByMacro": {
+        "agro": [
+          "11"
+        ],
+        "com": [],
+        "ind": [
+          "21",
+          "22"
+        ],
+        "serv": [
+          "51"
+        ]
+      },
+      "partialPoDueToConfidentiality": {
+        "agro": false,
+        "com": false,
+        "ind": true,
+        "serv": true
+      },
+      "derived": {
+        "poPorUe": 3.98,
+        "pbtPorUeMdp": 3.7008,
+        "vacbPorUeMdp": 1.6195,
+        "vacbPorPoMiles": 407.29,
+        "remPorPoMiles": 96.14
+      },
+      "sectorCount": 18,
+      "sectors": {
+        "11": {
+          "ue": 1,
+          "po": null,
+          "pbt": null,
+          "vacb": null,
+          "rem": null,
+          "ing": null,
+          "status": {
+            "ue": "value",
+            "po": "confidential",
+            "pbt": "confidential",
+            "vacb": "confidential",
+            "rem": "confidential",
+            "ing": "confidential"
+          }
+        },
+        "21": {
+          "ue": 1,
+          "po": null,
+          "pbt": null,
+          "vacb": null,
+          "rem": null,
+          "ing": null,
+          "status": {
+            "ue": "value",
+            "po": "confidential",
+            "pbt": "confidential",
+            "vacb": "confidential",
+            "rem": "confidential",
+            "ing": "confidential"
+          }
+        },
+        "22": {
+          "ue": 1,
+          "po": null,
+          "pbt": null,
+          "vacb": null,
+          "rem": null,
+          "ing": null,
+          "status": {
+            "ue": "value",
+            "po": "confidential",
+            "pbt": "confidential",
+            "vacb": "confidential",
+            "rem": "confidential",
+            "ing": "confidential"
+          }
+        },
+        "23": {
+          "ue": 34,
+          "po": 941,
+          "pbt": 1088.703,
+          "vacb": 263.594,
+          "rem": 88.981,
+          "ing": 1085.117,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "31-33": {
+          "ue": 668,
+          "po": 7174,
+          "pbt": 26500.957,
+          "vacb": 9559.325,
+          "rem": 1561.723,
+          "ing": 27559.657,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "43": {
+          "ue": 229,
+          "po": 1830,
+          "pbt": 1358.696,
+          "vacb": 1025.908,
+          "rem": 197.754,
+          "ing": 4114.19,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "46": {
+          "ue": 4760,
+          "po": 13685,
+          "pbt": 4619.293,
+          "vacb": 3468.698,
+          "rem": 948.679,
+          "ing": 14079.808,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "48-49": {
+          "ue": 17,
+          "po": 530,
+          "pbt": 283.745,
+          "vacb": 157.254,
+          "rem": 61.585,
+          "ing": 282.245,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "51": {
+          "ue": 16,
+          "po": null,
+          "pbt": null,
+          "vacb": null,
+          "rem": null,
+          "ing": null,
+          "status": {
+            "ue": "value",
+            "po": "confidential",
+            "pbt": "confidential",
+            "vacb": "confidential",
+            "rem": "confidential",
+            "ing": "confidential"
+          }
+        },
+        "52": {
+          "ue": 60,
+          "po": 451,
+          "pbt": 300.851,
+          "vacb": 108.597,
+          "rem": 77.465,
+          "ing": 364.929,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "53": {
+          "ue": 124,
+          "po": 395,
+          "pbt": 147.513,
+          "vacb": 38.041,
+          "rem": 16.306,
+          "ing": 147.508,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "54": {
+          "ue": 305,
+          "po": 1080,
+          "pbt": 310.835,
+          "vacb": 200.753,
+          "rem": 69.753,
+          "ing": 310.835,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "56": {
+          "ue": 84,
+          "po": 627,
+          "pbt": 159.634,
+          "vacb": 105.536,
+          "rem": 67.668,
+          "ing": 159.634,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "61": {
+          "ue": 167,
+          "po": 2268,
+          "pbt": 381.318,
+          "vacb": 255.214,
+          "rem": 208.399,
+          "ing": 402.272,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "62": {
+          "ue": 528,
+          "po": 2198,
+          "pbt": 599.099,
+          "vacb": 355.756,
+          "rem": 214.98,
+          "ing": 599.103,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "71": {
+          "ue": 118,
+          "po": 526,
+          "pbt": 159.974,
+          "vacb": 67.123,
+          "rem": 21.86,
+          "ing": 160.34,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "72": {
+          "ue": 2044,
+          "po": 6939,
+          "pbt": 2268.534,
+          "vacb": 1014.833,
+          "rem": 350.51,
+          "ing": 2268.409,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "81": {
+          "ue": 1356,
+          "po": 2816,
+          "pbt": 471.738,
+          "vacb": 287.945,
+          "rem": 86.842,
+          "ing": 471.689,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        }
+      }
+    },
+    "30044": {
+      "label": "Córdoba",
+      "ue": 13444,
+      "po": 52926,
+      "pbtMdp": 47417.555,
+      "vacbMdp": 20226.597,
+      "remMdp": 4844.36,
+      "ingMdp": 70496.506,
+      "status": {
+        "ue": "value",
+        "po": "value",
+        "pbt": "value",
+        "vacb": "value",
+        "rem": "value",
+        "ing": "value"
+      },
+      "ueAgro": 2,
+      "poAgro": null,
+      "ueInd": 1091,
+      "poInd": 8621,
+      "ueCom": 5983,
+      "poCom": 20903,
+      "ueServ": 6368,
+      "poServ": 23032,
+      "ueSaludPriv": 723,
+      "ueEducPriv": 181,
+      "sumMacroUe": 13444,
+      "confidentialSectors": [
+        "11",
+        "21",
+        "22",
+        "55"
+      ],
+      "confidentialSectorsByMacro": {
+        "agro": [
+          "11"
+        ],
+        "com": [],
+        "ind": [
+          "21",
+          "22"
+        ],
+        "serv": [
+          "55"
+        ]
+      },
+      "partialPoDueToConfidentiality": {
+        "agro": false,
+        "com": false,
+        "ind": true,
+        "serv": true
+      },
+      "derived": {
+        "poPorUe": 3.94,
+        "pbtPorUeMdp": 3.527,
+        "vacbPorUeMdp": 1.5045,
+        "vacbPorPoMiles": 382.17,
+        "remPorPoMiles": 91.53
+      },
+      "sectorCount": 19,
+      "sectors": {
+        "11": {
+          "ue": 2,
+          "po": null,
+          "pbt": null,
+          "vacb": null,
+          "rem": null,
+          "ing": null,
+          "status": {
+            "ue": "value",
+            "po": "confidential",
+            "pbt": "confidential",
+            "vacb": "confidential",
+            "rem": "confidential",
+            "ing": "confidential"
+          }
+        },
+        "21": {
+          "ue": 3,
+          "po": null,
+          "pbt": null,
+          "vacb": null,
+          "rem": null,
+          "ing": null,
+          "status": {
+            "ue": "value",
+            "po": "confidential",
+            "pbt": "confidential",
+            "vacb": "confidential",
+            "rem": "confidential",
+            "ing": "confidential"
+          }
+        },
+        "22": {
+          "ue": 1,
+          "po": null,
+          "pbt": null,
+          "vacb": null,
+          "rem": null,
+          "ing": null,
+          "status": {
+            "ue": "value",
+            "po": "confidential",
+            "pbt": "confidential",
+            "vacb": "confidential",
+            "rem": "confidential",
+            "ing": "confidential"
+          }
+        },
+        "23": {
+          "ue": 32,
+          "po": 775,
+          "pbt": 309.451,
+          "vacb": 119.154,
+          "rem": 66.548,
+          "ing": 310.461,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "31-33": {
+          "ue": 1055,
+          "po": 7846,
+          "pbt": 27445.752,
+          "vacb": 7448.777,
+          "rem": 1216.451,
+          "ing": 27821.976,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "43": {
+          "ue": 371,
+          "po": 4031,
+          "pbt": 3710.908,
+          "vacb": 2830.741,
+          "rem": 537.573,
+          "ing": 11735.441,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "46": {
+          "ue": 5612,
+          "po": 16872,
+          "pbt": 6855.234,
+          "vacb": 5252.573,
+          "rem": 1317.278,
+          "ing": 21357.304,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "48-49": {
+          "ue": 51,
+          "po": 2506,
+          "pbt": 2762.657,
+          "vacb": 1388.908,
+          "rem": 375.258,
+          "ing": 2792.14,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "51": {
+          "ue": 20,
+          "po": 208,
+          "pbt": 91.736,
+          "vacb": 51.255,
+          "rem": 21.201,
+          "ing": 91.747,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "52": {
+          "ue": 79,
+          "po": 736,
+          "pbt": 964.825,
+          "vacb": 293.575,
+          "rem": 151.355,
+          "ing": 1135.774,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "53": {
+          "ue": 218,
+          "po": 639,
+          "pbt": 283.706,
+          "vacb": 51.378,
+          "rem": 43.965,
+          "ing": 287.878,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "54": {
+          "ue": 372,
+          "po": 1227,
+          "pbt": 297.447,
+          "vacb": 205.368,
+          "rem": 59.239,
+          "ing": 297.446,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "55": {
+          "ue": 1,
+          "po": null,
+          "pbt": null,
+          "vacb": null,
+          "rem": null,
+          "ing": null,
+          "status": {
+            "ue": "value",
+            "po": "confidential",
+            "pbt": "confidential",
+            "vacb": "confidential",
+            "rem": "confidential",
+            "ing": "confidential"
+          }
+        },
+        "56": {
+          "ue": 100,
+          "po": 672,
+          "pbt": 302.411,
+          "vacb": 222.166,
+          "rem": 84.902,
+          "ing": 302.41,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "61": {
+          "ue": 181,
+          "po": 2162,
+          "pbt": 513.372,
+          "vacb": 364.701,
+          "rem": 193.257,
+          "ing": 515.232,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "62": {
+          "ue": 723,
+          "po": 2505,
+          "pbt": 596.847,
+          "vacb": 327.46,
+          "rem": 163.227,
+          "ing": 598.716,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "71": {
+          "ue": 164,
+          "po": 614,
+          "pbt": 187.637,
+          "vacb": 102.089,
+          "rem": 33.183,
+          "ing": 189.78,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "72": {
+          "ue": 2317,
+          "po": 7235,
+          "pbt": 2007.363,
+          "vacb": 927.753,
+          "rem": 361.928,
+          "ing": 1999.769,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "81": {
+          "ue": 2142,
+          "po": 4528,
+          "pbt": 905.779,
+          "vacb": 508.107,
+          "rem": 163.874,
+          "ing": 905.568,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        }
+      }
+    },
+    "30087": {
+      "label": "Xalapa",
+      "ue": 26616,
+      "po": 102734,
+      "pbtMdp": 42834.842,
+      "vacbMdp": 23949.779,
+      "remMdp": 7964.393,
+      "ingMdp": 87341.226,
+      "status": {
+        "ue": "value",
+        "po": "value",
+        "pbt": "value",
+        "vacb": "value",
+        "rem": "value",
+        "ing": "value"
+      },
+      "ueAgro": 2,
+      "poAgro": null,
+      "ueInd": 2534,
+      "poInd": 13127,
+      "ueCom": 10735,
+      "poCom": 36602,
+      "ueServ": 13345,
+      "poServ": 50637,
+      "ueSaludPriv": 2092,
+      "ueEducPriv": 545,
+      "sumMacroUe": 26616,
+      "confidentialSectors": [
+        "11",
+        "21",
+        "22",
+        "51",
+        "55"
+      ],
+      "confidentialSectorsByMacro": {
+        "agro": [
+          "11"
+        ],
+        "com": [],
+        "ind": [
+          "21",
+          "22"
+        ],
+        "serv": [
+          "51",
+          "55"
+        ]
+      },
+      "partialPoDueToConfidentiality": {
+        "agro": false,
+        "com": false,
+        "ind": true,
+        "serv": true
+      },
+      "derived": {
+        "poPorUe": 3.86,
+        "pbtPorUeMdp": 1.6094,
+        "vacbPorUeMdp": 0.8998,
+        "vacbPorPoMiles": 233.12,
+        "remPorPoMiles": 77.52
+      },
+      "sectorCount": 19,
+      "sectors": {
+        "11": {
+          "ue": 2,
+          "po": null,
+          "pbt": null,
+          "vacb": null,
+          "rem": null,
+          "ing": null,
+          "status": {
+            "ue": "value",
+            "po": "confidential",
+            "pbt": "confidential",
+            "vacb": "confidential",
+            "rem": "confidential",
+            "ing": "confidential"
+          }
+        },
+        "21": {
+          "ue": 1,
+          "po": null,
+          "pbt": null,
+          "vacb": null,
+          "rem": null,
+          "ing": null,
+          "status": {
+            "ue": "value",
+            "po": "confidential",
+            "pbt": "confidential",
+            "vacb": "confidential",
+            "rem": "confidential",
+            "ing": "confidential"
+          }
+        },
+        "22": {
+          "ue": 1,
+          "po": null,
+          "pbt": null,
+          "vacb": null,
+          "rem": null,
+          "ing": null,
+          "status": {
+            "ue": "value",
+            "po": "confidential",
+            "pbt": "confidential",
+            "vacb": "confidential",
+            "rem": "confidential",
+            "ing": "confidential"
+          }
+        },
+        "23": {
+          "ue": 125,
+          "po": 5968,
+          "pbt": 7099.677,
+          "vacb": 2393.477,
+          "rem": 611.179,
+          "ing": 7154.647,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "31-33": {
+          "ue": 2407,
+          "po": 7159,
+          "pbt": 3334.386,
+          "vacb": 1298.908,
+          "rem": 435.356,
+          "ing": 3521.864,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "43": {
+          "ue": 560,
+          "po": 3496,
+          "pbt": 2451.522,
+          "vacb": 1896.96,
+          "rem": 337.201,
+          "ing": 16005.702,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "46": {
+          "ue": 10175,
+          "po": 33106,
+          "pbt": 11828.393,
+          "vacb": 8368.165,
+          "rem": 2804.444,
+          "ing": 41655.869,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "48-49": {
+          "ue": 72,
+          "po": 2144,
+          "pbt": 2381.176,
+          "vacb": 1579.826,
+          "rem": 308.112,
+          "ing": 2383.949,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "51": {
+          "ue": 50,
+          "po": null,
+          "pbt": null,
+          "vacb": null,
+          "rem": null,
+          "ing": null,
+          "status": {
+            "ue": "value",
+            "po": "confidential",
+            "pbt": "confidential",
+            "vacb": "confidential",
+            "rem": "confidential",
+            "ing": "confidential"
+          }
+        },
+        "52": {
+          "ue": 182,
+          "po": 1479,
+          "pbt": 796.311,
+          "vacb": 94.15,
+          "rem": 129.561,
+          "ing": 1090.257,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "53": {
+          "ue": 381,
+          "po": 1262,
+          "pbt": 698.941,
+          "vacb": 442.778,
+          "rem": 83.809,
+          "ing": 712.784,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "54": {
+          "ue": 745,
+          "po": 3264,
+          "pbt": 753.507,
+          "vacb": 502.871,
+          "rem": 199.585,
+          "ing": 759.976,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "55": {
+          "ue": 1,
+          "po": null,
+          "pbt": null,
+          "vacb": null,
+          "rem": null,
+          "ing": null,
+          "status": {
+            "ue": "value",
+            "po": "confidential",
+            "pbt": "confidential",
+            "vacb": "confidential",
+            "rem": "confidential",
+            "ing": "confidential"
+          }
+        },
+        "56": {
+          "ue": 333,
+          "po": 4440,
+          "pbt": 1944.889,
+          "vacb": 1142.176,
+          "rem": 479.979,
+          "ing": 2110.576,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "61": {
+          "ue": 545,
+          "po": 6188,
+          "pbt": 1313.129,
+          "vacb": 882.812,
+          "rem": 497.069,
+          "ing": 1318.455,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "62": {
+          "ue": 2092,
+          "po": 5874,
+          "pbt": 1509.719,
+          "vacb": 885.022,
+          "rem": 320.086,
+          "ing": 1515.732,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "71": {
+          "ue": 335,
+          "po": 1270,
+          "pbt": 516.474,
+          "vacb": 336.526,
+          "rem": 70.241,
+          "ing": 519.346,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "72": {
+          "ue": 3688,
+          "po": 14455,
+          "pbt": 4622.937,
+          "vacb": 2216.108,
+          "rem": 846.165,
+          "ing": 4639.909,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        },
+        "81": {
+          "ue": 4921,
+          "po": 10261,
+          "pbt": 1710.231,
+          "vacb": 959.771,
+          "rem": 315.572,
+          "ing": 1713.688,
+          "status": {
+            "ue": "value",
+            "po": "value",
+            "pbt": "value",
+            "vacb": "value",
+            "rem": "value",
+            "ing": "value"
+          }
+        }
+      }
+    }
+  },
+  "limitations": [
+    "El periodo real de referencia de la información económica de los Censos Económicos 2024 es el año calendario 2023, distinto del año de levantamiento y publicación censal (2024).",
+    "Por mandato del artículo 38 de la Ley del SNIEG (confidencialidad estadística), INEGI suprime variables monetarias y de personal ocupado (celdas vacías o '*') en sectores con pocas unidades económicas o alta concentración. Estos valores se preservan como null con estado 'confidential', nunca se convierten a 0 ni se reconstruyen mediante estimación.",
+    "Cuando un macrosector municipal (Industria, Comercio, Servicios o Agropecuario) contiene sectores con datos confidenciales junto a otros publicados, la suma de personal ocupado macrosectorial refleja únicamente los sectores publicados y se etiqueta explícitamente con partialPoDueToConfidentiality=true y la lista de sectores suprimidos.",
+    "Los totales oficiales estatales (E04='') y nacional (E03=''/'00') provienen directamente de las filas agregadas oficiales publicadas por INEGI y nunca se reemplazan por la suma de registros municipales.",
+    "El universo censal cubre 2,478 municipios conforme al Marco Geoestadístico 2024/2025 (incluyendo los municipios creados después del Censo de Población 2020). Al integrar con tasas poblacionales ITER 2020 (2,469 municipios), los municipios sin población base ITER 2020 no deben recibir redistribuciones artificiales.",
+    "El sector 11 incluido en CE 2024 corresponde exclusivamente a pesca y acuicultura y servicios relacionados con actividades agropecuarias y forestales (SCIAN 1125, 1141 y 115), no al total del sector agropecuario primario."
+  ]
+}

@@ -84,6 +84,7 @@ export interface EvaluateTemporalCompatibilityInput {
   editionMode: CartographicEditionMode;
   activeEditionId: CartographicEditionId;
   statisticalSourceYear: StatisticalSourceReferenceYear;
+  statisticalSourceLabel?: string;
   tabularDatasets: Partial<Record<CensusTerritorialScope, LoadedTabularDataset>>;
   mapLayers: Partial<Record<GeometricLayerId, LoadedCartographicAsset>>;
   selectedCveEnt: string;
@@ -108,13 +109,15 @@ export function evaluateTemporalCompatibility(
     editionMode,
     activeEditionId,
     statisticalSourceYear,
+    statisticalSourceLabel: sourceLabelOverride,
     tabularDatasets,
     mapLayers,
     selectedCveEnt,
   } = input;
 
   const editionMeta = getEditionDisplayMetadata(activeEditionId);
-  const statisticalSourceLabel = getStatisticalSourceDisplayLabel(statisticalSourceYear);
+  const statisticalSourceLabel =
+    sourceLabelOverride || getStatisticalSourceDisplayLabel(statisticalSourceYear);
   const isTemporallyAligned = editionMeta.year === statisticalSourceYear;
 
   const issuesByCvegeo: Record<string, TemporalCompatibilityIssue> = {};
@@ -132,7 +135,19 @@ export function evaluateTemporalCompatibility(
     (munLayer?.indexedFeatures ?? []).filter((f) => Boolean(f.cvegeo)).map((f) => [f.cvegeo, f]),
   );
 
-  // 1. Cross-edition catalog issues (e.g. MG 2025 geometries paired with 2020 Census ITER)
+  const isCustomNonIterSource = Boolean(
+    input.statisticalSourceLabel &&
+      !/ITER 2020|Censo 2020/i.test(input.statisticalSourceLabel),
+  );
+  const adaptCatalogReason = (rawReason: string): string => {
+    if (!isCustomNonIterSource) return rawReason;
+    return rawReason
+      .replace(/\bel Censo 2020\b/gi, statisticalSourceLabel)
+      .replace(/\bCenso 2020\b/gi, statisticalSourceLabel)
+      .replace(/\bITER 2020\b/gi, statisticalSourceLabel);
+  };
+
+  // 1. Cross-edition catalog issues (e.g. MG 2025 geometries paired with 2020-aligned datasets)
   if (!isTemporallyAligned && catalog) {
     if (activeEditionId === 'mg_2025' && statisticalSourceYear === 2020) {
       // 1a. Newly created post-2020 municipalities -> diagonal gray hatch, never 0, never duplicated
@@ -146,7 +161,7 @@ export function evaluateTemporalCompatibility(
           level: 'municipio',
           category: 'nueva_creacion',
           categoryLabel: TEMPORAL_CATEGORY_LABELS.nueva_creacion,
-          reason: entry.reason,
+          reason: adaptCatalogReason(entry.reason),
           renderAsIncompatibleHatch: true,
           excludeFromExactCalculations: true,
           excludeFromDensity: true,
@@ -174,7 +189,7 @@ export function evaluateTemporalCompatibility(
           level: 'municipio',
           category: 'dividido_o_fusionado',
           categoryLabel: TEMPORAL_CATEGORY_LABELS.dividido_o_fusionado,
-          reason: entry.reason,
+          reason: adaptCatalogReason(entry.reason),
           renderAsIncompatibleHatch: false,
           excludeFromExactCalculations: true,
           excludeFromDensity: true,
@@ -202,7 +217,7 @@ export function evaluateTemporalCompatibility(
           level: 'municipio',
           category: 'delimitacion_modificada',
           categoryLabel: TEMPORAL_CATEGORY_LABELS.delimitacion_modificada,
-          reason: entry.reason,
+          reason: adaptCatalogReason(entry.reason),
           renderAsIncompatibleHatch: false,
           excludeFromExactCalculations: false,
           excludeFromDensity: true,
@@ -251,7 +266,7 @@ export function evaluateTemporalCompatibility(
           level: 'municipio',
           category: entry.category,
           categoryLabel: TEMPORAL_CATEGORY_LABELS[entry.category],
-          reason: entry.reason,
+          reason: adaptCatalogReason(entry.reason),
           renderAsIncompatibleHatch: false,
           excludeFromExactCalculations: entry.category === 'dividido_o_fusionado',
           excludeFromDensity: true,
@@ -283,7 +298,7 @@ export function evaluateTemporalCompatibility(
           level: 'municipio',
           category: 'geometria_sin_dato',
           categoryLabel: TEMPORAL_CATEGORY_LABELS.geometria_sin_dato,
-          reason: `La geometría ${feat.cvegeo} (${feat.name}) no dispone de registro estadístico coincidente en la fuente ${statisticalSourceYear}.`,
+          reason: `La geometría ${feat.cvegeo} (${feat.name}) no dispone de registro estadístico coincidente en ${statisticalSourceLabel}.`,
           renderAsIncompatibleHatch: true,
           excludeFromExactCalculations: true,
           excludeFromDensity: true,
@@ -393,9 +408,9 @@ export function evaluateTemporalCompatibility(
   if (isTemporallyAligned && nationalIssues.length === 0) {
     summaryNotice = `Correspondencia temporal exacta (1:1): ${editionMeta.shortLabel} coincide íntegra y geométricamente con ${statisticalSourceLabel} (${(catalog?.exactMatch2020Summary.mg2020Municipalities ?? 2469).toLocaleString('es-MX')} municipios sin inconsistencias de clave ni de delimitación).`;
   } else if (!isTemporallyAligned) {
-    summaryNotice = `Modo cartografía reciente (${editionMeta.shortLabel}) frente a fuente ${statisticalSourceYear}: se identificaron ${nationalIssues.length.toLocaleString('es-MX')} diferencias de correspondencia temporal (${nationalCountsByCategory.nueva_creacion} nueva creación, ${nationalCountsByCategory.dividido_o_fusionado} divididos/segregados, ${nationalCountsByCategory.delimitacion_modificada} con delimitación modificada). Estas alertas son administrativas/temporales y no constituyen errores topológicos de las geometrías.`;
+    summaryNotice = `Modo cartografía reciente (${editionMeta.shortLabel}) frente a ${statisticalSourceLabel}: se identificaron ${nationalIssues.length.toLocaleString('es-MX')} diferencias de correspondencia temporal (${nationalCountsByCategory.nueva_creacion} nueva creación, ${nationalCountsByCategory.dividido_o_fusionado} divididos/segregados, ${nationalCountsByCategory.delimitacion_modificada} con delimitación modificada). Estas alertas son administrativas/temporales y no constituyen errores topológicos de las geometrías.`;
   } else {
-    summaryNotice = `Se detectaron ${nationalIssues.length.toLocaleString('es-MX')} diferencias de correspondencia estadística entre las capas cargadas y la base ${statisticalSourceYear}.`;
+    summaryNotice = `Se detectaron ${nationalIssues.length.toLocaleString('es-MX')} diferencias de correspondencia estadística entre las capas cargadas y ${statisticalSourceLabel}.`;
   }
 
   return {

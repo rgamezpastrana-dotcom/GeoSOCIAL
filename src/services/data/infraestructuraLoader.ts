@@ -98,7 +98,7 @@ export interface InfraUnitRecord {
   cveEnt: string;
   name: string;
   entityName: string;
-  pob: number;
+  pob: number | null;
   hosp: number;
   clin: number;
   saludTot: number;
@@ -114,6 +114,8 @@ export interface InfraUnitRecord {
   escTot: number;
   escPub: number;
   escPriv: number;
+  /** Escuelas activas SEP con sostenimiento vacío/no especificado (no imputadas como públicas ni privadas) */
+  escSostNoEsp?: number;
   escBasica: number;
   escMediaSup: number;
   escSuperior: number;
@@ -122,13 +124,17 @@ export interface InfraUnitRecord {
   denInd: number;
   denServ: number;
   denTot: number;
-  ceUe: number;
-  cePo: number;
-  cePbt: number;
-  ceVacb: number;
-  ceUeCom: number;
-  ceUeInd: number;
-  ceUeServ: number;
+  ceUe: number | null;
+  cePo: number | null;
+  cePbt: number | null;
+  ceVacb: number | null;
+  ceUeCom: number | null;
+  ceUeInd: number | null;
+  ceUeServ: number | null;
+  /** Estado de publicación CE 2024: 'ok', 'confidential' (Art. 38 Ley SNIEG) o 'unavailable' */
+  ceStatus?: 'ok' | 'confidential' | 'unavailable';
+  /** Sectores SCIAN con celdas suprimidas por confidencialidad estadística (Art. 38 Ley SNIEG) */
+  ceConfSectors?: string[];
   escX1k: number | null;
   saludX10k: number | null;
   hospX100k: number | null;
@@ -182,6 +188,9 @@ export interface InfraManifest {
     clinicasClues: number;
     saludTotalClues: number;
     escuelasSepCct: number;
+    escuelasSepPublicas?: number;
+    escuelasSepPrivadas?: number;
+    escuelasSepSostNoEsp?: number;
     plantelesSepGeoref: number;
     denueComercioUniverso: number;
     denueIndustriaUniverso: number;
@@ -189,6 +198,8 @@ export interface InfraManifest {
     ce2024UnidadesEconomicas: number;
     ce2024PersonalOcupado: number;
     ce2024ValorAgregadoMdp: number;
+    ce2024MunicipiosTotalConfidencial?: number;
+    ce2024MunicipiosSinPublicacion?: number;
     escuelasPorMilHab: number | null;
     saludPorDiezMilHab: number | null;
     distMediaHospKm: number | null;
@@ -721,16 +732,16 @@ export function buildInfraestructuraIndicators(): IndicatorDefinition[] {
       unit: 'escuelas / 1,000 hab.',
       format: 'decimal',
       description:
-        'Total de escuelas activas del Catálogo Nacional de Centros de Trabajo (SEP) por cada 1,000 habitantes (población base ITER 2020).',
+        'Total de escuelas activas del Catálogo Nacional de Centros de Trabajo (SEP, corte abierto 2018-02) por cada 1,000 habitantes (población base ITER 2020).',
       territorialLevels: levels,
-      referenceUniverse: 'Centros de trabajo escolares SEP activos / Población ITER 2020',
+      referenceUniverse: 'Centros de trabajo escolares SEP activos (corte 2018-02) / Población ITER 2020',
       denominatorCode: null,
       derivedFormula: '(Escuelas activas SEP / Población total 2020) × 1,000',
       isDerived: true,
       isCatalogOfficial: true,
       higherIsBetter: true,
       institutionalSource: 'inegi',
-      referenceYear: 2026,
+      referenceYear: 2018,
     },
     {
       code: 'INF_HOSP_X100K',
@@ -761,9 +772,9 @@ export function buildInfraestructuraIndicators(): IndicatorDefinition[] {
       unit: 'UE / 1,000 hab.',
       format: 'decimal',
       description:
-        'Unidades económicas censadas en los Censos Económicos 2024 del INEGI por cada 1,000 habitantes.',
+        'Unidades económicas censadas en los Censos Económicos 2024 del INEGI (resultados definitivos, periodo de referencia económica 2023) por cada 1,000 habitantes (población base ITER 2020).',
       territorialLevels: levels,
-      referenceUniverse: 'Censos Económicos 2024 INEGI / Población ITER 2020',
+      referenceUniverse: 'Censos Económicos 2024 INEGI (ref. 2023) / Población ITER 2020',
       denominatorCode: null,
       derivedFormula: '(Unidades económicas CE 2024 / Población total 2020) × 1,000',
       isDerived: true,
@@ -781,9 +792,9 @@ export function buildInfraestructuraIndicators(): IndicatorDefinition[] {
       unit: 'establecimientos',
       format: 'integer',
       description:
-        'Total de unidades económicas (establecimientos) registradas por el INEGI en los Censos Económicos 2024.',
+        'Total de unidades económicas (establecimientos) registradas por el INEGI en los Censos Económicos 2024 (resultados definitivos, ref. económica 2023).',
       territorialLevels: levels,
-      referenceUniverse: 'Censos Económicos 2024 (INEGI)',
+      referenceUniverse: 'Censos Económicos 2024 (INEGI, ref. 2023)',
       denominatorCode: null,
       isCatalogOfficial: true,
       institutionalSource: 'inegi',
@@ -798,9 +809,9 @@ export function buildInfraestructuraIndicators(): IndicatorDefinition[] {
       unit: 'personas',
       format: 'integer',
       description:
-        'Personal ocupado total (remunerado y no remunerado) en las unidades económicas censadas por INEGI en 2024 (variable H001A).',
+        'Personal ocupado total (variable H001A) en las unidades económicas censadas en los Censos Económicos 2024 (ref. económica 2023). Los municipios con confidencialidad estadística (Art. 38 Ley SNIEG) conservan valor confidencial sin imputar cero.',
       territorialLevels: levels,
-      referenceUniverse: 'Censos Económicos 2024 (INEGI)',
+      referenceUniverse: 'Censos Económicos 2024 (INEGI, ref. 2023)',
       denominatorCode: null,
       isCatalogOfficial: true,
       institutionalSource: 'inegi',
@@ -815,9 +826,9 @@ export function buildInfraestructuraIndicators(): IndicatorDefinition[] {
       unit: 'millones de pesos',
       format: 'decimal',
       description:
-        'Valor agregado censal bruto (variable A131A) generado por las unidades económicas según los Censos Económicos 2024 del INEGI, en millones de pesos.',
+        'Valor agregado censal bruto (variable A131A) generado en 2023 según los Censos Económicos 2024 del INEGI, en millones de pesos. Los valores protegidos por Art. 38 de la Ley del SNIEG se preservan como confidenciales.',
       territorialLevels: levels,
-      referenceUniverse: 'Censos Económicos 2024 (INEGI)',
+      referenceUniverse: 'Censos Económicos 2024 (INEGI, ref. 2023)',
       denominatorCode: null,
       isCatalogOfficial: true,
       institutionalSource: 'inegi',
@@ -832,9 +843,9 @@ export function buildInfraestructuraIndicators(): IndicatorDefinition[] {
       unit: 'millones de pesos',
       format: 'decimal',
       description:
-        'Producción bruta total (variable A111A) de las unidades económicas censadas por INEGI en 2024, en millones de pesos.',
+        'Producción bruta total (variable A111A) referida al año 2023 en los Censos Económicos 2024 del INEGI, en millones de pesos. Los valores protegidos por confidencialidad estadística se preservan sin imputar cero.',
       territorialLevels: levels,
-      referenceUniverse: 'Censos Económicos 2024 (INEGI)',
+      referenceUniverse: 'Censos Económicos 2024 (INEGI, ref. 2023)',
       denominatorCode: null,
       isCatalogOfficial: true,
       institutionalSource: 'inegi',
@@ -887,15 +898,15 @@ export function buildInfraestructuraIndicators(): IndicatorDefinition[] {
       unit: 'km (línea recta)',
       format: 'decimal',
       description:
-        'Distancia geodésica promedio en línea recta (ponderada por población ITER 2020) al plantel escolar SEP más cercano. NO equivale a distancia ni tiempo vial.',
+        'Distancia geodésica promedio en línea recta (ponderada por población ITER 2020) al plantel escolar SEP georreferenciado más cercano (corte abierto 2018-02). NO equivale a distancia ni tiempo vial.',
       territorialLevels: levels,
-      referenceUniverse: 'Localidades habitadas ITER 2020 vs. Escuelas SEP CCT',
+      referenceUniverse: 'Localidades habitadas ITER 2020 vs. Escuelas SEP CCT (corte 2018-02)',
       denominatorCode: null,
       isDerived: true,
       isCatalogOfficial: true,
       higherIsBetter: false,
       institutionalSource: 'inegi',
-      referenceYear: 2026,
+      referenceYear: 2018,
     },
     {
       code: 'INF_COB_SALUD_5KM',
@@ -944,15 +955,15 @@ export function buildInfraestructuraIndicators(): IndicatorDefinition[] {
       unit: '%',
       format: 'percentage',
       description:
-        'Porcentaje aproximado de población residente en localidades del ITER 2020 ubicadas dentro de un radio en línea recta de 3 km respecto a un plantel escolar SEP.',
+        'Porcentaje aproximado de población residente en localidades del ITER 2020 ubicadas dentro de un radio en línea recta de 3 km respecto a un plantel escolar SEP georreferenciado (corte abierto 2018-02).',
       territorialLevels: levels,
-      referenceUniverse: 'Localidades habitadas ITER 2020 (área de influencia geodésica 3 km)',
+      referenceUniverse: 'Localidades habitadas ITER 2020 (área de influencia geodésica 3 km · SEP 2018-02)',
       denominatorCode: null,
       isDerived: true,
       isCatalogOfficial: true,
       higherIsBetter: true,
       institutionalSource: 'inegi',
-      referenceYear: 2026,
+      referenceYear: 2018,
     },
     {
       code: 'INF_HOSP',
@@ -1014,13 +1025,13 @@ export function buildInfraestructuraIndicators(): IndicatorDefinition[] {
       unit: 'escuelas',
       format: 'integer',
       description:
-        'Total de centros de trabajo escolares activos publicados por la Secretaría de Educación Pública (SEP).',
+        'Total de centros de trabajo escolares activos publicados por la Secretaría de Educación Pública (SEP, corte abierto 2018-02; incluye registros sin coordenadas válidas en agregados municipales y clasifica por separado los 48 CCT con sostenimiento no especificado).',
       territorialLevels: levels,
-      referenceUniverse: 'Catálogo Nacional de Centros de Trabajo (SEP)',
+      referenceUniverse: 'Catálogo Nacional de Centros de Trabajo (SEP, corte abierto 2018-02)',
       denominatorCode: null,
       isCatalogOfficial: true,
       institutionalSource: 'inegi',
-      referenceYear: 2026,
+      referenceYear: 2018,
     },
     {
       code: 'INF_DEN_COM',
@@ -1033,11 +1044,11 @@ export function buildInfraestructuraIndicators(): IndicatorDefinition[] {
       description:
         'Total de establecimientos del sector comercio (SCIAN 43 y 46) en el universo del Directorio Estadístico Nacional de Unidades Económicas (DENUE) del INEGI.',
       territorialLevels: levels,
-      referenceUniverse: 'INEGI DENUE (universo completo)',
+      referenceUniverse: 'INEGI DENUE 11/2026 (universo completo)',
       denominatorCode: null,
       isCatalogOfficial: true,
       institutionalSource: 'inegi',
-      referenceYear: 2025,
+      referenceYear: 2026,
     },
     {
       code: 'INF_DEN_IND',
@@ -1048,13 +1059,13 @@ export function buildInfraestructuraIndicators(): IndicatorDefinition[] {
       unit: 'establecimientos',
       format: 'integer',
       description:
-        'Total de establecimientos industriales (minería, energía, construcción y manufacturas SCIAN 21–33) en el universo DENUE del INEGI.',
+        'Total de establecimientos industriales (minería, energía, construcción y manufacturas SCIAN 21–33) en el universo DENUE 11/2026 del INEGI.',
       territorialLevels: levels,
-      referenceUniverse: 'INEGI DENUE (universo completo)',
+      referenceUniverse: 'INEGI DENUE 11/2026 (universo completo)',
       denominatorCode: null,
       isCatalogOfficial: true,
       institutionalSource: 'inegi',
-      referenceYear: 2025,
+      referenceYear: 2026,
     },
     {
       code: 'INF_DEN_SERV',
@@ -1065,13 +1076,13 @@ export function buildInfraestructuraIndicators(): IndicatorDefinition[] {
       unit: 'establecimientos',
       format: 'integer',
       description:
-        'Total de establecimientos de servicios privados no financieros, transporte, financieros, profesionales, alojamiento y otros (SCIAN 48–81) en el universo DENUE del INEGI.',
+        'Total de establecimientos de servicios privados no financieros, transporte, financieros, profesionales, alojamiento y otros (SCIAN 48–54, 56, 71–81; excluye 55, 61, 62 y 93) en el universo DENUE 11/2026 del INEGI.',
       territorialLevels: levels,
-      referenceUniverse: 'INEGI DENUE (universo completo)',
+      referenceUniverse: 'INEGI DENUE 11/2026 (universo completo; excl. SCIAN 11, 55, 61, 62 y 93)',
       denominatorCode: null,
       isCatalogOfficial: true,
       institutionalSource: 'inegi',
-      referenceYear: 2025,
+      referenceYear: 2026,
     },
   ];
 }
@@ -1103,6 +1114,24 @@ function unitToValues(u: InfraUnitRecord): Record<string, number | null> {
   };
 }
 
+function unitToCellStatuses(
+  u: InfraUnitRecord,
+): Record<string, 'confidential' | 'insufficient_sample' | 'unavailable'> | undefined {
+  const statuses: Record<string, 'confidential' | 'insufficient_sample' | 'unavailable'> = {};
+  const vals = unitToValues(u);
+  const ceConfCodes = new Set(['INF_CE_UE', 'INF_CE_PO', 'INF_CE_VACB', 'INF_CE_PBT']);
+  for (const [code, val] of Object.entries(vals)) {
+    if (val === null || val === undefined) {
+      if (u.ceStatus === 'confidential' && ceConfCodes.has(code)) {
+        statuses[code] = 'confidential';
+      } else {
+        statuses[code] = 'unavailable';
+      }
+    }
+  }
+  return Object.keys(statuses).length > 0 ? statuses : undefined;
+}
+
 export function buildInfraestructuraTabularDatasets(
   nacEnt: InfraNacEntFile,
   munFile: InfraMunicipiosFile | null,
@@ -1121,6 +1150,7 @@ export function buildInfraestructuraTabularDatasets(
           entityName: 'Estados Unidos Mexicanos',
           level: 'nacional',
           values: unitToValues(nacUnit),
+          cellStatuses: unitToCellStatuses(nacUnit),
         },
       ]
     : [];
@@ -1137,6 +1167,7 @@ export function buildInfraestructuraTabularDatasets(
       entityName: u.entityName,
       level: 'entidad',
       values: unitToValues(u),
+      cellStatuses: unitToCellStatuses(u),
     });
   }
 
@@ -1152,6 +1183,7 @@ export function buildInfraestructuraTabularDatasets(
         municipalityName: u.name,
         level: 'municipio',
         values: unitToValues(u),
+        cellStatuses: unitToCellStatuses(u),
       });
     }
   }
@@ -1162,12 +1194,16 @@ export function buildInfraestructuraTabularDatasets(
     records: CensusRecord[],
   ): LoadedTabularDataset => {
     let zeroCellCount = 0;
+    let confidentialCellCount = 0;
     let unavailableCellCount = 0;
     for (const r of records) {
       for (const c of codes) {
         const v = r.values[c];
         if (v === 0) zeroCellCount++;
-        else if (v === null || v === undefined) unavailableCellCount++;
+        else if (v === null || v === undefined) {
+          if (r.cellStatuses?.[c] === 'confidential') confidentialCellCount++;
+          else unavailableCellCount++;
+        }
       }
     }
     return {
@@ -1180,9 +1216,9 @@ export function buildInfraestructuraTabularDatasets(
       recordCount: records.length,
       detectedIndicatorCodes: codes,
       zeroCellCount,
-      confidentialCellCount: 0,
+      confidentialCellCount,
       unavailableCellCount,
-      suppressedCellCount: 0,
+      suppressedCellCount: confidentialCellCount,
       duplicateRowsSkipped: 0,
       excludedAggregateRows: 0,
       records,

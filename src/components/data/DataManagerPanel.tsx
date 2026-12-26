@@ -1431,22 +1431,22 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
                   )}
                   <span>
                     Edición activa: {temporalDiagnostics.activeEditionLabel} · Fuente estadística:{' '}
-                    {temporalDiagnostics.statisticalSourceYear === 2020
+                    {activeDataSource.id === 'inegi_iter_2020'
                       ? 'ITER Censo 2020'
-                      : 'Encuesta Intercensal 2025'}
+                      : activeDataSource.acronym}
                   </span>
                 </span>
                 <span className="font-mono text-[11px] tabular-nums">
                   {temporalDiagnostics.isTemporallyAligned
-                    ? 'Correspondencia 1:1 exacta (2,469/2,469)'
+                    ? 'Correspondencia 1:1 exacta'
                     : `${temporalDiagnostics.nationalIssues.length} diferencias registradas`}
                 </span>
               </div>
               <p className="mt-1 text-[11px]">
                 {temporalDiagnostics.isTemporallyAligned
-                  ? 'La edición cartográfica coincide exactamente con el año de la fuente estadística: 0 municipios huérfanos, 0 superficies desfasadas y cálculo de densidad poblacional 100% coherente (incluido Campeche con sus 12 municipios censales de 2020).'
+                  ? `La edición cartográfica coincide con la referencia territorial de ${activeDataSource.id === 'inegi_iter_2020' ? 'ITER 2020' : activeDataSource.acronym}: 0 municipios huérfanos y correspondencia territorial coherente.`
                   : temporalDiagnostics.summaryNotice ??
-                    'Se visualiza cartografía posterior a 2020 sobre datos del Censo 2020. Los municipios nuevos se muestran en gris con tramado diagonal («Sin correspondencia territorial para el año seleccionado»), sin asignar 0 ni duplicar municipios de origen, y los municipios con cambio de delimitación quedan excluidos de la densidad municipal para no dividir población 2020 entre superficies 2025.'}
+                    `Se visualiza cartografía de distinta edición respecto a ${activeDataSource.id === 'inegi_iter_2020' ? 'el Censo 2020' : activeDataSource.acronym}. Los municipios sin correspondencia se muestran en gris con tramado diagonal («Sin correspondencia territorial para el año seleccionado»), sin asignar 0 ni duplicar municipios de origen.`}
               </p>
               {temporalDiagnostics.partialCoverage.isPartial &&
                 temporalDiagnostics.partialCoverage.reason && (
@@ -1592,7 +1592,7 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
                   {filteredIssues.length === 0 ? (
                     <div className="rounded border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs text-slate-600">
                       {temporalDiagnostics.isTemporallyAligned
-                        ? 'Sin incompatibilidades temporales en la edición activa (correspondencia exacta MG 2020 ↔ ITER 2020). Cambie a «Cartografía más reciente (MG dic. 2025)» para auditar los 9 municipios de nueva creación, 13 divididos y 58 con delimitación modificada.'
+                        ? `Sin incompatibilidades temporales en la edición activa (correspondencia ${temporalDiagnostics.activeEditionShortLabel} ↔ ${activeDataSource.id === 'inegi_iter_2020' ? 'ITER 2020' : activeDataSource.acronym}). Cambie a «Cartografía más reciente (MG dic. 2025)» para auditar los 9 municipios de nueva creación, 13 divididos y 58 con delimitación modificada.`
                         : 'No hay registros que coincidan con el filtro aplicado.'}
                     </div>
                   ) : (
@@ -1687,7 +1687,7 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
         <section className="rounded-lg border border-slate-200 bg-white">
           <div className="border-b border-slate-200 px-5 py-3.5">
             <h2 className="text-sm font-semibold text-petrol-900">
-              Vinculación Censo 2020 ↔ Marco Geoestadístico (claves CVEGEO)
+              Vinculación {activeDataSource.id === 'inegi_iter_2020' ? 'Censo 2020' : activeDataSource.acronym} ↔ Marco Geoestadístico (claves CVEGEO)
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
               Enlace exclusivo por claves con ceros iniciales (Entidad 2d · Municipio 5d · Localidad
@@ -1701,7 +1701,9 @@ export function DataManagerPanel({ state }: DataManagerPanelProps) {
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
                   <th className="px-4 py-2.5 font-semibold">Nivel</th>
-                  <th className="px-4 py-2.5 font-semibold text-right">Censo ITER</th>
+                  <th className="px-4 py-2.5 font-semibold text-right">
+                    {activeDataSource.id === 'inegi_iter_2020' ? 'Censo ITER' : 'Registros fuente'}
+                  </th>
                   <th className="px-4 py-2.5 font-semibold text-right">Geometrías MG</th>
                   <th className="px-4 py-2.5 font-semibold text-right">Coincidencias</th>
                   <th className="px-4 py-2.5 font-semibold text-right">Sin par</th>

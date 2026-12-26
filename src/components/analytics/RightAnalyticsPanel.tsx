@@ -417,16 +417,22 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
   };
 
   const renderEmptyNotice = (heading: string, detail: string) => {
+    const activeSourceLabel = isInfraSource
+      ? 'Infraestructura, servicios y economía (DENUE · CLUES · SEP · CE 2024)'
+      : activeDataSource.id === 'inegi_iter_2020'
+        ? 'Censo 2020 (ITER)'
+        : activeDataSource.acronym;
+
     if (isInitialBootLoading || progressiveLoadingLabel) {
       return (
         <div className="rounded-md border border-petrol-800/20 bg-petrol-50/50 p-4">
           <div className="flex items-center gap-2 text-xs font-semibold text-petrol-900">
             <Loader2 className="h-4 w-4 shrink-0 animate-spin text-petrol-800" />
-            <span>{progressiveLoadingLabel ?? 'Cargando datos oficiales del Censo 2020...'}</span>
+            <span>{progressiveLoadingLabel ?? `Cargando datos oficiales de ${activeSourceLabel}...`}</span>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-            Recuperando automáticamente indicadores ITER 2020 y geometrías oficiales del INEGI para
-            el ámbito seleccionado.
+            Recuperando automáticamente indicadores de {activeSourceLabel} y geometrías oficiales
+            del INEGI para el ámbito seleccionado.
           </p>
         </div>
       );
@@ -434,9 +440,9 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
 
     const guidedDetail =
       filter.level === 'municipio' && !filter.cveEnt
-        ? 'Seleccione una entidad federativa en el panel izquierdo (o en el mapa) para cargar automáticamente sus municipios e indicadores del Censo 2020.'
+        ? `Seleccione una entidad federativa en el panel izquierdo (o en el mapa) para cargar automáticamente sus municipios e indicadores de ${activeSourceLabel}.`
         : filter.level === 'localidad' && (!filter.cveEnt || !filter.cveMun)
-          ? 'Seleccione una entidad federativa y un municipio para cargar automáticamente sus localidades urbanas y rurales del Censo 2020.'
+          ? `Seleccione una entidad federativa y un municipio para cargar automáticamente sus localidades urbanas y rurales (${activeSourceLabel}).`
           : detail;
 
     return (
@@ -583,7 +589,15 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                             ? `Serie histórica INEGI · ${historicalYearFrom}–${historicalYearTo}`
                             : isProjectionsSource
                               ? `CONAPO ${projectionYear} · ${projectionYear <= 2019 ? 'Población reconstruida' : 'Proyección futura (no es dato censal)'}`
-                              : 'Conteo censal'}
+                              : isInfraSource
+                                ? 'Registros administrativos y censales · DENUE, CLUES, SEP y CE 2024'
+                                : isVitalesSource
+                                  ? `Registros administrativos INEGI (${vitalesYear}) + CONAPO`
+                                  : isDistribucionSource
+                                    ? 'Estimación poblacional raster modelada (WorldPop / GHS-POP)'
+                                    : activeDataSource.id === 'inegi_iter_2020'
+                                      ? 'Conteo censal'
+                                      : activeDataSource.acronym}
                 </span>
               </div>
             </div>
@@ -612,7 +626,13 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                                   ? `Variación nacional INEGI ${historicalYearFrom}–${historicalYearTo} · ENTIDAD 00`
                                   : isProjectionsSource
                                     ? `CONAPO ${projectionYear} (${projectionYear <= 2019 ? 'Reconstruida' : 'Proyectada'}) · ENTIDAD 00`
-                                    : 'Referencia nacional ITER · ENTIDAD 00'}
+                                    : isInfraSource
+                                      ? 'Referencia nacional DENUE · CLUES · SEP · CE 2024 · ENTIDAD 00'
+                                      : isVitalesSource
+                                        ? `Referencia nacional INEGI Vitales ${vitalesYear} · ENTIDAD 00`
+                                        : activeDataSource.id === 'inegi_iter_2020'
+                                          ? 'Referencia nacional ITER · ENTIDAD 00'
+                                          : `Referencia nacional ${activeDataSource.acronym} · ENTIDAD 00`}
                       </div>
                       <div className="text-xs font-semibold text-slate-900 truncate">
                         {nationalRecord.name}
@@ -855,7 +875,11 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                           selResolved.status,
                           true,
                         )
-                      : 'Sin registro censal'}
+                      : isInfraSource
+                        ? 'Sin registro en Infraestructura'
+                        : activeDataSource.id === 'inegi_iter_2020'
+                          ? 'Sin registro censal'
+                          : `Sin registro en ${activeDataSource.acronym}`}
                   </span>
                 </div>
 
@@ -954,7 +978,11 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
             {!hasData || !statistics ? (
               renderEmptyNotice(
                 'Resumen estadístico en espera de datos',
-                'Cargue un archivo tabular oficial del Censo 2020 (ITER CSV o JSON) para calcular suma, media, mediana, cuartiles y dispersión territorial de esta variable.',
+                isInfraSource
+                  ? 'Esperando la carga de las bases oficiales de Infraestructura, servicios y economía (DENUE · CLUES · SEP · CE 2024) para calcular suma, media, mediana, cuartiles y dispersión territorial de esta variable.'
+                  : activeDataSource.id === 'inegi_iter_2020'
+                    ? 'Cargue un archivo tabular oficial del Censo 2020 (ITER CSV o JSON) para calcular suma, media, mediana, cuartiles y dispersión territorial de esta variable.'
+                    : `No hay registros tabulares activos en ${activeDataSource.acronym} para el ámbito y nivel seleccionados.`,
               )
             ) : activeIndicator.isOfficialGrade ? (
               <>
@@ -1348,7 +1376,15 @@ export function RightAnalyticsPanel({ state }: RightAnalyticsPanelProps) {
                           ? `Integridad y metadatos ${activePobrezaYear >= 2022 ? 'INEGI' : 'CONEVAL'} (${activePobrezaYear})`
                           : isIdhSource
                             ? `Integridad y metadatos PNUD México (IDH ${activeIdhYear})`
-                            : 'Integridad censal y metadatos ITER 2020'}
+                            : isInfraSource
+                              ? 'Integridad y metadatos · DENUE / CLUES / SEP / CE 2024'
+                              : isVitalesSource
+                                ? `Integridad y metadatos · INEGI Estadísticas Vitales (${vitalesYear})`
+                                : isDistribucionSource
+                                  ? 'Integridad y metadatos · Distribución espacial (WorldPop / GHS-POP)'
+                                  : activeDataSource.id === 'inegi_iter_2020'
+                                    ? 'Integridad censal y metadatos ITER 2020'
+                                    : `Integridad estadística y metadatos · ${activeDataSource.acronym}`}
                   </h4>
                   <dl className="mt-2 divide-y divide-slate-200/70 text-[11px]">
                     <div className="flex items-center justify-between py-1.5 gap-2">

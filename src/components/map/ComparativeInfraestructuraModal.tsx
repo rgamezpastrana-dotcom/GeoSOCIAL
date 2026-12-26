@@ -44,6 +44,21 @@ function fmtDec(v: number | null | undefined, d = 1): string {
   return v.toLocaleString('es-MX', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 
+function fmtPct(v: number | null | undefined, d = 1): string {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return 'N/D';
+  return `${fmtDec(v, d)}%`;
+}
+
+function fmtCeInt(u: InfraUnitRecord, v: number | null | undefined): string {
+  if (typeof v === 'number' && Number.isFinite(v)) return fmtInt(v);
+  return u.ceStatus === 'confidential' ? 'Confidencial (*)' : 'N/D';
+}
+
+function fmtCeDec(u: InfraUnitRecord, v: number | null | undefined, d = 1): string {
+  if (typeof v === 'number' && Number.isFinite(v)) return fmtDec(v, d);
+  return u.ceStatus === 'confidential' ? 'Confidencial (*)' : 'N/D';
+}
+
 export function ComparativeInfraestructuraModal({
   state,
   onClose,
@@ -129,7 +144,7 @@ export function ComparativeInfraestructuraModal({
         case 'name':
           return u.name;
         case 'pob':
-          return u.pob;
+          return u.pob ?? -1;
         case 'saludTot':
           return u.saludTot;
         case 'saludX10k':
@@ -139,9 +154,9 @@ export function ComparativeInfraestructuraModal({
         case 'escX1k':
           return u.escX1k ?? -1;
         case 'ceUe':
-          return u.ceUe;
+          return u.ceUe ?? -1;
         case 'cePo':
-          return u.cePo;
+          return u.cePo ?? -1;
         case 'distHospKm':
           return u.distHospKm ?? 9999;
         case 'covSalud5':
@@ -180,10 +195,14 @@ export function ComparativeInfraestructuraModal({
       'SALUD_TOTAL_CLUES',
       'SALUD_X_10K_HAB',
       'ESCUELAS_SEP',
+      'ESCUELAS_SEP_PUBLICAS',
+      'ESCUELAS_SEP_PRIVADAS',
+      'ESCUELAS_SEP_SOST_NO_ESP',
       'ESCUELAS_X_1K_HAB',
       'DENUE_COMERCIO',
       'DENUE_INDUSTRIA',
       'DENUE_SERVICIOS',
+      'CE2024_ESTADO',
       'CE2024_UE',
       'CE2024_PERSONAL_OCUPADO',
       'CE2024_VACB_MDP',
@@ -201,19 +220,23 @@ export function ComparativeInfraestructuraModal({
           `"${u.cvegeo}"`,
           `"${u.entityName.replace(/"/g, '""')}"`,
           `"${u.name.replace(/"/g, '""')}"`,
-          u.pob,
+          u.pob ?? '',
           u.hosp,
           u.clin,
           u.saludTot,
           u.saludX10k ?? '',
           u.escTot,
+          u.escPub,
+          u.escPriv,
+          u.escSostNoEsp ?? 0,
           u.escX1k ?? '',
           u.denCom,
           u.denInd,
           u.denServ,
-          u.ceUe,
-          u.cePo,
-          u.ceVacb,
+          u.ceStatus ?? 'ok',
+          u.ceUe ?? '',
+          u.cePo ?? '',
+          u.ceVacb ?? '',
           u.distHospKm ?? '',
           u.distSaludKm ?? '',
           u.distEscKm ?? '',
@@ -236,15 +259,16 @@ export function ComparativeInfraestructuraModal({
 
   const compareChartData = useMemo(() => {
     const metrics = [
-      { key: 'Salud / 10k hab.', get: (u: InfraUnitRecord) => u.saludX10k ?? 0 },
-      { key: 'Escuelas / 1k hab.', get: (u: InfraUnitRecord) => u.escX1k ?? 0 },
-      { key: 'Dist. hospital (km)', get: (u: InfraUnitRecord) => u.distHospKm ?? 0 },
-      { key: 'Dist. salud (km)', get: (u: InfraUnitRecord) => u.distSaludKm ?? 0 },
+      { key: 'Salud / 10k hab.', get: (u: InfraUnitRecord) => u.saludX10k },
+      { key: 'Escuelas / 1k hab.', get: (u: InfraUnitRecord) => u.escX1k },
+      { key: 'Dist. hospital (km)', get: (u: InfraUnitRecord) => u.distHospKm },
+      { key: 'Dist. salud (km)', get: (u: InfraUnitRecord) => u.distSaludKm },
     ];
     return metrics.map((m) => {
-      const row: Record<string, string | number> = { metric: m.key };
+      const row: Record<string, string | number | null> = { metric: m.key };
       compareUnits.forEach((u, idx) => {
-        row[`u${idx}`] = Number(m.get(u).toFixed(2));
+        const val = m.get(u);
+        row[`u${idx}`] = typeof val === 'number' && Number.isFinite(val) ? Number(val.toFixed(2)) : null;
       });
       return row;
     });
@@ -260,7 +284,7 @@ export function ComparativeInfraestructuraModal({
               Infraestructura, servicios y actividad económica — Comparador y tabla territorial
             </h2>
             <p className="text-[11px] text-slate-600">
-              Fuentes oficiales: INEGI (DENUE y Censos Económicos 2024) · DGIS (CLUES) · SEP (CCT) · ITER 2020
+              Fuentes oficiales: CLUES 2026-11 · SEP CCT (corte abierto 2018-02) · DENUE 11/2026 · Censos Económicos 2024 (ref. 2023) · ITER 2020
             </p>
           </div>
           <button
@@ -435,16 +459,16 @@ export function ComparativeInfraestructuraModal({
                       { label: 'Unidades salud / 10,000 hab.', fn: (u: InfraUnitRecord) => fmtDec(u.saludX10k, 2) },
                       { label: 'Escuelas activas SEP (CCT)', fn: (u: InfraUnitRecord) => fmtInt(u.escTot) },
                       { label: 'Escuelas / 1,000 hab.', fn: (u: InfraUnitRecord) => fmtDec(u.escX1k, 2) },
-                      { label: 'Unidades económicas (CE 2024)', fn: (u: InfraUnitRecord) => fmtInt(u.ceUe) },
-                      { label: 'Personal ocupado (CE 2024)', fn: (u: InfraUnitRecord) => fmtInt(u.cePo) },
-                      { label: 'Valor agregado VACB (MDP)', fn: (u: InfraUnitRecord) => fmtDec(u.ceVacb, 1) },
+                      { label: 'Unidades económicas (CE 2024)', fn: (u: InfraUnitRecord) => fmtCeInt(u, u.ceUe) },
+                      { label: 'Personal ocupado (CE 2024)', fn: (u: InfraUnitRecord) => fmtCeInt(u, u.cePo) },
+                      { label: 'Valor agregado VACB (MDP)', fn: (u: InfraUnitRecord) => fmtCeDec(u, u.ceVacb, 1) },
                       { label: 'Comercio / Industria / Servicios (DENUE)', fn: (u: InfraUnitRecord) => `${fmtInt(u.denCom)} / ${fmtInt(u.denInd)} / ${fmtInt(u.denServ)}` },
                       { label: 'Dist. media hospital (km línea recta)', fn: (u: InfraUnitRecord) => fmtDec(u.distHospKm, 2) },
                       { label: 'Dist. media salud (km línea recta)', fn: (u: InfraUnitRecord) => fmtDec(u.distSaludKm, 2) },
                       { label: 'Dist. media escuela (km línea recta)', fn: (u: InfraUnitRecord) => fmtDec(u.distEscKm, 2) },
-                      { label: 'Cobertura salud ≤ 5 km (%)', fn: (u: InfraUnitRecord) => `${fmtDec(u.covSalud?.[2], 1)}%` },
-                      { label: 'Cobertura hospital ≤ 15 km (%)', fn: (u: InfraUnitRecord) => `${fmtDec(u.covHosp?.[2], 1)}%` },
-                      { label: 'Cobertura escuela ≤ 3 km (%)', fn: (u: InfraUnitRecord) => `${fmtDec(u.covEsc?.[1], 1)}%` },
+                      { label: 'Cobertura salud ≤ 5 km (%)', fn: (u: InfraUnitRecord) => fmtPct(u.covSalud?.[2], 1) },
+                      { label: 'Cobertura hospital ≤ 15 km (%)', fn: (u: InfraUnitRecord) => fmtPct(u.covHosp?.[2], 1) },
+                      { label: 'Cobertura escuela ≤ 3 km (%)', fn: (u: InfraUnitRecord) => fmtPct(u.covEsc?.[1], 1) },
                     ].map((row) => (
                       <tr key={row.label} className="hover:bg-slate-50/70">
                         <td className="px-3 py-1.5 font-sans text-slate-700">{row.label}</td>
@@ -524,10 +548,10 @@ export function ComparativeInfraestructuraModal({
                         <td className="px-2.5 py-1.5 text-right font-semibold text-blue-800">
                           {fmtDec(u.escX1k, 2)}
                         </td>
-                        <td className="px-2.5 py-1.5 text-right">{fmtInt(u.ceUe)}</td>
+                        <td className="px-2.5 py-1.5 text-right">{fmtCeInt(u, u.ceUe)}</td>
                         <td className="px-2.5 py-1.5 text-right">{fmtDec(u.distHospKm, 1)}</td>
                         <td className="px-2.5 py-1.5 text-right">
-                          {fmtDec(u.covSalud?.[2], 1)}%
+                          {fmtPct(u.covSalud?.[2], 1)}
                         </td>
                       </tr>
                     ))}
@@ -629,10 +653,10 @@ export function ComparativeInfraestructuraModal({
                         <td className="px-2 py-1.5 text-right font-semibold text-blue-800">
                           {fmtDec(u.escX1k, 2)}
                         </td>
-                        <td className="px-2 py-1.5 text-right">{fmtInt(u.ceUe)}</td>
-                        <td className="px-2 py-1.5 text-right">{fmtInt(u.cePo)}</td>
+                        <td className="px-2 py-1.5 text-right">{fmtCeInt(u, u.ceUe)}</td>
+                        <td className="px-2 py-1.5 text-right">{fmtCeInt(u, u.cePo)}</td>
                         <td className="px-2 py-1.5 text-right">{fmtDec(u.distHospKm, 1)}</td>
-                        <td className="px-2 py-1.5 text-right">{fmtDec(u.covSalud?.[2], 1)}%</td>
+                        <td className="px-2 py-1.5 text-right">{fmtPct(u.covSalud?.[2], 1)}</td>
                       </tr>
                     ))}
                   </tbody>

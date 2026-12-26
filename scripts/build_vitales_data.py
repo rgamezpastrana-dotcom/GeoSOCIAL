@@ -16,6 +16,7 @@ Genera archivos JSON optimizados en /public/data/vitales/:
 """
 
 import csv
+import glob
 import io
 import json
 import math
@@ -25,7 +26,7 @@ import time
 import urllib.request
 import zipfile
 from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 RAW_DIR = '/tmp/vitales_raw'
@@ -257,10 +258,10 @@ def download_all():
     def dl_one(item):
         key, url, out = item
         tmp = out + '.part'
-        for attempt in range(3):
+        for attempt in range(4):
             try:
                 req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-                with urllib.request.urlopen(req, timeout=120) as r, open(tmp, 'wb') as f:
+                with urllib.request.urlopen(req, timeout=180) as r, open(tmp, 'wb') as f:
                     while True:
                         chunk = r.read(1024 * 1024)
                         if not chunk:
@@ -271,9 +272,14 @@ def download_all():
                 print(f'  [OK] {key:10s} ({mb:5.1f} MB)', flush=True)
                 return
             except Exception as e:
-                if attempt == 2:
+                if os.path.exists(tmp):
+                    try:
+                        os.remove(tmp)
+                    except OSError:
+                        pass
+                if attempt == 3:
                     raise RuntimeError(f'Failed downloading {key} ({url}): {e}')
-                time.sleep(2)
+                time.sleep(2 ** (attempt + 1))
 
     with ThreadPoolExecutor(max_workers=6) as ex:
         list(ex.map(dl_one, tasks))
@@ -320,8 +326,16 @@ def make_unit_bucket():
     }
 
 
+def is_valid_mun_cvegeo(cve: str) -> bool:
+    if not isinstance(cve, str) or len(cve) != 5 or not cve.isdigit():
+        return False
+    ent = int(cve[:2])
+    mun = int(cve[2:])
+    return (1 <= ent <= 32) and (1 <= mun <= 998)
+
+
 def load_conapo_denominators():
-    """Loads official CONAPO mid-year population denominators (2019–2025)."""
+    """Loads official CONAPO mid-year population denominators (2019–2025) and official municipal catalog."""
     # National & entities
     with open(os.path.join(PROY_DIR, 'nacional_entidades.json'), encoding='utf-8') as f:
         ne = json.load(f)
@@ -341,36 +355,72 @@ def load_conapo_denominators():
                 'p65p': int(round(s[6])),
             }
 
-    # Municipality metadata (names + entityName)
+    # Municipality metadata (names + entityName) — strictly validated 5-digit official CVEGEOs
     mun_meta = {}
     idx_path = os.path.join(PROY_DIR, 'municipios_index.json')
     if os.path.exists(idx_path):
         with open(idx_path, encoding='utf-8') as f:
             raw_idx = json.load(f)
-        items = raw_idx.get('municipalities', raw_idx) if isinstance(raw_idx, dict) else raw_idx
+        if isinstance(raw_idx, dict):
+            items = raw_idx.get('municipios') or raw_idx.get('municipalities') or {}
+        else:
+            items = raw_idx
         if isinstance(items, dict):
             for cve, info in items.items():
-                if isinstance(info, dict):
+                if not is_valid_mun_cvegeo(cve):
+                    continue
+                if isinstance(info, list) and len(info) >= 2:
+                    # Format in municipios_index.json: [cveEnt, nomMun, estMun, anioCreacion]
+                    mun_meta[cve] = {
+                        'name': str(info[1]).strip() or cve,
+                        'entityName': ENTITY_NAMES.get(cve[:2], ''),
+                    }
+                elif isinstance(info, dict):
                     mun_meta[cve] = {
                         'name': info.get('name') or info.get('nomMun') or cve,
                         'entityName': info.get('entityName') or ENTITY_NAMES.get(cve[:2], ''),
                     }
         elif isinstance(items, list):
             for info in items:
+                if not isinstance(info, dict):
+                    continue
                 cve = info.get('cvegeo')
-                if cve:
+                if is_valid_mun_cvegeo(cve):
                     mun_meta[cve] = {
                         'name': info.get('name') or info.get('nomMun') or cve,
                         'entityName': info.get('entityName') or ENTITY_NAMES.get(cve[:2], ''),
                     }
 
-    # Also fallback to ITER 2020 names if any municipality missing
+    # Supplement official Marco Geoestadístico 2024 municipalities (covers 2,478 polygons including 2024 creations)
+    geo_mun_dir = os.path.join(ROOT, 'public', 'data', 'geo', 'municipios_estatal')
+    if os.path.isdir(geo_mun_dir):
+        for fp in sorted(glob.glob(os.path.join(geo_mun_dir, '*.topo.json'))):
+            try:
+                with open(fp, encoding='utf-8') as f:
+                    topo = json.load(f)
+                for obj in topo.get('objects', {}).values():
+                    for g in obj.get('geometries', []):
+                        props = g.get('properties', {})
+                        cve = str(props.get('cvegeo') or props.get('CVEGEO') or '').strip()
+                        if not is_valid_mun_cvegeo(cve):
+                            continue
+                        if cve not in mun_meta:
+                            nom = str(props.get('nomgeo') or props.get('NOMGEO') or cve).strip()
+                            ent = str(props.get('nom_ent') or props.get('NOM_ENT') or ENTITY_NAMES.get(cve[:2], '')).strip()
+                            mun_meta[cve] = {
+                                'name': nom or cve,
+                                'entityName': ent or ENTITY_NAMES.get(cve[:2], ''),
+                            }
+            except Exception:
+                pass
+
+    # Fallback to INPI/ITER 2020 names if any official municipality is still missing
     iter_path = os.path.join(ROOT, 'public', 'data', 'diversidad_inpi', 'municipios.json')
     if os.path.exists(iter_path):
         with open(iter_path, encoding='utf-8') as f:
             div_m = json.load(f).get('units', {})
         for cve, u in div_m.items():
-            if cve not in mun_meta:
+            if is_valid_mun_cvegeo(cve) and cve not in mun_meta:
                 mun_meta[cve] = {
                     'name': u.get('name', cve),
                     'entityName': u.get('entityName', ENTITY_NAMES.get(cve[:2], '')),
@@ -383,6 +433,8 @@ def load_conapo_denominators():
         with open(p, encoding='utf-8') as f:
             d = json.load(f)
         for cve, arr in d['data'].items():
+            if not is_valid_mun_cvegeo(cve):
+                continue
             mun_denom[(cve, y)] = {
                 'pob': int(round(arr[0])),
                 'hom': int(round(arr[1])),
@@ -415,6 +467,426 @@ def stability_code(events: int, pop: int | None) -> str:
     return 'S'
 
 
+def _make_ocur_arr():
+    return [0] * 8
+
+
+def process_single_year(y: int):
+    """Parses ENR, EDR, EMAT, and ED microdata for a single registration year y."""
+    t0 = time.time()
+    print(f'Processing year {y}...', flush=True)
+
+    ne_y = defaultdict(make_unit_bucket)
+    mun_y = defaultdict(make_unit_bucket)
+    ne_ocur_local = {oy: defaultdict(_make_ocur_arr) for oy in YEARS}
+    mun_ocur_local = {oy: defaultdict(_make_ocur_arr) for oy in YEARS}
+    year_set = set(YEARS)
+
+    # ---- 1. ENR (Nacimientos) ----
+    zf, csv_name = open_main_csv(os.path.join(RAW_DIR, f'enr_{y}.zip'))
+    with zf, zf.open(csv_name) as f:
+        reader = csv.reader(io.TextIOWrapper(f, encoding='latin-1', errors='replace'))
+        header = [c.strip().lower().lstrip('\ufeffï»¿') for c in next(reader)]
+        idx = {c: i for i, c in enumerate(header)}
+        i_er = idx['ent_resid']; i_mr = idx['mun_resid']
+        i_eo = idx['ent_ocurr']; i_mo = idx['mun_ocurr']
+        i_eg = idx['ent_regis']; i_mg = idx['mun_regis']
+        i_sx = idx['sexo']
+        i_an = idx.get('ano_nac', idx.get('anio_nac'))
+        i_em = idx.get('edad_madn')
+
+        nac_n = ne_y['00']
+        rows_n = 0
+
+        for row in reader:
+            if len(row) <= i_sx:
+                continue
+            rows_n += 1
+            sx = row[i_sx].strip()
+            is_h = (sx == '1')
+            is_m = (sx == '2')
+
+            # Occurrence year
+            oy = -1
+            if i_an is not None:
+                try:
+                    oy = int(row[i_an])
+                except ValueError:
+                    oy = -1
+            same_yr = (oy == y)
+            extemp = (1900 <= oy < y)
+
+            madre_u20 = False
+            if i_em is not None:
+                try:
+                    em = int(row[i_em])
+                    if 10 <= em <= 19:
+                        madre_u20 = True
+                except ValueError:
+                    pass
+
+            # National total (all registered events)
+            nac_n['nacRes'] += 1
+            nac_n['nacOcur'] += 1
+            nac_n['nacReg'] += 1
+            if is_h:
+                nac_n['nacResH'] += 1
+            elif is_m:
+                nac_n['nacResM'] += 1
+            if same_yr:
+                nac_n['nacResSameYr'] += 1
+            elif extemp:
+                nac_n['nacResExtemp'] += 1
+            if madre_u20:
+                nac_n['nacMadreMenor20'] += 1
+
+            if oy in year_set:
+                oc_n = ne_ocur_local[oy]['00']
+                oc_n[0] += 1
+                oc_n[3] += 1
+                if is_h:
+                    oc_n[1] += 1
+                elif is_m:
+                    oc_n[2] += 1
+
+            # Residence entity & municipality
+            er = norm_ent(row[i_er])
+            if er:
+                be = ne_y[er]
+                be['nacRes'] += 1
+                if is_h:
+                    be['nacResH'] += 1
+                elif is_m:
+                    be['nacResM'] += 1
+                if same_yr:
+                    be['nacResSameYr'] += 1
+                elif extemp:
+                    be['nacResExtemp'] += 1
+                if madre_u20:
+                    be['nacMadreMenor20'] += 1
+                if oy in year_set:
+                    oc_e = ne_ocur_local[oy][er]
+                    oc_e[0] += 1
+                    if is_h:
+                        oc_e[1] += 1
+                    elif is_m:
+                        oc_e[2] += 1
+                mr = norm_mun(er, row[i_mr])
+                if mr:
+                    bm = mun_y[mr]
+                    bm['nacRes'] += 1
+                    if is_h:
+                        bm['nacResH'] += 1
+                    elif is_m:
+                        bm['nacResM'] += 1
+                    if same_yr:
+                        bm['nacResSameYr'] += 1
+                    elif extemp:
+                        bm['nacResExtemp'] += 1
+                    if madre_u20:
+                        bm['nacMadreMenor20'] += 1
+                    if oy in year_set:
+                        oc_m = mun_ocur_local[oy][mr]
+                        oc_m[0] += 1
+                        if is_h:
+                            oc_m[1] += 1
+                        elif is_m:
+                            oc_m[2] += 1
+
+            # Occurrence entity & municipality
+            eo = norm_ent(row[i_eo])
+            if eo:
+                ne_y[eo]['nacOcur'] += 1
+                if oy in year_set:
+                    ne_ocur_local[oy][eo][3] += 1
+                mo = norm_mun(eo, row[i_mo])
+                if mo:
+                    mun_y[mo]['nacOcur'] += 1
+                    if oy in year_set:
+                        mun_ocur_local[oy][mo][3] += 1
+
+            # Registration entity & municipality
+            eg = norm_ent(row[i_eg])
+            if eg:
+                ne_y[eg]['nacReg'] += 1
+                mg = norm_mun(eg, row[i_mg])
+                if mg:
+                    mun_y[mg]['nacReg'] += 1
+
+    # ---- 2. EDR (Defunciones) ----
+    zf, csv_name = open_main_csv(os.path.join(RAW_DIR, f'edr_{y}.zip'))
+    with zf, zf.open(csv_name) as f:
+        reader = csv.reader(io.TextIOWrapper(f, encoding='latin-1', errors='replace'))
+        header = [c.strip().lower().lstrip('\ufeffï»¿') for c in next(reader)]
+        idx = {c: i for i, c in enumerate(header)}
+        i_er = idx['ent_resid']; i_mr = idx['mun_resid']
+        i_eo = idx['ent_ocurr']; i_mo = idx['mun_ocurr']
+        i_eg = idx['ent_regis']; i_mg = idx['mun_regis']
+        i_sx = idx['sexo']
+        i_ao = idx['anio_ocur']
+        i_cd = idx['causa_def']
+        i_ea = idx['edad_agru']
+
+        def_n = ne_y['00']
+        rows_d = 0
+
+        for row in reader:
+            if len(row) <= i_ea:
+                continue
+            rows_d += 1
+            sx = row[i_sx].strip()
+            is_h = (sx == '1')
+            is_m = (sx == '2')
+
+            try:
+                oy = int(row[i_ao])
+            except ValueError:
+                oy = -1
+            same_yr = (oy == y)
+            extemp = (1900 <= oy < y)
+
+            band = map_edad_agru_to_band(row[i_ea])
+            cidx = classify_icd10_cause(row[i_cd])
+
+            # National
+            def_n['defRes'] += 1
+            def_n['defOcur'] += 1
+            def_n['defReg'] += 1
+            def_n['defAgeT'][band] += 1
+            if is_h:
+                def_n['defResH'] += 1
+                def_n['defAgeH'][band] += 1
+            elif is_m:
+                def_n['defResM'] += 1
+                def_n['defAgeM'][band] += 1
+            if same_yr:
+                def_n['defResSameYr'] += 1
+            elif extemp:
+                def_n['defResExtemp'] += 1
+            if cidx >= 0:
+                def_n['causesT'][cidx] += 1
+                if is_h:
+                    def_n['causesH'][cidx] += 1
+                elif is_m:
+                    def_n['causesM'][cidx] += 1
+
+            if oy in year_set:
+                oc_n = ne_ocur_local[oy]['00']
+                oc_n[4] += 1
+                oc_n[7] += 1
+                if is_h:
+                    oc_n[5] += 1
+                elif is_m:
+                    oc_n[6] += 1
+
+            # Residence
+            er = norm_ent(row[i_er])
+            if er:
+                be = ne_y[er]
+                be['defRes'] += 1
+                be['defAgeT'][band] += 1
+                if is_h:
+                    be['defResH'] += 1
+                    be['defAgeH'][band] += 1
+                elif is_m:
+                    be['defResM'] += 1
+                    be['defAgeM'][band] += 1
+                if same_yr:
+                    be['defResSameYr'] += 1
+                elif extemp:
+                    be['defResExtemp'] += 1
+                if cidx >= 0:
+                    be['causesT'][cidx] += 1
+                    if is_h:
+                        be['causesH'][cidx] += 1
+                    elif is_m:
+                        be['causesM'][cidx] += 1
+                if oy in year_set:
+                    oc_e = ne_ocur_local[oy][er]
+                    oc_e[4] += 1
+                    if is_h:
+                        oc_e[5] += 1
+                    elif is_m:
+                        oc_e[6] += 1
+
+                mr = norm_mun(er, row[i_mr])
+                if mr:
+                    bm = mun_y[mr]
+                    bm['defRes'] += 1
+                    bm['defAgeT'][band] += 1
+                    if is_h:
+                        bm['defResH'] += 1
+                        bm['defAgeH'][band] += 1
+                    elif is_m:
+                        bm['defResM'] += 1
+                        bm['defAgeM'][band] += 1
+                    if same_yr:
+                        bm['defResSameYr'] += 1
+                    elif extemp:
+                        bm['defResExtemp'] += 1
+                    if cidx >= 0:
+                        bm['causesT'][cidx] += 1
+                        if is_h:
+                            bm['causesH'][cidx] += 1
+                        elif is_m:
+                            bm['causesM'][cidx] += 1
+                    if oy in year_set:
+                        oc_m = mun_ocur_local[oy][mr]
+                        oc_m[4] += 1
+                        if is_h:
+                            oc_m[5] += 1
+                        elif is_m:
+                            oc_m[6] += 1
+
+            # Occurrence
+            eo = norm_ent(row[i_eo])
+            if eo:
+                ne_y[eo]['defOcur'] += 1
+                if oy in year_set:
+                    ne_ocur_local[oy][eo][7] += 1
+                mo = norm_mun(eo, row[i_mo])
+                if mo:
+                    mun_y[mo]['defOcur'] += 1
+                    if oy in year_set:
+                        mun_ocur_local[oy][mo][7] += 1
+
+            # Registration
+            eg = norm_ent(row[i_eg])
+            if eg:
+                ne_y[eg]['defReg'] += 1
+                mg = norm_mun(eg, row[i_mg])
+                if mg:
+                    mun_y[mg]['defReg'] += 1
+
+    # ---- 3. EMAT (Matrimonios) ----
+    zf, csv_name = open_main_csv(os.path.join(RAW_DIR, f'emat_{y}.zip'))
+    with zf, zf.open(csv_name) as f:
+        reader = csv.reader(io.TextIOWrapper(f, encoding='latin-1', errors='replace'))
+        header = [c.strip().lower().lstrip('\ufeffï»¿') for c in next(reader)]
+        idx = {c: i for i, c in enumerate(header)}
+        i_eg = idx['ent_regis']; i_mg = idx['mun_regis']
+        i_er1 = idx.get('entrh_con1'); i_mr1 = idx.get('munrh_con1')
+        i_tc = idx.get('tipo_con')
+        i_ec1 = idx.get('edad_con1'); i_ec2 = idx.get('edad_con2')
+
+        mat_n = ne_y['00']
+        rows_m = 0
+
+        for row in reader:
+            if len(row) <= i_mg:
+                continue
+            rows_m += 1
+            mismo = (i_tc is not None and row[i_tc].strip() in ('2', '3'))
+            e_sum = 0; e_cnt = 0
+            for ie in (i_ec1, i_ec2):
+                if ie is not None and ie < len(row):
+                    try:
+                        ev = int(row[ie])
+                        if 12 <= ev <= 98:
+                            e_sum += ev
+                            e_cnt += 1
+                    except ValueError:
+                        pass
+
+            mat_n['matRes'] += 1
+            mat_n['matReg'] += 1
+            if mismo:
+                mat_n['matMismoSexo'] += 1
+            mat_n['matEdadSum'] += e_sum
+            mat_n['matEdadN'] += e_cnt
+
+            if i_er1 is not None and i_mr1 is not None and i_mr1 < len(row):
+                er = norm_ent(row[i_er1])
+                if er:
+                    be = ne_y[er]
+                    be['matRes'] += 1
+                    if mismo:
+                        be['matMismoSexo'] += 1
+                    be['matEdadSum'] += e_sum
+                    be['matEdadN'] += e_cnt
+                    mr = norm_mun(er, row[i_mr1])
+                    if mr:
+                        bm = mun_y[mr]
+                        bm['matRes'] += 1
+                        if mismo:
+                            bm['matMismoSexo'] += 1
+                        bm['matEdadSum'] += e_sum
+                        bm['matEdadN'] += e_cnt
+
+            eg = norm_ent(row[i_eg])
+            if eg:
+                ne_y[eg]['matReg'] += 1
+                mg = norm_mun(eg, row[i_mg])
+                if mg:
+                    mun_y[mg]['matReg'] += 1
+
+    # ---- 4. ED (Divorcios) ----
+    zf, csv_name = open_main_csv(os.path.join(RAW_DIR, f'ed_{y}.zip'))
+    with zf, zf.open(csv_name) as f:
+        reader = csv.reader(io.TextIOWrapper(f, encoding='latin-1', errors='replace'))
+        header = [c.strip().lower().lstrip('\ufeffï»¿') for c in next(reader)]
+        idx = {c: i for i, c in enumerate(header)}
+        i_eg = idx['ent_regis']; i_mg = idx['mun_regis']
+        i_er1 = idx.get('ent_rhdiv1'); i_mr1 = idx.get('mun_rhdiv1')
+        i_td = idx.get('tipo_div')
+
+        div_n = ne_y['00']
+        rows_v = 0
+
+        for row in reader:
+            if len(row) <= i_mg:
+                continue
+            rows_v += 1
+            td = row[i_td].strip() if (i_td is not None and i_td < len(row)) else ''
+            is_jud = (td == '1')
+            is_adm = (td == '2')
+
+            div_n['divRes'] += 1
+            div_n['divReg'] += 1
+            if is_jud:
+                div_n['divJud'] += 1
+            elif is_adm:
+                div_n['divAdm'] += 1
+
+            if i_er1 is not None and i_mr1 is not None and i_mr1 < len(row):
+                er = norm_ent(row[i_er1])
+                if er:
+                    be = ne_y[er]
+                    be['divRes'] += 1
+                    if is_jud:
+                        be['divJud'] += 1
+                    elif is_adm:
+                        be['divAdm'] += 1
+                    mr = norm_mun(er, row[i_mr1])
+                    if mr:
+                        bm = mun_y[mr]
+                        bm['divRes'] += 1
+                        if is_jud:
+                            bm['divJud'] += 1
+                        elif is_adm:
+                            bm['divAdm'] += 1
+
+            eg = norm_ent(row[i_eg])
+            if eg:
+                ne_y[eg]['divReg'] += 1
+                mg = norm_mun(eg, row[i_mg])
+                if mg:
+                    mun_y[mg]['divReg'] += 1
+
+    print(
+        f'  Year {y} done in {time.time() - t0:.1f}s: '
+        f'ENR={rows_n:,} EDR={rows_d:,} EMAT={rows_m:,} ED={rows_v:,}',
+        flush=True,
+    )
+    return (
+        y,
+        dict(ne_y),
+        dict(mun_y),
+        {oy: dict(d) for oy, d in ne_ocur_local.items()},
+        {oy: dict(d) for oy, d in mun_ocur_local.items()},
+    )
+
+
 def process_all():
     download_all()
     ne_denom, mun_denom, mun_meta = load_conapo_denominators()
@@ -425,419 +897,28 @@ def process_all():
 
     # Occurrence-year cross-file aggregates (residence basis) for 2019..2025:
     # ocur_year -> unit_cve -> [nacRes, nacResH, nacResM, nacOcur, defRes, defResH, defResM, defOcur]
-    ne_by_ocur = {y: defaultdict(lambda: [0] * 8) for y in YEARS}
-    mun_by_ocur = {y: defaultdict(lambda: [0] * 8) for y in YEARS}
+    ne_by_ocur = {y: defaultdict(_make_ocur_arr) for y in YEARS}
+    mun_by_ocur = {y: defaultdict(_make_ocur_arr) for y in YEARS}
 
-    year_set = set(YEARS)
+    max_workers = min(4, os.cpu_count() or 2, len(YEARS))
+    if max_workers > 1:
+        with ProcessPoolExecutor(max_workers=max_workers) as ex:
+            results = list(ex.map(process_single_year, YEARS))
+    else:
+        results = [process_single_year(y) for y in YEARS]
 
-    for y in YEARS:
-        t0 = time.time()
-        print(f'Processing year {y}...', flush=True)
-
-        # ---- 1. ENR (Nacimientos) ----
-        zf, csv_name = open_main_csv(os.path.join(RAW_DIR, f'enr_{y}.zip'))
-        with zf, zf.open(csv_name) as f:
-            reader = csv.reader(io.TextIOWrapper(f, encoding='latin-1', errors='replace'))
-            header = [c.strip().lower().lstrip('\ufeffï»¿') for c in next(reader)]
-            idx = {c: i for i, c in enumerate(header)}
-            i_er = idx['ent_resid']; i_mr = idx['mun_resid']
-            i_eo = idx['ent_ocurr']; i_mo = idx['mun_ocurr']
-            i_eg = idx['ent_regis']; i_mg = idx['mun_regis']
-            i_sx = idx['sexo']
-            i_an = idx.get('ano_nac', idx.get('anio_nac'))
-            i_em = idx.get('edad_madn')
-
-            ne_y = ne_by_reg[y]
-            mun_y = mun_by_reg[y]
-            nac_n = ne_y['00']
-            rows_n = 0
-
-            for row in reader:
-                if len(row) <= i_sx:
-                    continue
-                rows_n += 1
-                sx = row[i_sx].strip()
-                is_h = (sx == '1')
-                is_m = (sx == '2')
-
-                # Occurrence year
-                oy = -1
-                if i_an is not None:
-                    try:
-                        oy = int(row[i_an])
-                    except ValueError:
-                        oy = -1
-                same_yr = (oy == y)
-                extemp = (1900 <= oy < y)
-
-                madre_u20 = False
-                if i_em is not None:
-                    try:
-                        em = int(row[i_em])
-                        if 10 <= em <= 19:
-                            madre_u20 = True
-                    except ValueError:
-                        pass
-
-                # National total (all registered events)
-                nac_n['nacRes'] += 1
-                nac_n['nacOcur'] += 1
-                nac_n['nacReg'] += 1
-                if is_h:
-                    nac_n['nacResH'] += 1
-                elif is_m:
-                    nac_n['nacResM'] += 1
-                if same_yr:
-                    nac_n['nacResSameYr'] += 1
-                elif extemp:
-                    nac_n['nacResExtemp'] += 1
-                if madre_u20:
-                    nac_n['nacMadreMenor20'] += 1
-
-                if oy in year_set:
-                    oc_n = ne_by_ocur[oy]['00']
-                    oc_n[0] += 1
-                    oc_n[3] += 1
-                    if is_h:
-                        oc_n[1] += 1
-                    elif is_m:
-                        oc_n[2] += 1
-
-                # Residence entity & municipality
-                er = norm_ent(row[i_er])
-                if er:
-                    be = ne_y[er]
-                    be['nacRes'] += 1
-                    if is_h:
-                        be['nacResH'] += 1
-                    elif is_m:
-                        be['nacResM'] += 1
-                    if same_yr:
-                        be['nacResSameYr'] += 1
-                    elif extemp:
-                        be['nacResExtemp'] += 1
-                    if madre_u20:
-                        be['nacMadreMenor20'] += 1
-                    if oy in year_set:
-                        oc_e = ne_by_ocur[oy][er]
-                        oc_e[0] += 1
-                        if is_h:
-                            oc_e[1] += 1
-                        elif is_m:
-                            oc_e[2] += 1
-                    mr = norm_mun(er, row[i_mr])
-                    if mr:
-                        bm = mun_y[mr]
-                        bm['nacRes'] += 1
-                        if is_h:
-                            bm['nacResH'] += 1
-                        elif is_m:
-                            bm['nacResM'] += 1
-                        if same_yr:
-                            bm['nacResSameYr'] += 1
-                        elif extemp:
-                            bm['nacResExtemp'] += 1
-                        if madre_u20:
-                            bm['nacMadreMenor20'] += 1
-                        if oy in year_set:
-                            oc_m = mun_by_ocur[oy][mr]
-                            oc_m[0] += 1
-                            if is_h:
-                                oc_m[1] += 1
-                            elif is_m:
-                                oc_m[2] += 1
-
-                # Occurrence entity & municipality
-                eo = norm_ent(row[i_eo])
-                if eo:
-                    ne_y[eo]['nacOcur'] += 1
-                    if oy in year_set:
-                        ne_by_ocur[oy][eo][3] += 1
-                    mo = norm_mun(eo, row[i_mo])
-                    if mo:
-                        mun_y[mo]['nacOcur'] += 1
-                        if oy in year_set:
-                            mun_by_ocur[oy][mo][3] += 1
-
-                # Registration entity & municipality
-                eg = norm_ent(row[i_eg])
-                if eg:
-                    ne_y[eg]['nacReg'] += 1
-                    mg = norm_mun(eg, row[i_mg])
-                    if mg:
-                        mun_y[mg]['nacReg'] += 1
-
-        # ---- 2. EDR (Defunciones) ----
-        zf, csv_name = open_main_csv(os.path.join(RAW_DIR, f'edr_{y}.zip'))
-        with zf, zf.open(csv_name) as f:
-            reader = csv.reader(io.TextIOWrapper(f, encoding='latin-1', errors='replace'))
-            header = [c.strip().lower().lstrip('\ufeffï»¿') for c in next(reader)]
-            idx = {c: i for i, c in enumerate(header)}
-            i_er = idx['ent_resid']; i_mr = idx['mun_resid']
-            i_eo = idx['ent_ocurr']; i_mo = idx['mun_ocurr']
-            i_eg = idx['ent_regis']; i_mg = idx['mun_regis']
-            i_sx = idx['sexo']
-            i_ao = idx['anio_ocur']
-            i_cd = idx['causa_def']
-            i_ea = idx['edad_agru']
-
-            ne_y = ne_by_reg[y]
-            mun_y = mun_by_reg[y]
-            def_n = ne_y['00']
-            rows_d = 0
-
-            for row in reader:
-                if len(row) <= i_ea:
-                    continue
-                rows_d += 1
-                sx = row[i_sx].strip()
-                is_h = (sx == '1')
-                is_m = (sx == '2')
-
-                try:
-                    oy = int(row[i_ao])
-                except ValueError:
-                    oy = -1
-                same_yr = (oy == y)
-                extemp = (1900 <= oy < y)
-
-                band = map_edad_agru_to_band(row[i_ea])
-                cidx = classify_icd10_cause(row[i_cd])
-
-                # National
-                def_n['defRes'] += 1
-                def_n['defOcur'] += 1
-                def_n['defReg'] += 1
-                def_n['defAgeT'][band] += 1
-                if is_h:
-                    def_n['defResH'] += 1
-                    def_n['defAgeH'][band] += 1
-                elif is_m:
-                    def_n['defResM'] += 1
-                    def_n['defAgeM'][band] += 1
-                if same_yr:
-                    def_n['defResSameYr'] += 1
-                elif extemp:
-                    def_n['defResExtemp'] += 1
-                if cidx >= 0:
-                    def_n['causesT'][cidx] += 1
-                    if is_h:
-                        def_n['causesH'][cidx] += 1
-                    elif is_m:
-                        def_n['causesM'][cidx] += 1
-
-                if oy in year_set:
-                    oc_n = ne_by_ocur[oy]['00']
-                    oc_n[4] += 1
-                    oc_n[7] += 1
-                    if is_h:
-                        oc_n[5] += 1
-                    elif is_m:
-                        oc_n[6] += 1
-
-                # Residence
-                er = norm_ent(row[i_er])
-                if er:
-                    be = ne_y[er]
-                    be['defRes'] += 1
-                    be['defAgeT'][band] += 1
-                    if is_h:
-                        be['defResH'] += 1
-                        be['defAgeH'][band] += 1
-                    elif is_m:
-                        be['defResM'] += 1
-                        be['defAgeM'][band] += 1
-                    if same_yr:
-                        be['defResSameYr'] += 1
-                    elif extemp:
-                        be['defResExtemp'] += 1
-                    if cidx >= 0:
-                        be['causesT'][cidx] += 1
-                        if is_h:
-                            be['causesH'][cidx] += 1
-                        elif is_m:
-                            be['causesM'][cidx] += 1
-                    if oy in year_set:
-                        oc_e = ne_by_ocur[oy][er]
-                        oc_e[4] += 1
-                        if is_h:
-                            oc_e[5] += 1
-                        elif is_m:
-                            oc_e[6] += 1
-
-                    mr = norm_mun(er, row[i_mr])
-                    if mr:
-                        bm = mun_y[mr]
-                        bm['defRes'] += 1
-                        bm['defAgeT'][band] += 1
-                        if is_h:
-                            bm['defResH'] += 1
-                            bm['defAgeH'][band] += 1
-                        elif is_m:
-                            bm['defResM'] += 1
-                            bm['defAgeM'][band] += 1
-                        if same_yr:
-                            bm['defResSameYr'] += 1
-                        elif extemp:
-                            bm['defResExtemp'] += 1
-                        if cidx >= 0:
-                            bm['causesT'][cidx] += 1
-                            if is_h:
-                                bm['causesH'][cidx] += 1
-                            elif is_m:
-                                bm['causesM'][cidx] += 1
-                        if oy in year_set:
-                            oc_m = mun_by_ocur[oy][mr]
-                            oc_m[4] += 1
-                            if is_h:
-                                oc_m[5] += 1
-                            elif is_m:
-                                oc_m[6] += 1
-
-                # Occurrence
-                eo = norm_ent(row[i_eo])
-                if eo:
-                    ne_y[eo]['defOcur'] += 1
-                    if oy in year_set:
-                        ne_by_ocur[oy][eo][7] += 1
-                    mo = norm_mun(eo, row[i_mo])
-                    if mo:
-                        mun_y[mo]['defOcur'] += 1
-                        if oy in year_set:
-                            mun_by_ocur[oy][mo][7] += 1
-
-                # Registration
-                eg = norm_ent(row[i_eg])
-                if eg:
-                    ne_y[eg]['defReg'] += 1
-                    mg = norm_mun(eg, row[i_mg])
-                    if mg:
-                        mun_y[mg]['defReg'] += 1
-
-        # ---- 3. EMAT (Matrimonios) ----
-        zf, csv_name = open_main_csv(os.path.join(RAW_DIR, f'emat_{y}.zip'))
-        with zf, zf.open(csv_name) as f:
-            reader = csv.reader(io.TextIOWrapper(f, encoding='latin-1', errors='replace'))
-            header = [c.strip().lower().lstrip('\ufeffï»¿') for c in next(reader)]
-            idx = {c: i for i, c in enumerate(header)}
-            i_eg = idx['ent_regis']; i_mg = idx['mun_regis']
-            i_er1 = idx.get('entrh_con1'); i_mr1 = idx.get('munrh_con1')
-            i_tc = idx.get('tipo_con')
-            i_ec1 = idx.get('edad_con1'); i_ec2 = idx.get('edad_con2')
-
-            ne_y = ne_by_reg[y]
-            mun_y = mun_by_reg[y]
-            mat_n = ne_y['00']
-            rows_m = 0
-
-            for row in reader:
-                if len(row) <= i_mg:
-                    continue
-                rows_m += 1
-                mismo = (i_tc is not None and row[i_tc].strip() in ('2', '3'))
-                e_sum = 0; e_cnt = 0
-                for ie in (i_ec1, i_ec2):
-                    if ie is not None and ie < len(row):
-                        try:
-                            ev = int(row[ie])
-                            if 12 <= ev <= 98:
-                                e_sum += ev
-                                e_cnt += 1
-                        except ValueError:
-                            pass
-
-                mat_n['matRes'] += 1
-                mat_n['matReg'] += 1
-                if mismo:
-                    mat_n['matMismoSexo'] += 1
-                mat_n['matEdadSum'] += e_sum
-                mat_n['matEdadN'] += e_cnt
-
-                if i_er1 is not None and i_mr1 is not None and i_mr1 < len(row):
-                    er = norm_ent(row[i_er1])
-                    if er:
-                        be = ne_y[er]
-                        be['matRes'] += 1
-                        if mismo:
-                            be['matMismoSexo'] += 1
-                        be['matEdadSum'] += e_sum
-                        be['matEdadN'] += e_cnt
-                        mr = norm_mun(er, row[i_mr1])
-                        if mr:
-                            bm = mun_y[mr]
-                            bm['matRes'] += 1
-                            if mismo:
-                                bm['matMismoSexo'] += 1
-                            bm['matEdadSum'] += e_sum
-                            bm['matEdadN'] += e_cnt
-
-                eg = norm_ent(row[i_eg])
-                if eg:
-                    ne_y[eg]['matReg'] += 1
-                    mg = norm_mun(eg, row[i_mg])
-                    if mg:
-                        mun_y[mg]['matReg'] += 1
-
-        # ---- 4. ED (Divorcios) ----
-        zf, csv_name = open_main_csv(os.path.join(RAW_DIR, f'ed_{y}.zip'))
-        with zf, zf.open(csv_name) as f:
-            reader = csv.reader(io.TextIOWrapper(f, encoding='latin-1', errors='replace'))
-            header = [c.strip().lower().lstrip('\ufeffï»¿') for c in next(reader)]
-            idx = {c: i for i, c in enumerate(header)}
-            i_eg = idx['ent_regis']; i_mg = idx['mun_regis']
-            i_er1 = idx.get('ent_rhdiv1'); i_mr1 = idx.get('mun_rhdiv1')
-            i_td = idx.get('tipo_div')
-
-            ne_y = ne_by_reg[y]
-            mun_y = mun_by_reg[y]
-            div_n = ne_y['00']
-            rows_v = 0
-
-            for row in reader:
-                if len(row) <= i_mg:
-                    continue
-                rows_v += 1
-                td = row[i_td].strip() if (i_td is not None and i_td < len(row)) else ''
-                is_jud = (td == '1')
-                is_adm = (td == '2')
-
-                div_n['divRes'] += 1
-                div_n['divReg'] += 1
-                if is_jud:
-                    div_n['divJud'] += 1
-                elif is_adm:
-                    div_n['divAdm'] += 1
-
-                if i_er1 is not None and i_mr1 is not None and i_mr1 < len(row):
-                    er = norm_ent(row[i_er1])
-                    if er:
-                        be = ne_y[er]
-                        be['divRes'] += 1
-                        if is_jud:
-                            be['divJud'] += 1
-                        elif is_adm:
-                            be['divAdm'] += 1
-                        mr = norm_mun(er, row[i_mr1])
-                        if mr:
-                            bm = mun_y[mr]
-                            bm['divRes'] += 1
-                            if is_jud:
-                                bm['divJud'] += 1
-                            elif is_adm:
-                                bm['divAdm'] += 1
-
-                eg = norm_ent(row[i_eg])
-                if eg:
-                    ne_y[eg]['divReg'] += 1
-                    mg = norm_mun(eg, row[i_mg])
-                    if mg:
-                        mun_y[mg]['divReg'] += 1
-
-        print(
-            f'  Year {y} done in {time.time() - t0:.1f}s: '
-            f'ENR={rows_n:,} EDR={rows_d:,} EMAT={rows_m:,} ED={rows_v:,}',
-            flush=True,
-        )
+    for y, ne_y_dict, mun_y_dict, ne_oc_loc, mun_oc_loc in results:
+        ne_by_reg[y].update(ne_y_dict)
+        mun_by_reg[y].update(mun_y_dict)
+        for oy in YEARS:
+            for cve, arr in ne_oc_loc[oy].items():
+                dst = ne_by_ocur[oy][cve]
+                for i in range(8):
+                    dst[i] += arr[i]
+            for cve, arr in mun_oc_loc[oy].items():
+                dst = mun_by_ocur[oy][cve]
+                for i in range(8):
+                    dst[i] += arr[i]
 
     # ==================== BUILD OUTPUT JSON BUNDLES ====================
     os.makedirs(ANUAL_DIR, exist_ok=True)
@@ -1077,6 +1158,7 @@ def process_all():
             'Año de registro vs. año de ocurrencia: los registros anuales del INEGI incluyen eventos ocurridos en años previos (registro extemporáneo, especialmente relevante en nacimientos). La serie por año de ocurrencia integra registros de las bases 2019–2025; por ello, el año más reciente (2025) aún puede recibir registros extemporáneos en publicaciones posteriores.',
             'Escalas de tasas: las tasas generales (natalidad, mortalidad, crecimiento natural, nupcialidad, divorcialidad) se expresan por cada 1,000 habitantes; la mortalidad infantil por cada 1,000 nacidos vivos; y las tasas por causa específica de mortalidad (CIE-10) por cada 100,000 habitantes.',
             'Estabilidad estadística: en municipios con poblaciones pequeñas (< 10,000 hab.) o menos de 20 eventos anuales, el error estándar relativo de Poisson supera 22.4% y las tasas crudas anuales presentan fluctuaciones aleatorias severas.',
+            'Cobertura municipal y denominadores CONAPO: el archivo cubre los 2,478 municipios del Marco Geoestadístico 2024; 2,475 cuentan con denominadores poblacionales oficiales CONAPO (SGCONAPO 2024) y los 3 municipios de creación reciente incorporados en 2024 (24059 Villa de Pozos, 25019 Eldorado y 25020 Juan José Ríos) muestran conteos oficiales del INEGI con tasas marcadas como no disponibles hasta la publicación de denominadores CONAPO compatibles.',
         ],
     }
 

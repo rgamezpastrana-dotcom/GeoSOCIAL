@@ -41,6 +41,7 @@ function evaluateLevelLinkage(
   level: TerritorialLevel,
   dataset: LoadedTabularDataset | undefined,
   geoFeatures: IndexedGeoFeature[],
+  sourceLabel = 'ITER 2020',
 ): LevelLinkageSummary {
   const censusMap = new Map<string, CensusRecord>();
   if (dataset) {
@@ -114,21 +115,21 @@ function evaluateLevelLinkage(
 
   if (hasCensus && !hasGeometry) {
     warnings.push(
-      `Existen ${censusMap.size.toLocaleString('es-MX')} registros censales de ${levelName} sin capa cartográfica oficial cargada para vincular.`,
+      `Existen ${censusMap.size.toLocaleString('es-MX')} registros de ${levelName} en ${sourceLabel} sin capa cartográfica oficial cargada para vincular.`,
     );
   } else if (!hasCensus && hasGeometry) {
     warnings.push(
-      `Existen ${geoMap.size.toLocaleString('es-MX')} geometrías oficiales de ${levelName} sin tabulado ITER 2020 cargado para vincular.`,
+      `Existen ${geoMap.size.toLocaleString('es-MX')} geometrías oficiales de ${levelName} sin tabulado de ${sourceLabel} cargado para vincular.`,
     );
   } else if (hasCensus && hasGeometry) {
     if (matchedCount === 0) {
       warnings.push(
-        `Sin coincidencias por clave geoestadística (CVEGEO) entre el Censo 2020 y la cartografía en ${levelName}. Verifique que ambos archivos correspondan al mismo ámbito territorial y conserven ceros iniciales.`,
+        `Sin coincidencias por clave geoestadística (CVEGEO) entre ${sourceLabel} y la cartografía en ${levelName}. Verifique que ambos archivos correspondan al mismo ámbito territorial y conserven ceros iniciales.`,
       );
     } else {
       if (censusOnly.length > 0) {
         warnings.push(
-          `Correspondencia estadística: ${censusOnly.length.toLocaleString('es-MX')} registros censales de ${levelName} no tienen geometría coincidente en la edición cartográfica activa (ej. ${censusOnly
+          `Correspondencia estadística (${sourceLabel}): ${censusOnly.length.toLocaleString('es-MX')} registros de ${levelName} no tienen geometría coincidente en la edición cartográfica activa (ej. ${censusOnly
             .slice(0, 3)
             .map((e) => `${e.cvegeo} ${e.name}`)
             .join(', ')}).`,
@@ -136,7 +137,7 @@ function evaluateLevelLinkage(
       }
       if (geometryOnly.length > 0) {
         warnings.push(
-          `Correspondencia temporal/estadística (no es error topológico): ${geometryOnly.length.toLocaleString('es-MX')} geometrías oficiales de ${levelName} carecen de registro municipal coincidente en ITER 2020 (ej. ${geometryOnly
+          `Correspondencia temporal/estadística (no es error topológico): ${geometryOnly.length.toLocaleString('es-MX')} geometrías oficiales de ${levelName} carecen de registro coincidente en ${sourceLabel} (ej. ${geometryOnly
             .slice(0, 3)
             .map((e) => `${e.cvegeo} ${e.name}`)
             .join(', ')}).`,
@@ -178,22 +179,26 @@ function evaluateLevelLinkage(
 export function evaluateCensusGeometryLinkage(
   tabularDatasets: Partial<Record<CensusTerritorialScope, LoadedTabularDataset>>,
   mapLayers: Partial<Record<GeometricLayerId, LoadedCartographicAsset>>,
+  sourceLabel = 'ITER 2020',
 ): CensusGeometryLinkageReport {
   const levels: Record<TerritorialLevel, LevelLinkageSummary> = {
     entidad: evaluateLevelLinkage(
       'entidad',
       tabularDatasets.entidad,
       collectGeometryFeaturesForLevel(mapLayers, 'entidad'),
+      sourceLabel,
     ),
     municipio: evaluateLevelLinkage(
       'municipio',
       tabularDatasets.municipio,
       collectGeometryFeaturesForLevel(mapLayers, 'municipio'),
+      sourceLabel,
     ),
     localidad: evaluateLevelLinkage(
       'localidad',
       tabularDatasets.localidad,
       collectGeometryFeaturesForLevel(mapLayers, 'localidad'),
+      sourceLabel,
     ),
   };
 

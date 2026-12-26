@@ -4,9 +4,9 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({command}) => {
   return {
-    base: process.env.VITE_BASE_PATH || './',
+    base: command === 'serve' ? '/' : process.env.VITE_BASE_PATH || './',
     plugins: [
       react(),
       tailwindcss(),
@@ -29,10 +29,25 @@ export default defineConfig(() => {
         },
       },
     ],
-    // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
-    // with HMR disabled cannot split React across mismatched .vite/deps hashes.
+    // Pre-bundle all top-level runtime browser libraries at boot so lazy discovery
+    // with HMR disabled cannot trigger 504 Outdated Optimize Dep or split React
+    // across mismatched .vite/deps hashes.
     optimizeDeps: {
-      include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
+      include: [
+        'react',
+        'react-dom',
+        'react-dom/client',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
+        'lucide-react',
+        'recharts',
+        'leaflet',
+        'maplibre-gl',
+        'topojson-client',
+        'jspdf',
+        'jspdf-autotable',
+        'geotiff',
+      ],
     },
     resolve: {
       dedupe: ['react', 'react-dom'],

@@ -1,0 +1,18 @@
+{
+  "source": "DGIS / Secretaría de Salud — Catálogo CLUES (EN OPERACION)",
+  "officialUrl": "http://gobi.salud.gob.mx/gobi/catalogos/catalogosmaestros/ESTABLECIMIENTO_SALUD_202611.xlsx?V=2026.12.18",
+  "rawFile": "/tmp/infra_raw/clues.xlsx",
+  "rawFileBytes": 28920171,
+  "totalEnOperacion": 41900,
+  "totalGeorreferenciadas": 40490,
+  "hospitalesGeorreferenciados": 5184,
+  "clinicasGeorreferenciadas": 35306,
+  "hospitalesTotal": 5189,
+  "clinicasTotal": 36711,
+  "municipiosConRegistrosClues": 2459,
+  "entidadesCubiertas": 32,
+  "teselasConPuntosClues": 74,
+  "puntosEnTeselas": 40490,
+  "clavesCvegeoInvalidas": 0,
+  "coordenadasInvalidas": 0
+}
